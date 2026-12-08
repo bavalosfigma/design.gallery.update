@@ -1,0 +1,129 @@
+.canvas {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  margin-left: calc(-1 * var(--page-pad));
+  margin-right: calc(-1 * var(--page-pad));
+  overflow: visible;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  background:
+    radial-gradient(circle at 1px 1px, rgba(0, 0, 0, 0.045) 1px, transparent 0) 0 0 / 22px 22px,
+    var(--color-white);
+}
+
+.canvas.is-panning,
+.canvas.is-panning * {
+  cursor: grabbing;
+}
+
+.canvas__empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  pointer-events: none;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-meta);
+  letter-spacing: var(--letter-spacing-meta);
+}
+
+.canvas__empty[hidden] {
+  display: none;
+}
+
+.canvas__world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  will-change: transform;
+}
+
+.piece {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: var(--piece-z, 1);
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  color: inherit;
+  transform-origin: center center;
+}
+
+.piece__media {
+  width: 100%;
+  margin-bottom: 32px;
+  background: #f4f4f4;
+}
+
+.piece__media img {
+  display: block;
+  width: 100%;
+  height: auto;
+  vertical-align: middle;
+  border: var(--image-stroke);
+  background: #f4f4f4;
+  transform-origin: center center;
+  transition: transform 220ms linear;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .canvas:not(.is-panning) .piece:hover {
+    z-index: 40;
+    cursor: pointer;
+  }
+
+  .canvas:not(.is-panning) .piece:hover .piece__media img {
+    transform: scale(1.05);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+  .piece__media img {
+    transition: none;
+  }
+}
+
+.piece__title,
+.piece__by {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.25;
+  letter-spacing: var(--letter-spacing-meta);
+}
+
+.piece__by a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.canvas:not(.is-panning) .piece__by a:hover {
+  opacity: 0.65;
+}
+
+.piece.is-zoomed .piece__media img,
+.piece.is-zoomed .piece__title,
+.piece.is-zoomed .piece__by {
+  visibility: hidden;
+}
+
+.piece.is-selected {
+  z-index: 30;
+}
+
+.piece.is-related {
+  z-index: 20;
+}

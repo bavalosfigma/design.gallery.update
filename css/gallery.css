@@ -1,0 +1,53 @@
+/* The about column is 2/8 of the page, so poster type scales to that width.
+   The column itself is a yellow field running to the right edge. */
+
+.panel-block,
+.panel-widget,
+.panel-block--history .history-figure__img {
+  border: none;
+}
+
+.panel-block--history .history-year,
+.panel-alumni__range {
+  border: 1px solid var(--color-black);
+}
+
+.panel-block:not(.panel-block--cta),
+.panel-block--intro,
+.panel-widget,
+.panel-widget--alumni,
+.panel-block--history .history-year:not([aria-selected="true"]),
+.panel-alumni__range:not([aria-selected="true"]) {
+  background-color: #fafd5d;
+}
+
+.panel-section-title {
+  background-color: var(--color-white);
+  border: 1px solid var(--color-black);
+}
+
+.panel {
+  container-type: inline-size;
+}
+
+.panel-hero-title {
+  font-size: clamp(46px, 20cqw, 92px);
+}
+
+.panel-block--intro p,
+.panel-block--history .history-intro,
+.panel-alumni__intro {
+  font-size: clamp(20px, 7.2cqw, 30px);
+}
+
+a.panel-block--cta {
+  font-size: clamp(32px, 14cqw, 58px);
+}
+
+.panel-block--history .history-figure {
+  width: 100%;
+}
+
+.contributor {
+  container-type: inline-size;
+}

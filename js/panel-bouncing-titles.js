@@ -1,0 +1,112 @@
+const cardsSelector = ".panel-block, .panel-widget";
+
+let rafId = 0;
+let instances = [];
+
+function measure(state) {
+  const { el, container } = state;
+  state.maxX = Math.max(0, container.clientWidth - el.offsetWidth);
+  state.maxY = Math.max(0, container.clientHeight - el.offsetHeight);
+}
+
+function apply(state) {
+  state.el.style.transform = `translate(${state.x}px, ${state.y}px)`;
+}
+
+function randomSpeed() {
+  const speed = 0.55 + Math.random() * 0.85;
+  const angle = Math.random() * Math.PI * 2;
+  return {
+    vx: Math.cos(angle) * speed,
+    vy: Math.sin(angle) * speed,
+  };
+}
+
+function spawn(state) {
+  measure(state);
+  const { vx, vy } = randomSpeed();
+  state.vx = vx;
+  state.vy = vy;
+  state.x = state.maxX > 0 ? Math.random() * state.maxX : 0;
+  state.y = state.maxY > 0 ? Math.random() * state.maxY : 0;
+  apply(state);
+}
+
+function step(state) {
+  measure(state);
+  state.x += state.vx;
+  state.y += state.vy;
+
+  if (state.x <= 0) {
+    state.x = 0;
+    state.vx = Math.abs(state.vx);
+    state.vy *= 0.92 + Math.random() * 0.16;
+  } else if (state.x >= state.maxX) {
+    state.x = state.maxX;
+    state.vx = -Math.abs(state.vx);
+    state.vy *= 0.92 + Math.random() * 0.16;
+  }
+
+  if (state.y <= 0) {
+    state.y = 0;
+    state.vy = Math.abs(state.vy);
+    state.vx *= 0.92 + Math.random() * 0.16;
+  } else if (state.y >= state.maxY) {
+    state.y = state.maxY;
+    state.vy = -Math.abs(state.vy);
+    state.vx *= 0.92 + Math.random() * 0.16;
+  }
+
+  apply(state);
+}
+
+function frame() {
+  for (const state of instances) {
+    step(state);
+  }
+  rafId = requestAnimationFrame(frame);
+}
+
+function stopLoop() {
+  if (rafId) {
+    cancelAnimationFrame(rafId);
+    rafId = 0;
+  }
+  instances = [];
+}
+
+export function initPanelBouncingTitles(root) {
+  stopLoop();
+
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    return;
+  }
+
+  const titles = root.querySelectorAll(".panel-section-title");
+  const seen = new Set();
+
+  for (const el of titles) {
+    const container = el.closest(cardsSelector);
+    if (!container || seen.has(el)) continue;
+    seen.add(el);
+
+    const state = { el, container, x: 0, y: 0, vx: 0, vy: 0, maxX: 0, maxY: 0 };
+    spawn(state);
+    instances.push(state);
+  }
+
+  if (!instances.length) return;
+
+  const containers = [...new Set(instances.map((s) => s.container))];
+  const observer = new ResizeObserver(() => {
+    for (const state of instances) {
+      measure(state);
+      state.x = Math.min(state.x, state.maxX);
+      state.y = Math.min(state.y, state.maxY);
+      apply(state);
+    }
+  });
+  containers.forEach((node) => observer.observe(node));
+
+  rafId = requestAnimationFrame(frame);
+}

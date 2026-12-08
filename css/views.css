@@ -1,0 +1,133 @@
+.contributor {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+}
+
+.contributor .back-link {
+  margin-bottom: 4px;
+}
+
+.contributor__avatar,
+.contributor__work img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: var(--image-stroke);
+  background: #f4f4f4;
+}
+
+.contributor__name,
+.contributor__role,
+.contributor__fact-label,
+.contributor__fact-value,
+.contributor__mentions-title,
+.contributor__work-title,
+.contributor__work-meta {
+  margin: 0;
+  font-family: var(--font-sans);
+  letter-spacing: var(--letter-spacing-meta);
+}
+
+.contributor__name,
+.contributor__role,
+.contributor__fact-label,
+.contributor__fact-value,
+.contributor__mentions-title {
+  font-size: var(--font-size-meta);
+  line-height: 1.25;
+}
+
+.contributor__header {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+}
+
+.contributor__profile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(100%, 220px);
+}
+
+.contributor__avatar {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+.contributor__avatar--placeholder {
+  display: grid;
+  place-items: center;
+  background: var(--color-gray);
+  font-size: 48px;
+}
+
+.contributor__facts {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+}
+
+.contributor__fact-label {
+  opacity: 0.55;
+}
+
+.contributor__mentions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.contributor__mentions-title {
+  font-weight: 400;
+}
+
+.contributor__works {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.contributor__work {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  color: inherit;
+  text-decoration: none;
+}
+
+.contributor__work img {
+  width: 84px;
+  height: auto;
+}
+
+.contributor__work-title,
+.contributor__work-meta {
+  display: block;
+  font-size: var(--font-size-meta);
+  line-height: 1.25;
+}
+
+.contributor__work-meta:empty {
+  display: none;
+}
+
+.contributor__work:hover .contributor__work-title {
+  opacity: 0.65;
+}
+
+.contributor__empty {
+  margin: 0;
+  opacity: 0.45;
+}

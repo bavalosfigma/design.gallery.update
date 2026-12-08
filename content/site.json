@@ -1,0 +1,1535 @@
+{
+  "panel": {
+    "title": "Figma.Design",
+    "heroTitle": "Welcome",
+    "introLabel": "About",
+    "intro": "Here we've collected stuff that means a lot to us—inspiration for how we got here. You'll find deep dives, little snippets, and random things that happen behind the scenes at Figma Design.",
+    "applyLabel": "Apply Now",
+    "historyTitle": "Figma History",
+    "historyIntro": "Since 2012, Figma has grown from a browser-based experiment into the platform where millions of designers and teams create together. These snapshots trace a few milestones along the way.",
+    "history": [
+      {
+        "year": 2016,
+        "image": "/timeline photos/original_6a2e53da859fe9304b4e5365328ddd3f.png",
+        "alt": "Early Figma studio with prints spread across the floor",
+        "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris."
+      },
+      {
+        "year": 2017,
+        "image": "/timeline photos/490cb760d9f9e6995bdfeeec835fc667ed71345e-1400x748.png",
+        "alt": "Multiplayer cursors collaborating on vector shapes",
+        "description": "Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim."
+      },
+      {
+        "year": 2018,
+        "image": "/timeline photos/original_6a2e53da859fe9304b4e5365328ddd3f.png",
+        "alt": "Early Figma studio with prints spread across the floor",
+        "description": "Nemo enim ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit, sed quia consequuntur magni dolores eos qui ratione voluptatem sequi nesciunt. Neque porro quisquam est, qui dolorem."
+      },
+      {
+        "year": 2019,
+        "image": "/timeline photos/490cb760d9f9e6995bdfeeec835fc667ed71345e-1400x748.png",
+        "alt": "Multiplayer cursors collaborating on vector shapes",
+        "description": "At vero eos et accusamus et iusto odio dignissimos ducimus qui blanditiis praesentium voluptatum deleniti atque corrupti. Quos dolores et quas molestias excepturi sint occaecati cupiditate non."
+      },
+      {
+        "year": 2020,
+        "image": "/timeline photos/original_6a2e53da859fe9304b4e5365328ddd3f.png",
+        "alt": "Early Figma studio with prints spread across the floor",
+        "description": "Temporibus autem quibusdam et aut officiis debitis aut rerum necessitatibus saepe eveniet ut et voluptates repudiandae sint et molestiae non recusandae. Itaque earum rerum hic tenetur a sapiente."
+      },
+      {
+        "year": 2021,
+        "image": "/timeline photos/490cb760d9f9e6995bdfeeec835fc667ed71345e-1400x748.png",
+        "alt": "Multiplayer cursors collaborating on vector shapes",
+        "description": "Nam libero tempore, cum soluta nobis est eligendi optio cumque nihil impedit quo minus id quod maxime placeat facere possimus, omnis voluptas assumenda est, omnis dolor repellendus."
+      },
+      {
+        "year": 2022,
+        "image": "/timeline photos/original_6a2e53da859fe9304b4e5365328ddd3f.png",
+        "alt": "Early Figma studio with prints spread across the floor",
+        "description": "Et harum quidem rerum facilis est et expedita distinctio. Nam libero tempore, cum soluta nobis est eligendi optio cumque nihil impedit quo minus id quod maxime placeat facere possimus."
+      },
+      {
+        "year": 2023,
+        "image": "/timeline photos/config-2023-main-stage.avif",
+        "alt": "Config 2023 main stage",
+        "description": "Quis autem vel eum iure reprehenderit qui in ea voluptate velit esse quam nihil molestiae consequatur, vel illum qui dolorem eum fugiat quo voluptas nulla pariatur. Ut enim ad minima veniam."
+      },
+      {
+        "year": 2024,
+        "image": "/timeline photos/images.jpeg",
+        "alt": "Figma at the NYSE listing",
+        "description": "Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae."
+      },
+      {
+        "year": 2025,
+        "image": "/timeline photos/config-2023-main-stage.avif",
+        "alt": "Config 2023 main stage",
+        "description": "Nisi ut aliquid ex ea commodi consequatur. Quis autem vel eum iure reprehenderit qui in ea voluptate velit esse quam nihil molestiae consequatur, vel illum qui dolorem eum fugiat quo voluptas."
+      },
+      {
+        "year": 2026,
+        "image": "/timeline photos/images.jpeg",
+        "alt": "Figma at the NYSE listing",
+        "description": "Ut enim ad minima veniam, quis nostrum exercitationem ullam corporis suscipit laboriosam, nisi ut aliquid ex ea commodi consequatur. Quis autem vel eum iure reprehenderit qui in ea voluptate."
+      }
+    ],
+    "alumniTitle": "Alumni",
+    "alumniIntro": "Figma wouldn't be where it is today without some of the most talented people in the design world. We want to thank everyone who has been a part of making Figma what it is today.",
+    "alumni": [
+      "Chelsea White",
+      "Jefferson Chang",
+      "Galaxia Wu",
+      "Andy Pressman",
+      "David Aerne",
+      "Tom Duncalf",
+      "Jay Ransijn",
+      "Cai Charniga",
+      "Adam Pavloff",
+      "Nikolas Klein",
+      "Sean Blanton",
+      "Piers Cowburn",
+      "Harvey Whiting",
+      "Connor Smith",
+      "Saleh Kayyali",
+      "Jason Walker",
+      "Maria Gaston",
+      "Logan Irwin",
+      "Winter Iverson",
+      "Dallas Kowalski",
+      "Ulises Olsen",
+      "Shiloh Norris",
+      "Lena Berg",
+      "Hayden Sato",
+      "Leighton Marsh",
+      "Keegan Todd",
+      "Logan Stirling",
+      "Clara Zimmerman",
+      "Nina Ramirez",
+      "Phoenix Porter",
+      "Hadley Fontaine",
+      "Alex Zimmerman",
+      "Selene Fontaine",
+      "Yara Fletcher",
+      "Uma Wong",
+      "Yusuf Larson",
+      "Carlos Nolan",
+      "Noah Berg",
+      "Casey Sato",
+      "Yara Vega",
+      "Jules Everett",
+      "Jesse Nash",
+      "Indigo Whitmore",
+      "Aaron West",
+      "Jesse Tran",
+      "River Whitmore",
+      "Paul Linden",
+      "Rowan Thompson",
+      "Rosa Vaughn",
+      "Simon Quintero",
+      "Frankie Larson",
+      "Remy Donovan",
+      "Hayden Urena",
+      "River Zhang",
+      "Petra James",
+      "Grey Archer",
+      "Beatrice Vance",
+      "Yusuf Voss",
+      "Cameron Olsen",
+      "Xavier Dalton",
+      "Micah Shaw",
+      "Arden Zhang",
+      "Iris Silva",
+      "Marlowe Ibarra",
+      "Peyton Huang",
+      "Avery Ibarra",
+      "Glen Vega",
+      "Ira Norris",
+      "Theo Webber",
+      "Grey Hawkins",
+      "Xavier Fox",
+      "Vale Lowell",
+      "Paul Xu",
+      "Simon Linden",
+      "Winter Serrano",
+      "Mateo Jennings",
+      "Maya Norris",
+      "Finley Galloway",
+      "Rowan Knox",
+      "Evan Yoon",
+      "Shiloh Everett",
+      "Graham Patel",
+      "Nico Yamamoto",
+      "Rafael Urban",
+      "Taylor Reeves",
+      "Parker York",
+      "Grey Upton",
+      "Ada Urena",
+      "Jonah Stirling",
+      "Yara Olsen",
+      "Reese Everett",
+      "Sidney Farrell",
+      "Clara Goodwin",
+      "Zach Olsen",
+      "Oakley Ellison",
+      "Sage Rhodes",
+      "Tara Cortez",
+      "Tara Hayes",
+      "Helena Underwood",
+      "Zoe Abbott",
+      "Lane Russo",
+      "Oscar Voss",
+      "Quinn Zuniga",
+      "Tara Zimmerman",
+      "Alex Yoon",
+      "Wesley Chen",
+      "Winter Reed",
+      "Henry Hayes",
+      "Cameron Evans",
+      "Nina Marsh",
+      "Felix Nguyen",
+      "Ximena Dalton",
+      "Beatrice Wong",
+      "Finley Young",
+      "Opal Silva",
+      "Grace Lowell",
+      "Micah Drake"
+    ],
+    "widgets": [
+      {
+        "type": "clock",
+        "color": "violet",
+        "label": "Clock"
+      },
+      {
+        "type": "wireframes",
+        "color": "orange",
+        "label": "Cube"
+      },
+      {
+        "type": "alumni",
+        "color": "white"
+      }
+    ]
+  },
+  "grid": [
+    {
+      "id": "images-archive-01-katharine-jpg-15208493-jpg",
+      "folder": "images_archive",
+      "code": "FD 001",
+      "by": "Esme",
+      "image": "images_archive/01-katharine-jpg-15208493.jpg",
+      "title": "Wham! in Choose Life T-shirts",
+      "description": "Playful character study that became the unofficial mascot for a quarter.",
+      "team": [
+        "Amira",
+        "Chloe"
+      ]
+    },
+    {
+      "id": "images-archive-1562362809179-jpg-4629377-jpg",
+      "folder": "images_archive",
+      "code": "FD 002",
+      "by": "Taryn Cowart",
+      "image": "images_archive/1562362809179-jpg-4629377.jpg",
+      "title": "Tamagotchi Osutchi Game Boy cartridge",
+      "description": "Snapshot from the mural week: paint, plywood, and too much espresso.",
+      "team": [
+        "Ava",
+        "Taryn Cowart"
+      ]
+    },
+    {
+      "id": "images-archive-1584601756834-jpg-6515350-jpg",
+      "folder": "images_archive",
+      "code": "FD 003",
+      "by": "Ezra",
+      "image": "images_archive/1584601756834-jpg-6515350.jpg",
+      "title": "Retro mechanical keyboard with orange accents",
+      "description": "Lorem ipsum dolor sit amet consectetur. Lacinia proin aliquam ut natoque.",
+      "team": [
+        "Esme",
+        "Maria Chimishkyan"
+      ]
+    },
+    {
+      "id": "images-archive-20160530230848-sega-dreamcast-vmu-blue-jpg-5569646-jpg",
+      "folder": "images_archive",
+      "code": "FD 004",
+      "by": "Amira",
+      "image": "images_archive/20160530230848-sega-dreamcast-vmu-blue-jpg-5569646.jpg",
+      "title": "Translucent green Sega Dreamcast VMU",
+      "description": "Typography test that turned into a poster nobody asked for—but everyone kept.",
+      "team": [
+        "Finn",
+        "Gustavo Delgado"
+      ]
+    },
+    {
+      "id": "images-archive-2ad4b29c8b23f6673594cdc3e33bfa2c-500x500x1-png-27354412-png",
+      "folder": "images_archive",
+      "code": "FD 005",
+      "by": "Chelsea White",
+      "image": "images_archive/2ad4b29c8b23f6673594cdc3e33bfa2c-500x500x1-png-27354412.png",
+      "title": "Graffiti-tagged CD covered in 1999 tags",
+      "description": "Still life arranged for an internal critique on color and material honesty.",
+      "team": [
+        "Sofia",
+        "Chelsea White"
+      ]
+    },
+    {
+      "id": "images-archive-36d260f25247d55c08d0fba5ff576ed92800e8e3-jpg-24916530-jpg",
+      "folder": "images_archive",
+      "code": "FD 006",
+      "by": "Leo",
+      "image": "images_archive/36d260f25247d55c08d0fba5ff576ed92800e8e3-jpg-24916530.jpg",
+      "title": "Strange Days magazine Clash tribute cover",
+      "description": "Config moment captured before the keynote lights went up.",
+      "team": [
+        "Isla",
+        "Jefferson Chang"
+      ]
+    },
+    {
+      "id": "images-archive-4566282-gorillaz-kong-studios-53843732-webp",
+      "folder": "images_archive",
+      "code": "FD 007",
+      "by": "Maria Chimishkyan",
+      "image": "images_archive/4566282-gorillaz-kong-studios-53843732.webp",
+      "title": "Gorillaz Kong Studios lobby",
+      "description": "Exploring how illustration and product photography share the same grid.",
+      "team": [
+        "Hugo",
+        "Andy Pressman"
+      ]
+    },
+    {
+      "id": "images-archive-710-jpg-9025702-jpg",
+      "folder": "images_archive",
+      "code": "FD 008",
+      "by": "Leo",
+      "image": "images_archive/710-jpg-9025702.jpg",
+      "title": "Braun SK 2 table radio",
+      "description": "A quiet study in texture and contrast, built for the annual brand refresh.",
+      "team": [
+        "Theo",
+        "Nora"
+      ]
+    },
+    {
+      "id": "images-archive-828bf4be-67cb-4e0c-ae19-afb3be0fcb07-jpg-17687253-jpg",
+      "folder": "images_archive",
+      "code": "FD 009",
+      "by": "Maria Chimishkyan",
+      "image": "images_archive/828bf4be-67cb-4e0c-ae19-afb3be0fcb07-jpg-17687253.jpg",
+      "title": "Fainted Pikachu anime still",
+      "description": "Industrial design nod we stole—respectfully—from a magazine cover in the lunch room.",
+      "team": [
+        "Chloe",
+        "Ezra"
+      ]
+    },
+    {
+      "id": "images-archive-a67ea2aa5772699a9b4148ba6721908e-jpg-10239227-jpg",
+      "folder": "images_archive",
+      "code": "FD 010",
+      "by": "Jefferson Chang",
+      "image": "images_archive/a67ea2aa5772699a9b4148ba6721908e-jpg-10239227.jpg",
+      "title": "Power Glove VR workstation",
+      "description": "Collateral from a campaign about creative tools that feel human at every zoom level.",
+      "team": [
+        "Taryn Cowart",
+        "Leo"
+      ]
+    },
+    {
+      "id": "images-archive-air-jordan-3-dtrt-620x412-jpg-361704-jpg",
+      "folder": "images_archive",
+      "code": "FD 011",
+      "by": "Gustavo Delgado",
+      "image": "images_archive/air-jordan-3-dtrt-620x412-jpg-361704.jpg",
+      "title": "Air Jordan 3 Doernbecher colorway",
+      "description": "Mood piece for a tool we wish existed: fast, tactile, and a little bit weird.",
+      "team": [
+        "Maria Chimishkyan",
+        "Priya"
+      ]
+    },
+    {
+      "id": "images-archive-akira-1988-poster-4d70vn-50718485-jpeg",
+      "folder": "images_archive",
+      "code": "FD 012",
+      "by": "Ezra",
+      "image": "images_archive/akira-1988-poster-4d70vn-50718485.jpeg",
+      "title": "Akira original movie poster",
+      "description": "Team field note from a week spent listening to makers in the wild.",
+      "team": [
+        "Gustavo Delgado",
+        "Owen"
+      ]
+    },
+    {
+      "id": "images-archive-akira-5367110-jpg",
+      "folder": "images_archive",
+      "code": "FD 013",
+      "by": "Esme",
+      "image": "images_archive/akira-5367110.jpg",
+      "title": "Akira title over Neo-Tokyo crater",
+      "description": "Archive find: forgotten draft that still feels sharper than the shipped version.",
+      "team": [
+        "Chelsea White",
+        "Ruby"
+      ]
+    },
+    {
+      "id": "images-archive-blast-magazine-26424049-png",
+      "folder": "images_archive",
+      "code": "FD 014",
+      "by": "Owen",
+      "image": "images_archive/blast-magazine-26424049.png",
+      "title": "Blast magazine Method Man & Redman cover",
+      "description": "Merch concept that started as a whiteboard sketch and never quite left the wall.",
+      "team": [
+        "Jefferson Chang",
+        "Lucas"
+      ]
+    },
+    {
+      "id": "images-archive-canon-8-t-20668788-jpg",
+      "folder": "images_archive",
+      "code": "FD 015",
+      "by": "Lucas",
+      "image": "images_archive/canon-8-t-20668788.jpg",
+      "title": "Canon 8-T sexagesimal calculator",
+      "description": "Reference board pulled from a late-night jam session with the design systems team.",
+      "team": [
+        "Andy Pressman",
+        "Maya"
+      ]
+    },
+    {
+      "id": "images-archive-capsule-magazine-29422661-png",
+      "folder": "images_archive",
+      "code": "FD 016",
+      "by": "Gustavo Delgado",
+      "image": "images_archive/capsule-magazine-29422661.png",
+      "title": "Capsule magazine Marc Newson cover",
+      "description": "Playful character study that became the unofficial mascot for a quarter.",
+      "team": [
+        "Nora",
+        "Ivy"
+      ]
+    },
+    {
+      "id": "images-archive-digitakt-05-2x-png-5471674-png",
+      "folder": "images_archive",
+      "code": "FD 017",
+      "by": "Owen",
+      "image": "images_archive/digitakt-05-2x-png-5471674.png",
+      "title": "Elektron Digitakt drum computer",
+      "description": "Snapshot from the mural week: paint, plywood, and too much espresso.",
+      "team": [
+        "Ezra",
+        "Amira"
+      ]
+    },
+    {
+      "id": "images-archive-dq2s8nuxcaed-mw-jpg-1502816-jpg",
+      "folder": "images_archive",
+      "code": "FD 018",
+      "by": "Finn",
+      "image": "images_archive/dq2s8nuxcaed-mw-jpg-1502816.jpg",
+      "title": "Vintage Nissan Civilian camper van",
+      "description": "Lorem ipsum dolor sit amet consectetur. Lacinia proin aliquam ut natoque.",
+      "team": [
+        "Leo",
+        "Ava"
+      ]
+    },
+    {
+      "id": "images-archive-dreamcast-crazy-taxi-disc-jpg-1056473-jpg",
+      "folder": "images_archive",
+      "code": "FD 019",
+      "by": "Ruby",
+      "image": "images_archive/dreamcast-crazy-taxi-disc-jpg-1056473.jpg",
+      "title": "Crazy Taxi Sega Dreamcast disc",
+      "description": "Typography test that turned into a poster nobody asked for—but everyone kept.",
+      "team": [
+        "Priya",
+        "Esme"
+      ]
+    },
+    {
+      "id": "images-archive-ed-fella-43529924-png",
+      "folder": "images_archive",
+      "code": "FD 020",
+      "by": "Theo",
+      "image": "images_archive/ed-fella-43529924.png",
+      "title": "Ed Fella Freework exhibition poster",
+      "description": "Still life arranged for an internal critique on color and material honesty.",
+      "team": [
+        "Owen",
+        "Finn"
+      ]
+    },
+    {
+      "id": "images-archive-fullsizerender-1-jpg-989598-jpg",
+      "folder": "images_archive",
+      "code": "FD 021",
+      "by": "Amira",
+      "image": "images_archive/fullsizerender-1-jpg-989598.jpg",
+      "title": "Anything Delivery & Removal truck lettering",
+      "description": "Config moment captured before the keynote lights went up.",
+      "team": [
+        "Ruby",
+        "Sofia"
+      ]
+    },
+    {
+      "id": "images-archive-game-boy-advance-9640929-jpg",
+      "folder": "images_archive",
+      "code": "FD 022",
+      "by": "Sofia",
+      "image": "images_archive/game-boy-advance-9640929.jpg",
+      "title": "Platinum Game Boy Advance SP",
+      "description": "Exploring how illustration and product photography share the same grid.",
+      "team": [
+        "Lucas",
+        "Isla"
+      ]
+    },
+    {
+      "id": "images-archive-ggyzqcgwqaaluj5-jpg-36473662-jpg",
+      "folder": "images_archive",
+      "code": "FD 023",
+      "by": "Nora",
+      "image": "images_archive/ggyzqcgwqaaluj5-jpg-36473662.jpg",
+      "title": "The Art of Noticing book cover",
+      "description": "A quiet study in texture and contrast, built for the annual brand refresh.",
+      "team": [
+        "Maya",
+        "Hugo"
+      ]
+    },
+    {
+      "id": "images-archive-i-fuck-dogs-and-this-is-how-i-tell-people-this-is-a-dog-whistle-for-the-dog-fucker-club-on-arena-3464555-jpg",
+      "folder": "images_archive",
+      "code": "FD 024",
+      "by": "Esme",
+      "image": "images_archive/i-fuck-dogs-and-this-is-how-i-tell-people-this-is-a-dog-whistle-for-the-dog-fucker-club-on-arena-3464555.jpg",
+      "title": "Spice Girls Mama heart-shaped CD single",
+      "description": "Industrial design nod we stole—respectfully—from a magazine cover in the lunch room.",
+      "team": [
+        "Ivy",
+        "Theo"
+      ]
+    },
+    {
+      "id": "images-archive-image-png-10841481-png",
+      "folder": "images_archive",
+      "code": "FD 025",
+      "by": "Owen",
+      "image": "images_archive/image-png-10841481.png",
+      "title": "Apple Internet Connection Kit disc",
+      "description": "Collateral from a campaign about creative tools that feel human at every zoom level.",
+      "team": [
+        "Amira",
+        "Chloe"
+      ]
+    },
+    {
+      "id": "images-archive-image-png-14745649-png",
+      "folder": "images_archive",
+      "code": "FD 026",
+      "by": "Esme",
+      "image": "images_archive/image-png-14745649.png",
+      "title": "Classic MS Paint toolbar",
+      "description": "Mood piece for a tool we wish existed: fast, tactile, and a little bit weird.",
+      "team": [
+        "Ava",
+        "Taryn Cowart"
+      ]
+    },
+    {
+      "id": "images-archive-image-png-23889446-png",
+      "folder": "images_archive",
+      "code": "FD 027",
+      "by": "Taryn Cowart",
+      "image": "images_archive/image-png-23889446.png",
+      "title": "Twister! graffiti trading card",
+      "description": "Team field note from a week spent listening to makers in the wild.",
+      "team": [
+        "Esme",
+        "Maria Chimishkyan"
+      ]
+    },
+    {
+      "id": "images-archive-image-png-38883802-png",
+      "folder": "images_archive",
+      "code": "FD 028",
+      "by": "Ezra",
+      "image": "images_archive/image-png-38883802.png",
+      "title": "iPod Classic with wireless AirPods adapter",
+      "description": "Archive find: forgotten draft that still feels sharper than the shipped version.",
+      "team": [
+        "Finn",
+        "Gustavo Delgado"
+      ]
+    },
+    {
+      "id": "images-archive-img-7374-jpeg-23346699-jpg",
+      "folder": "images_archive",
+      "code": "FD 029",
+      "by": "Finn",
+      "image": "images_archive/img-7374-jpeg-23346699.jpg",
+      "title": "Paul Rand Design, Form and Chaos",
+      "description": "Merch concept that started as a whiteboard sketch and never quite left the wall.",
+      "team": [
+        "Sofia",
+        "Chelsea White"
+      ]
+    },
+    {
+      "id": "images-archive-img-8920-1024x1024-jpeg-1638160-jpeg",
+      "folder": "images_archive",
+      "code": "FD 030",
+      "by": "Ruby",
+      "image": "images_archive/img-8920-1024x1024-jpeg-1638160.jpeg",
+      "title": "Rubbish Heap skateboard deck graphic",
+      "description": "Reference board pulled from a late-night jam session with the design systems team.",
+      "team": [
+        "Isla",
+        "Jefferson Chang"
+      ]
+    },
+    {
+      "id": "images-archive-jet-set-radio-us-cover-01-jpg-9397334-jpg",
+      "folder": "images_archive",
+      "code": "FD 031",
+      "by": "Chloe",
+      "image": "images_archive/jet-set-radio-us-cover-01-jpg-9397334.jpg",
+      "title": "Jet Grind Radio Dreamcast cover art",
+      "description": "Playful character study that became the unofficial mascot for a quarter.",
+      "team": [
+        "Hugo",
+        "Andy Pressman"
+      ]
+    },
+    {
+      "id": "images-archive-juxtapoz-magazine-26423609-jpg",
+      "folder": "images_archive",
+      "code": "FD 032",
+      "by": "Sofia",
+      "image": "images_archive/juxtapoz-magazine-26423609.jpg",
+      "title": "Juxtapoz Fall 1998 magazine cover",
+      "description": "Snapshot from the mural week: paint, plywood, and too much espresso.",
+      "team": [
+        "Theo",
+        "Nora"
+      ]
+    },
+    {
+      "id": "images-archive-latest-cb-20120920211921-23601451-jpg",
+      "folder": "images_archive",
+      "code": "FD 033",
+      "by": "Priya",
+      "image": "images_archive/latest-cb-20120920211921-23601451.jpg",
+      "title": "Tamagotchi Osutchi Game Boy box art",
+      "description": "Lorem ipsum dolor sit amet consectetur. Lacinia proin aliquam ut natoque.",
+      "team": [
+        "Chloe",
+        "Ezra"
+      ]
+    },
+    {
+      "id": "images-archive-macromedia-flash-19962000s-39778929-png",
+      "folder": "images_archive",
+      "code": "FD 034",
+      "by": "Finn",
+      "image": "images_archive/macromedia-flash-19962000s-39778929.png",
+      "title": "Macromedia Flash 2 about screen",
+      "description": "Typography test that turned into a poster nobody asked for—but everyone kept.",
+      "team": [
+        "Taryn Cowart",
+        "Leo"
+      ]
+    },
+    {
+      "id": "images-archive-popeye-magazine-26424403-jpg",
+      "folder": "images_archive",
+      "code": "FD 035",
+      "by": "Ivy",
+      "image": "images_archive/popeye-magazine-26424403.jpg",
+      "title": "POPEYE Fashion Findings October 2021",
+      "description": "Still life arranged for an internal critique on color and material honesty.",
+      "team": [
+        "Maria Chimishkyan",
+        "Priya"
+      ]
+    },
+    {
+      "id": "images-archive-pxl-20210124-193251172-portrait-jpg-16584428-jpg",
+      "folder": "images_archive",
+      "code": "FD 036",
+      "by": "Esme",
+      "image": "images_archive/pxl-20210124-193251172-portrait-jpg-16584428.jpg",
+      "title": "Casa Olé restaurant matchbook",
+      "description": "Config moment captured before the keynote lights went up.",
+      "team": [
+        "Gustavo Delgado",
+        "Owen"
+      ]
+    },
+    {
+      "id": "images-archive-screenshot-2024-02-13-at-3-21-03-pm-png-26334253-png",
+      "folder": "images_archive",
+      "code": "FD 037",
+      "by": "Jefferson Chang",
+      "image": "images_archive/screenshot-2024-02-13-at-3-21-03-pm-png-26334253.png",
+      "title": "Caught between a dream and nightmare truck",
+      "description": "Exploring how illustration and product photography share the same grid.",
+      "team": [
+        "Chelsea White",
+        "Ruby"
+      ]
+    },
+    {
+      "id": "images-archive-screenshot-png-9873490-png",
+      "folder": "images_archive",
+      "code": "FD 038",
+      "by": "Priya",
+      "image": "images_archive/screenshot-png-9873490.png",
+      "title": "GamePro Phantom Menace June 1999 cover",
+      "description": "A quiet study in texture and contrast, built for the annual brand refresh.",
+      "team": [
+        "Jefferson Chang",
+        "Lucas"
+      ]
+    },
+    {
+      "id": "images-archive-sega-dreamcast-567117-png",
+      "folder": "images_archive",
+      "code": "FD 039",
+      "by": "Amira",
+      "image": "images_archive/sega-dreamcast-567117.png",
+      "title": "Sega Dreamcast logo",
+      "description": "Industrial design nod we stole—respectfully—from a magazine cover in the lunch room.",
+      "team": [
+        "Andy Pressman",
+        "Maya"
+      ]
+    },
+    {
+      "id": "images-archive-sierra-landdesigner-3d-1998-42967490-png",
+      "folder": "images_archive",
+      "code": "FD 040",
+      "by": "Maya",
+      "image": "images_archive/sierra-landdesigner-3d-1998-42967490.png",
+      "title": "Sierra 3D Landscape design screenshot",
+      "description": "Collateral from a campaign about creative tools that feel human at every zoom level.",
+      "team": [
+        "Nora",
+        "Ivy"
+      ]
+    },
+    {
+      "id": "images-archive-tamagotchi-20419536-jpg",
+      "folder": "images_archive",
+      "code": "FD 041",
+      "by": "Chelsea White",
+      "image": "images_archive/tamagotchi-20419536.jpg",
+      "title": "Pink sweets Tamagotchi Entama",
+      "description": "Mood piece for a tool we wish existed: fast, tactile, and a little bit weird.",
+      "team": [
+        "Ezra",
+        "Amira"
+      ]
+    },
+    {
+      "id": "images-archive-td9u1pd-gif-1179004-gif",
+      "folder": "images_archive",
+      "code": "FD 042",
+      "by": "Owen",
+      "image": "images_archive/td9u1pd-gif-1179004.gif",
+      "title": "Aaahh!!! Real Monsters title screen",
+      "description": "Team field note from a week spent listening to makers in the wild.",
+      "team": [
+        "Leo",
+        "Ava"
+      ]
+    },
+    {
+      "id": "images-archive-teenage-engineering-tx-6-16160834-png",
+      "folder": "images_archive",
+      "code": "FD 043",
+      "by": "Ezra",
+      "image": "images_archive/teenage-engineering-tx-6-16160834.png",
+      "title": "Teenage Engineering TX-6 field mixer",
+      "description": "Archive find: forgotten draft that still feels sharper than the shipped version.",
+      "team": [
+        "Priya",
+        "Esme"
+      ]
+    },
+    {
+      "id": "images-archive-tibor-kalman-interview-magazine-18030537-jpg",
+      "folder": "images_archive",
+      "code": "FD 044",
+      "by": "Hugo",
+      "image": "images_archive/tibor-kalman-interview-magazine-18030537.jpg",
+      "title": "Jodie Foster Interview magazine cover",
+      "description": "Merch concept that started as a whiteboard sketch and never quite left the wall.",
+      "team": [
+        "Owen",
+        "Finn"
+      ]
+    },
+    {
+      "id": "images-archive-tumblr-aa6679fbb8d8865652f33d4b415b81ce-d7a21939-1280-png-41007491-png",
+      "folder": "images_archive",
+      "code": "FD 045",
+      "by": "Nora",
+      "image": "images_archive/tumblr-aa6679fbb8d8865652f33d4b415b81ce-d7a21939-1280-png-41007491.png",
+      "title": "Boss FZ-2 Hyper Fuzz pedal",
+      "description": "Reference board pulled from a late-night jam session with the design systems team.",
+      "team": [
+        "Ruby",
+        "Sofia"
+      ]
+    },
+    {
+      "id": "images-archive-untitled-1134764-jpg",
+      "folder": "images_archive",
+      "code": "FD 046",
+      "by": "Ruby",
+      "image": "images_archive/untitled-1134764.jpg",
+      "title": "Pinarello Espada Miguel Induráin time trial bike",
+      "description": "Playful character study that became the unofficial mascot for a quarter.",
+      "team": [
+        "Lucas",
+        "Isla"
+      ]
+    },
+    {
+      "id": "images-archive-untitled-861359-jpg",
+      "folder": "images_archive",
+      "code": "FD 047",
+      "by": "Esme",
+      "image": "images_archive/untitled-861359.jpg",
+      "title": "Panasonic voice recorder with cassette-style display",
+      "description": "Snapshot from the mural week: paint, plywood, and too much espresso.",
+      "team": [
+        "Maya",
+        "Hugo"
+      ]
+    },
+    {
+      "id": "images-archive-world-in-motion2-jpg-53842485-jpg",
+      "folder": "images_archive",
+      "code": "FD 048",
+      "by": "Ivy",
+      "image": "images_archive/world-in-motion2-jpg-53842485.jpg",
+      "title": "New Order World in Motion still",
+      "description": "Lorem ipsum dolor sit amet consectetur. Lacinia proin aliquam ut natoque.",
+      "team": [
+        "Ivy",
+        "Theo"
+      ]
+    },
+    {
+      "id": "images-team-image-team-sidewalk-selfie-at-config-png",
+      "folder": "images_team",
+      "code": "FD 049",
+      "by": "Nora",
+      "image": "images_team/Image (Team sidewalk selfie at Config).png",
+      "title": "Team sidewalk selfie at Config",
+      "description": "Archive find: forgotten draft that still feels sharper than the shipped version.",
+      "team": [
+        "Amira",
+        "Chloe"
+      ]
+    },
+    {
+      "id": "images-team-image-12-png",
+      "folder": "images_team",
+      "code": "FD 050",
+      "by": "Ezra",
+      "image": "images_team/image 12.png",
+      "title": "The New Workflows presentation",
+      "description": "Merch concept that started as a whiteboard sketch and never quite left the wall.",
+      "team": [
+        "Ava",
+        "Taryn Cowart"
+      ]
+    },
+    {
+      "id": "images-team-image-13-png",
+      "folder": "images_team",
+      "code": "FD 051",
+      "by": "Ivy",
+      "image": "images_team/image 13.png",
+      "title": "Holding curly green flower stems",
+      "description": "Reference board pulled from a late-night jam session with the design systems team.",
+      "team": [
+        "Esme",
+        "Maria Chimishkyan"
+      ]
+    },
+    {
+      "id": "images-team-image-14-png",
+      "folder": "images_team",
+      "code": "FD 052",
+      "by": "Hugo",
+      "image": "images_team/image 14.png",
+      "title": "Team flower arranging workshop",
+      "description": "Playful character study that became the unofficial mascot for a quarter.",
+      "team": [
+        "Finn",
+        "Gustavo Delgado"
+      ]
+    },
+    {
+      "id": "images-team-image-16-png",
+      "folder": "images_team",
+      "code": "FD 053",
+      "by": "Jefferson Chang",
+      "image": "images_team/image 16.png",
+      "title": "Team dinner under vaulted arches",
+      "description": "Snapshot from the mural week: paint, plywood, and too much espresso.",
+      "team": [
+        "Sofia",
+        "Chelsea White"
+      ]
+    },
+    {
+      "id": "images-team-image-7-png",
+      "folder": "images_team",
+      "code": "FD 054",
+      "by": "Owen",
+      "image": "images_team/image 7.png",
+      "title": "Ikebana flower arranging lesson",
+      "description": "Lorem ipsum dolor sit amet consectetur. Lacinia proin aliquam ut natoque.",
+      "team": [
+        "Isla",
+        "Jefferson Chang"
+      ]
+    },
+    {
+      "id": "images-team-image-9-png",
+      "folder": "images_team",
+      "code": "FD 055",
+      "by": "Esme",
+      "image": "images_team/image 9.png",
+      "title": "Viewing Monet Water Lilies in the gallery",
+      "description": "Typography test that turned into a poster nobody asked for—but everyone kept.",
+      "team": [
+        "Hugo",
+        "Andy Pressman"
+      ]
+    },
+    {
+      "id": "images-team-r0001627-1-png",
+      "folder": "images_team",
+      "code": "FD 056",
+      "by": "Chelsea White",
+      "image": "images_team/R0001627 1.png",
+      "title": "Start, stop, continue retrospective",
+      "description": "Still life arranged for an internal critique on color and material honesty.",
+      "team": [
+        "Theo",
+        "Nora"
+      ]
+    },
+    {
+      "id": "images-team-r0001748-1-png",
+      "folder": "images_team",
+      "code": "FD 057",
+      "by": "Owen",
+      "image": "images_team/R0001748 1.png",
+      "title": "Informal team gathering in the studio",
+      "description": "Config moment captured before the keynote lights went up.",
+      "team": [
+        "Chloe",
+        "Ezra"
+      ]
+    },
+    {
+      "id": "images-team-r0001761-1-png",
+      "folder": "images_team",
+      "code": "FD 058",
+      "by": "Esme",
+      "image": "images_team/R0001761 1.png",
+      "title": "Full team group portrait",
+      "description": "Exploring how illustration and product photography share the same grid.",
+      "team": [
+        "Taryn Cowart",
+        "Leo"
+      ]
+    },
+    {
+      "id": "images-work-260416-zj-figma-product10-0560-edit-avif",
+      "folder": "images_work",
+      "code": "FD 059",
+      "by": "Gustavo Delgado",
+      "image": "images_work/260416_ZJ_Figma_Product10_0560-Edit.avif",
+      "title": "Drawing a clock on yellow paper",
+      "description": "A quiet study in texture and contrast, built for the annual brand refresh.",
+      "team": [
+        "Maria Chimishkyan",
+        "Priya"
+      ]
+    },
+    {
+      "id": "images-work-260416-zj-figma-stilllifeproduct05-0440-edit-webp",
+      "folder": "images_work",
+      "code": "FD 060",
+      "by": "Finn",
+      "image": "images_work/260416_ZJ_Figma_StillLifeProduct05_0440-Edit.webp",
+      "title": "Blue Figma tote on wooden easel",
+      "description": "Industrial design nod we stole—respectfully—from a magazine cover in the lunch room.",
+      "team": [
+        "Gustavo Delgado",
+        "Owen"
+      ]
+    },
+    {
+      "id": "images-work-2c047-png",
+      "folder": "images_work",
+      "code": "FD 061",
+      "by": "Priya",
+      "image": "images_work/2c047.png",
+      "title": "Building skateboards poster",
+      "description": "Collateral from a campaign about creative tools that feel human at every zoom level.",
+      "team": [
+        "Chelsea White",
+        "Ruby"
+      ]
+    },
+    {
+      "id": "images-work-550e27e7ac91ae7386e0f0d43dd92151148227e4-2000x1471-avif",
+      "folder": "images_work",
+      "code": "FD 062",
+      "by": "Ivy",
+      "image": "images_work/550e27e7ac91ae7386e0f0d43dd92151148227e4-2000x1471.avif",
+      "title": "Mark-to-stay masking tape spread",
+      "description": "Mood piece for a tool we wish existed: fast, tactile, and a little bit weird.",
+      "team": [
+        "Jefferson Chang",
+        "Lucas"
+      ]
+    },
+    {
+      "id": "images-work-6d8dbef79b6ac2d1aab75e87efc69d057da61ea2-2000x1471-avif",
+      "folder": "images_work",
+      "code": "FD 063",
+      "by": "Hugo",
+      "image": "images_work/6d8dbef79b6ac2d1aab75e87efc69d057da61ea2-2000x1471.avif",
+      "title": "Birds in flight motion design spread",
+      "description": "Team field note from a week spent listening to makers in the wild.",
+      "team": [
+        "Andy Pressman",
+        "Maya"
+      ]
+    },
+    {
+      "id": "images-work-e6862db7e4a33c2090f5af097e0037a5ce90d1b5-2880x1919-avif",
+      "folder": "images_work",
+      "code": "FD 064",
+      "by": "Jefferson Chang",
+      "image": "images_work/e6862db7e4a33c2090f5af097e0037a5ce90d1b5-2880x1919.avif",
+      "title": "Design zines and printed ephemera",
+      "description": "Archive find: forgotten draft that still feels sharper than the shipped version.",
+      "team": [
+        "Nora",
+        "Ivy"
+      ]
+    },
+    {
+      "id": "images-work-eeedc6bec336fd538db683173cda6b707cb6c522-3200x1800-avif",
+      "folder": "images_work",
+      "code": "FD 065",
+      "by": "Ruby",
+      "image": "images_work/eeedc6bec336fd538db683173cda6b707cb6c522-3200x1800.avif",
+      "title": "Sanrio characters on bright blue",
+      "description": "Merch concept that started as a whiteboard sketch and never quite left the wall.",
+      "team": [
+        "Ezra",
+        "Amira"
+      ]
+    },
+    {
+      "id": "images-work-figma-config25-mariachimishkyan-1-jpg",
+      "folder": "images_work",
+      "code": "FD 066",
+      "by": "Taryn Cowart",
+      "image": "images_work/figma-config25-MariaChimishkyan-1.jpg",
+      "title": "Installing a colorful building mural",
+      "description": "Reference board pulled from a late-night jam session with the design systems team.",
+      "team": [
+        "Leo",
+        "Ava"
+      ]
+    },
+    {
+      "id": "images-work-figma-config25-mariachimishkyan-10-jpg",
+      "folder": "images_work",
+      "code": "FD 067",
+      "by": "Leo",
+      "image": "images_work/figma-config25-MariaChimishkyan-10.jpg",
+      "title": "Nine colored tactile panel installation",
+      "description": "Playful character study that became the unofficial mascot for a quarter.",
+      "team": [
+        "Priya",
+        "Esme"
+      ]
+    },
+    {
+      "id": "images-work-figma-config25-mariachimishkyan-14-jpg",
+      "folder": "images_work",
+      "code": "FD 068",
+      "by": "Amira",
+      "image": "images_work/figma-config25-MariaChimishkyan-14.jpg",
+      "title": "The Figma Store at Config",
+      "description": "Snapshot from the mural week: paint, plywood, and too much espresso.",
+      "team": [
+        "Owen",
+        "Finn"
+      ]
+    },
+    {
+      "id": "images-work-figma-config25-mariachimishkyan-15-jpg",
+      "folder": "images_work",
+      "code": "FD 069",
+      "by": "Theo",
+      "image": "images_work/figma-config25-MariaChimishkyan-15.jpg",
+      "title": "Inflatable icons over giant Figma logo",
+      "description": "Lorem ipsum dolor sit amet consectetur. Lacinia proin aliquam ut natoque.",
+      "team": [
+        "Ruby",
+        "Sofia"
+      ]
+    },
+    {
+      "id": "images-work-figma-config25-mariachimishkyan-16-jpg",
+      "folder": "images_work",
+      "code": "FD 070",
+      "by": "Andy Pressman",
+      "image": "images_work/figma-config25-MariaChimishkyan-16.jpg",
+      "title": "Inflatable sculpture install in progress",
+      "description": "Typography test that turned into a poster nobody asked for—but everyone kept.",
+      "team": [
+        "Lucas",
+        "Isla"
+      ]
+    },
+    {
+      "id": "images-work-figma-config25-mariachimishkyan-17-jpg",
+      "folder": "images_work",
+      "code": "FD 071",
+      "by": "Lucas",
+      "image": "images_work/figma-config25-MariaChimishkyan-17.jpg",
+      "title": "Cluster of glossy inflatable shapes",
+      "description": "Still life arranged for an internal critique on color and material honesty.",
+      "team": [
+        "Maya",
+        "Hugo"
+      ]
+    },
+    {
+      "id": "images-work-figma-config25-mariachimishkyan-18-jpg",
+      "folder": "images_work",
+      "code": "FD 072",
+      "by": "Sofia",
+      "image": "images_work/figma-config25-MariaChimishkyan-18.jpg",
+      "title": "Crinkled inflatable material close-up",
+      "description": "Config moment captured before the keynote lights went up.",
+      "team": [
+        "Ivy",
+        "Theo"
+      ]
+    },
+    {
+      "id": "images-work-figma-config25-mariachimishkyan-19-jpg",
+      "folder": "images_work",
+      "code": "FD 073",
+      "by": "Gustavo Delgado",
+      "image": "images_work/figma-config25-MariaChimishkyan-19.jpg",
+      "title": "Recharge space wayfinding signage",
+      "description": "Exploring how illustration and product photography share the same grid.",
+      "team": [
+        "Amira",
+        "Chloe"
+      ]
+    },
+    {
+      "id": "images-work-figma-config25-mariachimishkyan-3-jpg",
+      "folder": "images_work",
+      "code": "FD 074",
+      "by": "Leo",
+      "image": "images_work/figma-config25-MariaChimishkyan-3.jpg",
+      "title": "Grid of colorful Config posters",
+      "description": "A quiet study in texture and contrast, built for the annual brand refresh.",
+      "team": [
+        "Ava",
+        "Taryn Cowart"
+      ]
+    },
+    {
+      "id": "images-work-figma-config25-mariachimishkyan-4-jpg",
+      "folder": "images_work",
+      "code": "FD 075",
+      "by": "Amira",
+      "image": "images_work/figma-config25-MariaChimishkyan-4.jpg",
+      "title": "Config manifesto poster wall",
+      "description": "Industrial design nod we stole—respectfully—from a magazine cover in the lunch room.",
+      "team": [
+        "Esme",
+        "Maria Chimishkyan"
+      ]
+    },
+    {
+      "id": "images-work-figma-config25-mariachimishkyan-6-jpg",
+      "folder": "images_work",
+      "code": "FD 076",
+      "by": "Theo",
+      "image": "images_work/figma-config25-MariaChimishkyan-6.jpg",
+      "title": "White architectural fragment render",
+      "description": "Collateral from a campaign about creative tools that feel human at every zoom level.",
+      "team": [
+        "Finn",
+        "Gustavo Delgado"
+      ]
+    },
+    {
+      "id": "images-work-figma-config25-mariachimishkyan-7-jpg",
+      "folder": "images_work",
+      "code": "FD 077",
+      "by": "Andy Pressman",
+      "image": "images_work/figma-config25-MariaChimishkyan-7.jpg",
+      "title": "Blue curved sculpture with ladder shadow",
+      "description": "Mood piece for a tool we wish existed: fast, tactile, and a little bit weird.",
+      "team": [
+        "Sofia",
+        "Chelsea White"
+      ]
+    },
+    {
+      "id": "images-work-figma-config25-mariachimishkyan-9-jpg",
+      "folder": "images_work",
+      "code": "FD 078",
+      "by": "Lucas",
+      "image": "images_work/figma-config25-MariaChimishkyan-9.jpg",
+      "title": "Orange modular lounge at Config",
+      "description": "Team field note from a week spent listening to makers in the wild.",
+      "team": [
+        "Isla",
+        "Jefferson Chang"
+      ]
+    },
+    {
+      "id": "images-work-figma-makerweek24-mariachimishkyan-sketch-4-jpg",
+      "folder": "images_work",
+      "code": "FD 079",
+      "by": "Andy Pressman",
+      "image": "images_work/figma-makerweek24-MariaChimishkyan-sketch-4.jpg",
+      "title": "Balanced geometric shapes still life",
+      "description": "Archive find: forgotten draft that still feels sharper than the shipped version.",
+      "team": [
+        "Hugo",
+        "Andy Pressman"
+      ]
+    },
+    {
+      "id": "images-work-fof-avif",
+      "folder": "images_work",
+      "code": "FD 080",
+      "by": "Hugo",
+      "image": "images_work/fof.avif",
+      "title": "Friends of Figma global city stickers",
+      "description": "Merch concept that started as a whiteboard sketch and never quite left the wall.",
+      "team": [
+        "Theo",
+        "Nora"
+      ]
+    },
+    {
+      "id": "images-work-image-collage-of-playful-figma-characters-doodles-and-lettering-png",
+      "folder": "images_work",
+      "code": "FD 081",
+      "by": "Sofia",
+      "image": "images_work/Image (Collage of playful Figma characters, doodles, and lettering).png",
+      "title": "Playful Figma character collage",
+      "description": "Reference board pulled from a late-night jam session with the design systems team.",
+      "team": [
+        "Chloe",
+        "Ezra"
+      ]
+    },
+    {
+      "id": "images-work-image-painting-the-figma-merch-mural-png",
+      "folder": "images_work",
+      "code": "FD 082",
+      "by": "Hugo",
+      "image": "images_work/Image (Painting the Figma merch mural).png",
+      "title": "Painting the Figma merch mural outdoors",
+      "description": "Playful character study that became the unofficial mascot for a quarter.",
+      "team": [
+        "Taryn Cowart",
+        "Leo"
+      ]
+    },
+    {
+      "id": "images-work-image-posting-figma-playbook-art-on-a-construction-wall-png",
+      "folder": "images_work",
+      "code": "FD 083",
+      "by": "Chloe",
+      "image": "images_work/Image (Posting Figma playbook art on a construction wall).png",
+      "title": "Wheatpasting Figma Is Better With Friends posters",
+      "description": "Snapshot from the mural week: paint, plywood, and too much espresso.",
+      "team": [
+        "Maria Chimishkyan",
+        "Priya"
+      ]
+    },
+    {
+      "id": "images-work-mariachimishkyan-figma-config25-3-jpg",
+      "folder": "images_work",
+      "code": "FD 084",
+      "by": "Nora",
+      "image": "images_work/MariaChimishkyan-Figma-Config25-3.jpg",
+      "title": "Suspended colorful inflatable sculptures",
+      "description": "Lorem ipsum dolor sit amet consectetur. Lacinia proin aliquam ut natoque.",
+      "team": [
+        "Gustavo Delgado",
+        "Owen"
+      ]
+    },
+    {
+      "id": "images-work-screenshot-2026-12-04-at-11-31-43-am-png",
+      "folder": "images_work",
+      "code": "FD 085",
+      "by": "Ava",
+      "image": "images_work/Screenshot 2026-12-04 at 11.31.43 AM.png",
+      "title": "Halftone cyclist in purple and white",
+      "description": "Typography test that turned into a poster nobody asked for—but everyone kept.",
+      "team": [
+        "Chelsea White",
+        "Ruby"
+      ]
+    }
+  ],
+  "contributors": {
+    "esme": {
+      "name": "Esme",
+      "role": "Design Director",
+      "livesIn": "Portland, OR",
+      "listening": "Prodigy - Firestarter",
+      "favoriteMovie": "Blair Witch Project",
+      "avatar": "profileimages/046 - Camila Falquez by Albert Font- 2022 - 16649323.jpg"
+    },
+    "taryn-cowart": {
+      "name": "Taryn Cowart",
+      "role": "Design Director",
+      "livesIn": "Portland, OR",
+      "listening": "Prodigy - Firestarter",
+      "favoriteMovie": "Blair Witch Project",
+      "avatar": "profileimages/034 - stangel-greenhouse-nyc-2025-0316 - 37655461.jpg"
+    },
+    "ezra": {
+      "name": "Ezra",
+      "role": "Design Director",
+      "livesIn": "Portland, OR",
+      "listening": "Prodigy - Firestarter",
+      "favoriteMovie": "Blair Witch Project",
+      "avatar": "profileimages/009 - notion-capital-branding-identity-logo-studio-parallel-design-agency-photo2-1400x1000 - 19078901.jpg"
+    },
+    "amira": {
+      "name": "Amira",
+      "role": "Designer",
+      "livesIn": "San Francisco, CA",
+      "listening": "Daft Punk - Digital Love",
+      "favoriteMovie": "Spirited Away",
+      "avatar": "profileimages/068 - sarahlaird-279678-w1200-h800-q80-rz3-b75-f0 - 13485530.jpg"
+    },
+    "chelsea-white": {
+      "name": "Chelsea White",
+      "role": "Designer",
+      "livesIn": "San Francisco, CA",
+      "listening": "Daft Punk - Digital Love",
+      "favoriteMovie": "Spirited Away",
+      "avatar": "profileimages/047 - cst_holeandcorner_sf_0166-v3_rgb_final - 11064129.jpg"
+    },
+    "leo": {
+      "name": "Leo",
+      "role": "Design Lead",
+      "livesIn": "London, UK",
+      "listening": "Solange - Cranes in the Sky",
+      "favoriteMovie": "Akira",
+      "avatar": "profileimages/054 - 10728d5fdee08f65228f1df3652bd3a93a444cd4-1429x2000 - 29486784.jpg"
+    },
+    "maria-chimishkyan": {
+      "name": "Maria Chimishkyan",
+      "role": "Designer",
+      "livesIn": "San Francisco, CA",
+      "listening": "Daft Punk - Digital Love",
+      "favoriteMovie": "Spirited Away",
+      "avatar": "profileimages/042 - heywear-ppl_2 - 16164785.jpg"
+    },
+    "jefferson-chang": {
+      "name": "Jefferson Chang",
+      "role": "Design Lead",
+      "livesIn": "London, UK",
+      "listening": "Solange - Cranes in the Sky",
+      "favoriteMovie": "Akira",
+      "avatar": "profileimages/052 - 88767295a7b186026720977466c9fe8926e6dc3d-1429x2000 - 29486743.jpg"
+    },
+    "gustavo-delgado": {
+      "name": "Gustavo Delgado",
+      "role": "Design Lead",
+      "livesIn": "London, UK",
+      "listening": "Solange - Cranes in the Sky",
+      "favoriteMovie": "Akira",
+      "avatar": "profileimages/043 - heywear-ppl_1 - 16164786.jpg"
+    },
+    "owen": {
+      "name": "Owen",
+      "role": "Design Director",
+      "livesIn": "Portland, OR",
+      "listening": "Prodigy - Firestarter",
+      "favoriteMovie": "Blair Witch Project",
+      "avatar": "profileimages/029 - 4f8f3c5c739eacaeee3e101dc09636de - 30182460.jpg"
+    },
+    "lucas": {
+      "name": "Lucas",
+      "role": "Designer",
+      "livesIn": "San Francisco, CA",
+      "listening": "Daft Punk - Digital Love",
+      "favoriteMovie": "Spirited Away",
+      "avatar": "profileimages/057 - ff5d7e2cd3e6fdbd6dd197a602ce7d5e04577035-1600x2000 - 29486833.jpg"
+    },
+    "finn": {
+      "name": "Finn",
+      "role": "Design Director",
+      "livesIn": "Portland, OR",
+      "listening": "Prodigy - Firestarter",
+      "favoriteMovie": "Blair Witch Project",
+      "avatar": "profileimages/011 - 61ba791954796a810ebf2b9c_21-12-roundup-blog-hero-banner-fl - 20884418.png"
+    },
+    "ruby": {
+      "name": "Ruby",
+      "role": "Design Director",
+      "livesIn": "Portland, OR",
+      "listening": "Prodigy - Firestarter",
+      "favoriteMovie": "Blair Witch Project",
+      "avatar": "profileimages/012 - 6084359e790e47232e3646e9_get-better-visibility-into-supplier-diversity-on-upwork-min - 20884433.jpg"
+    },
+    "theo": {
+      "name": "Theo",
+      "role": "Design Director",
+      "livesIn": "Portland, OR",
+      "listening": "Prodigy - Firestarter",
+      "favoriteMovie": "Blair Witch Project",
+      "avatar": "profileimages/039 - aa7f2f99062a02062ba7769d149faf25c556bceb - 17291350.png"
+    },
+    "sofia": {
+      "name": "Sofia",
+      "role": "Designer",
+      "livesIn": "San Francisco, CA",
+      "listening": "Daft Punk - Digital Love",
+      "favoriteMovie": "Spirited Away",
+      "avatar": "profileimages/059 - a7e5d6d018b9bb0bdfd43fea2dd31042 - 30446009.jpg"
+    },
+    "nora": {
+      "name": "Nora",
+      "role": "Design Director",
+      "livesIn": "Portland, OR",
+      "listening": "Prodigy - Firestarter",
+      "favoriteMovie": "Blair Witch Project",
+      "avatar": "profileimages/030 - 7cf947f131a13ebcf92a5df9888ef8b5 - 12938031.png"
+    },
+    "chloe": {
+      "name": "Chloe",
+      "role": "Designer",
+      "livesIn": "San Francisco, CA",
+      "listening": "Daft Punk - Digital Love",
+      "favoriteMovie": "Spirited Away",
+      "avatar": "profileimages/099 - CARMEN CHEUNG PHOTOGRAPHY - 44412391.jpg"
+    },
+    "priya": {
+      "name": "Priya",
+      "role": "Designer",
+      "livesIn": "San Francisco, CA",
+      "listening": "Daft Punk - Digital Love",
+      "favoriteMovie": "Spirited Away",
+      "avatar": "profileimages/092 - N. Halgand - Hanna Putz - 35547655.jpg"
+    },
+    "ivy": {
+      "name": "Ivy",
+      "role": "Design Lead",
+      "livesIn": "London, UK",
+      "listening": "Solange - Cranes in the Sky",
+      "favoriteMovie": "Akira",
+      "avatar": "profileimages/036 - dennis_studio_team-marina - 28308401.jpg"
+    },
+    "maya": {
+      "name": "Maya",
+      "role": "Design Director",
+      "livesIn": "Portland, OR",
+      "listening": "Prodigy - Firestarter",
+      "favoriteMovie": "Blair Witch Project",
+      "avatar": "profileimages/063 - 2023_01_26_studio_test_3846-2 - 23537674.jpg"
+    },
+    "hugo": {
+      "name": "Hugo",
+      "role": "Design Director",
+      "livesIn": "Portland, OR",
+      "listening": "Prodigy - Firestarter",
+      "favoriteMovie": "Blair Witch Project",
+      "avatar": "profileimages/007 - 7eb04aec86b9714ce4718db3298c4c27 - 17155529.jpg"
+    },
+    "andy-pressman": {
+      "name": "Andy Pressman",
+      "role": "Designer",
+      "livesIn": "San Francisco, CA",
+      "listening": "Daft Punk - Digital Love",
+      "favoriteMovie": "Spirited Away",
+      "avatar": "profileimages/074 - livingstonmanor_198-edit - 25209463.jpg"
+    },
+    "ava": {
+      "name": "Ava",
+      "role": "Design Lead",
+      "livesIn": "London, UK",
+      "listening": "Solange - Cranes in the Sky",
+      "favoriteMovie": "Akira",
+      "avatar": "profileimages/040 - kinfolk_web2017_keneshasneed_01-683x1024 - 6776860.jpg"
+    }
+  },
+  "categories": [
+    {
+      "slug": "all",
+      "label": "All"
+    },
+    {
+      "slug": "archive",
+      "label": "Archive",
+      "folder": "images_archive"
+    },
+    {
+      "slug": "work",
+      "label": "Work",
+      "folder": "images_work"
+    },
+    {
+      "slug": "team",
+      "label": "Team",
+      "folder": "images_team"
+    },
+    {
+      "slug": "thoughts",
+      "label": "Thoughts",
+      "folder": "images_thoughts"
+    }
+  ]
+}

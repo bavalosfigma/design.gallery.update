@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Figma.Design — Gallery</title>
+  </head>
+  <body>
+    <header class="site-nav" id="site-header">
+      <div class="site-nav__canvas">
+        <a class="site-logo" href="#/work" aria-label="Figma Design home">
+          <img
+            class="site-logo__mark"
+            src="/logo.svg"
+            alt=""
+            width="216"
+            height="111"
+            decoding="async"
+          />
+        </a>
+        <nav class="site-nav__filters" aria-label="Sections">
+          <ul class="archive__nav" id="nav"></ul>
+        </nav>
+      </div>
+    </header>
+
+    <div class="app" id="app">
+      <main class="canvas" id="canvas">
+        <h1 class="sr-only">Gallery</h1>
+        <p class="sr-only" id="canvas-help">
+          Works are hung across the wall. Click and drag to move around. Click a work to zoom it open.
+          Click the white field or press Escape to close.
+        </p>
+        <div class="canvas__world" id="canvas-world"></div>
+      </main>
+      <aside class="panel" id="panel" data-mode="about" aria-label="About">
+        <div class="panel__about" id="panel-about"></div>
+        <div class="panel__route" id="panel-route" hidden></div>
+      </aside>
+    </div>
+    <div
+      class="lightbox"
+      id="lightbox"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="lightbox-title"
+      tabindex="-1"
+    >
+      <div class="lightbox__scrim" data-lightbox-close></div>
+      <img class="lightbox__image" alt="" draggable="false" />
+      <div class="lightbox__details"></div>
+    </div>
+    <script type="module" src="/js/main.js"></script>
+  </body>
+</html>

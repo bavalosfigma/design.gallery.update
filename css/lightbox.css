@@ -1,0 +1,93 @@
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+}
+
+.lightbox[hidden] {
+  display: none !important;
+}
+
+.lightbox__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: rgb(255 255 255 / 90%);
+  opacity: 0;
+  cursor: zoom-out;
+  transition: opacity 420ms ease;
+}
+
+.lightbox.is-open .lightbox__scrim {
+  opacity: 1;
+}
+
+.lightbox__image {
+  position: absolute;
+  z-index: 1;
+  max-width: none;
+  object-fit: contain;
+  transform-origin: center center;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.lightbox.is-fade .lightbox__image {
+  opacity: 0;
+}
+
+.lightbox__details {
+  position: absolute;
+  z-index: 2;
+  left: var(--page-pad);
+  bottom: var(--page-pad);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  max-width: min(420px, calc(100vw - (2 * var(--page-pad))));
+  margin: 0;
+  color: var(--color-black);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.3;
+  letter-spacing: var(--letter-spacing-meta);
+  text-align: left;
+  overflow-wrap: break-word;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms ease;
+}
+
+.lightbox.is-open .lightbox__details {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.lightbox__details .lightbox__line,
+.lightbox__details .back-link {
+  margin: 0;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+
+.lightbox__details .back-link {
+  margin-bottom: 6px;
+  cursor: pointer;
+}
+
+.lightbox__details a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.lightbox__details a:hover,
+.lightbox__details .back-link:hover {
+  opacity: 0.65;
+}
