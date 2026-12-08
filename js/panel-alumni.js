@@ -82,7 +82,7 @@ function listHtmlForRange(byLetter, range, contributorSlugs) {
 const DEFAULT_INTRO =
   "Figma wouldn't be where it is today without some of the most talented people in the design world. We want to thank everyone who has been a part of making Figma what it is today.";
 
-export function alumniWidgetHtml(color, title, names, contributors, intro = DEFAULT_INTRO) {
+export function alumniWidgetHtml(color, names, contributors, intro = DEFAULT_INTRO) {
   const byLetter = groupByLetter(names);
   const rangesHtml = RANGES.map((range) => {
     const has = rangeHasNames(byLetter, range);
@@ -102,7 +102,6 @@ export function alumniWidgetHtml(color, title, names, contributors, intro = DEFA
 
   return `<div class="panel-widget panel-widget--${color} panel-widget--alumni" data-panel-alumni data-alumni-names="${namesAttr}" data-contributor-slugs="${contributorsAttr}" data-default-range="${defaultRange}">
   <div class="panel-alumni">
-    <p class="panel-section-title panel-alumni__title">${title}</p>
     <p class="panel-alumni__intro">${intro}</p>
     <div class="panel-alumni__index" role="tablist" aria-label="Name ranges">${rangesHtml}</div>
     <div class="panel-alumni__list" role="tabpanel"><div class="panel-alumni__columns">${initialList}</div></div>

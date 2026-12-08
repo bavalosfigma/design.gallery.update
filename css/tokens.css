@@ -63,7 +63,8 @@
   --transition-grid-image: 520ms cubic-bezier(0.45, 0, 0.55, 1);
   --transition-panel-slide: 800ms cubic-bezier(0.45, 0, 0.55, 1);
   --transition-archive-hover-bg: 380ms cubic-bezier(0.4, 0, 0.2, 1);
-  --site-nav-bg: var(--color-gray);
+  --site-nav-bg: rgb(255 255 255 / 10%);
+  --site-nav-blur: 40px;
   --site-nav-fg: var(--color-black);
   --site-nav-top: 0px;
   --site-nav-pad-block: 14px;

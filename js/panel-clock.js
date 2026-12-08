@@ -25,17 +25,8 @@ const CLOCK_MARKUP = `<svg class="panel-clock" viewBox="0 0 100 100" role="img" 
   <circle class="panel-clock__cap" cx="50" cy="50" r="1.5" fill="#000"/>
 </svg>`;
 
-function formatCurrentTime(date) {
-  return date.toLocaleTimeString(undefined, {
-    hour: "numeric",
-    minute: "2-digit",
-    second: "2-digit",
-  });
-}
-
 export function clockWidgetHtml(color) {
-  const time = formatCurrentTime(new Date());
-  return `<div class="panel-widget panel-widget--${color} panel-widget--clock"><span class="panel-section-title panel-clock__title" aria-live="polite">${time}</span>${CLOCK_MARKUP}</div>`;
+  return `<div class="panel-widget panel-widget--${color} panel-widget--clock">${CLOCK_MARKUP}</div>`;
 }
 
 let intervalId = null;
@@ -63,12 +54,8 @@ export function initPanelClocks(root) {
   if (intervalId) clearInterval(intervalId);
   const tick = () => {
     const now = new Date();
-    const time = formatCurrentTime(now);
-    root.querySelectorAll(".panel-widget--clock").forEach((widget) => {
-      const title = widget.querySelector(".panel-clock__title");
-      if (title) title.textContent = time;
-      const svg = widget.querySelector(".panel-clock");
-      if (svg) updateClockHands(svg, now);
+    root.querySelectorAll(".panel-widget--clock .panel-clock").forEach((svg) => {
+      updateClockHands(svg, now);
     });
   };
   tick();

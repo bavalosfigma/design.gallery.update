@@ -16,6 +16,20 @@
   transition: background-color 0.12s ease, color 0.12s ease;
 }
 
+.panel-welcome {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  z-index: 4;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.panel[data-mode="route"] .panel-welcome {
+  visibility: hidden;
+}
+
 .panel-section-title {
   position: absolute;
   top: 0;
@@ -45,7 +59,6 @@
 }
 
 .panel-block--hero {
-  aspect-ratio: 4 / 3;
   width: 100%;
   box-sizing: border-box;
   min-height: 0;
@@ -80,7 +93,6 @@
 }
 
 .panel-block--intro {
-  aspect-ratio: 1 / 1;
   box-sizing: border-box;
   padding: 20px;
   position: relative;
@@ -102,7 +114,6 @@
 }
 
 .panel-block--history {
-  aspect-ratio: 1 / 1;
   width: 100%;
   box-sizing: border-box;
   padding: 16px;
@@ -110,7 +121,6 @@
   flex-direction: column;
   gap: 12px;
   align-items: stretch;
-  min-height: 0;
 }
 
 .panel-block--history .history-intro {
@@ -124,20 +134,12 @@
 
 .panel-block--history .history-body {
   display: flex;
-  flex: 1;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
   justify-content: flex-start;
   gap: 14px;
   width: 100%;
   min-width: 0;
-  min-height: 0;
-  overflow-y: auto;
-  scrollbar-width: none;
-}
-
-.panel-block--history .history-body::-webkit-scrollbar {
-  display: none;
 }
 
 .panel-block--history .history-nav {
@@ -190,18 +192,25 @@
 
 .panel-block--history .history-figure {
   margin: 0;
-  width: min(100%, 400px);
+  width: 100%;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
+}
+
+.panel-block--history .history-figure__media {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
 }
 
 .panel-block--history .history-figure__img {
   display: block;
-  width: 100%;
+  width: auto;
   height: auto;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
+  max-width: 100%;
+  object-fit: contain;
   background: var(--color-gray);
   border: var(--image-stroke);
   cursor: pointer;
@@ -220,14 +229,13 @@
 }
 
 a.panel-block--cta {
-  aspect-ratio: 2.5 / 1;
   width: 100%;
   box-sizing: border-box;
-  margin-block: 16px;
   min-height: 0;
   position: relative;
   display: grid;
   place-items: center;
+  padding: 22px 16px;
   background: var(--color-black);
   color: var(--color-white);
   text-decoration: none;
@@ -256,7 +264,8 @@ a.panel-block--cta {
 .panel-widgets {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--column-gap);
+  column-gap: var(--column-gap);
+  row-gap: 0;
 }
 
 .panel-widget {
@@ -337,7 +346,6 @@ a.panel-block--cta {
   box-sizing: border-box;
   place-items: stretch;
   height: auto;
-  aspect-ratio: auto;
   min-height: 0;
   max-height: none;
   padding: 0;

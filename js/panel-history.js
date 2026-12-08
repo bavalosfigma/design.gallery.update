@@ -1,5 +1,6 @@
 import site from "../content/site.json";
 import { publicUrl } from "./public-url.js";
+import { suppressNextPanelResizeAdjust } from "./panel-loop.js";
 
 function historyEntries() {
   return site.panel?.history ?? [];
@@ -17,7 +18,9 @@ function figureHtml(entry) {
   const alt = escapeHtml(entry.alt ?? "");
   const desc = escapeHtml(entry.description ?? "");
   return `<figure class="history-figure">
-    <img class="history-figure__img" src="${escapeHtml(encodeURI(publicUrl(entry.image)))}" alt="${alt}" width="400" height="300" decoding="async" />
+    <div class="history-figure__media">
+      <img class="history-figure__img" src="${escapeHtml(encodeURI(publicUrl(entry.image)))}" alt="${alt}" decoding="async" />
+    </div>
     <figcaption class="history-figure__caption">${desc}</figcaption>
   </figure>`;
 }
@@ -37,7 +40,6 @@ export function historyBlockHtml(panel) {
     })
     .join("");
 
-  const title = escapeHtml(panel.historyTitle ?? "History");
   const intro = escapeHtml(
     panel.historyIntro ??
       "Since 2012, Figma has grown from a browser-based experiment into the platform where millions of designers and teams create together. These snapshots trace a few milestones along the way."
@@ -47,12 +49,11 @@ export function historyBlockHtml(panel) {
     : "";
 
   return `<section class="panel-block panel-block--history" data-panel-history data-active-year="${defaultYear}">
-    <h2 class="panel-section-title history-title">${title}</h2>
     ${introMarkup}
     <div class="history-body">
       <div class="history-panel" role="tabpanel" aria-live="polite">${figureHtml(activeEntry)}</div>
     </div>
-    <div class="history-nav" role="tablist" aria-label="${title}">${navHtml}</div>
+    <div class="history-nav" role="tablist" aria-label="History">${navHtml}</div>
   </section>`;
 }
 
@@ -71,13 +72,64 @@ function updateHistoryBlock(block, year, entries) {
   if (panel) panel.innerHTML = figureHtml(entry);
 
   const selectedBtn = block.querySelector(`.history-year[data-year="${year}"]`);
-  selectedBtn?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+  scrollYearInStrip(selectedBtn);
+}
+
+function scrollYearInStrip(btn) {
+  const nav = btn?.closest(".history-nav");
+  if (!nav) return;
+  const navRect = nav.getBoundingClientRect();
+  const btnRect = btn.getBoundingClientRect();
+  if (btnRect.left < navRect.left) nav.scrollLeft -= navRect.left - btnRect.left;
+  else if (btnRect.right > navRect.right) nav.scrollLeft += btnRect.right - navRect.right;
+}
+
+function visibleYearButton(root, year) {
+  const buttons = [...root.querySelectorAll(`.history-year[data-year="${year}"]`)];
+  const rootRect = root.getBoundingClientRect();
+  return (
+    buttons.find((btn) => {
+      const rect = btn.getBoundingClientRect();
+      return rect.bottom > rootRect.top && rect.top < rootRect.bottom;
+    }) ?? buttons.at(-1)
+  );
+}
+
+function pinScrollAnchor(root, anchor, anchorTop) {
+  if (!anchor || anchorTop == null) return;
+  suppressNextPanelResizeAdjust();
+  const drift = anchor.getBoundingClientRect().top - anchorTop;
+  if (Math.abs(drift) > 1) root.scrollTop += drift;
+}
+
+function whenImagesSettle(root, callback) {
+  const images = [...root.querySelectorAll(".history-figure__img")].filter((img) => !img.complete);
+  if (!images.length) {
+    callback();
+    return;
+  }
+  let pending = images.length;
+  const done = () => {
+    pending -= 1;
+    if (pending === 0) callback();
+  };
+  for (const img of images) {
+    img.addEventListener("load", done, { once: true });
+    img.addEventListener("error", done, { once: true });
+  }
 }
 
 function applyHistoryYear(root, year) {
   const entries = historyEntries();
+  const anchor = visibleYearButton(root, year);
+  const anchorTop = anchor?.getBoundingClientRect().top ?? null;
+  suppressNextPanelResizeAdjust();
   root.querySelectorAll("[data-panel-history]").forEach((block) => {
     updateHistoryBlock(block, year, entries);
+  });
+  pinScrollAnchor(root, anchor, anchorTop);
+  whenImagesSettle(root, () => {
+    requestAnimationFrame(() => pinScrollAnchor(root, anchor, anchorTop));
   });
 }
 
@@ -92,9 +144,7 @@ function nextHistoryYear(currentYear) {
 export function initPanelHistory(root) {
   root.querySelectorAll("[data-panel-history]").forEach((block) => {
     const year = block.dataset.activeYear;
-    block
-      .querySelector(`.history-year[data-year="${year}"]`)
-      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    scrollYearInStrip(block.querySelector(`.history-year[data-year="${year}"]`));
   });
 
   root.addEventListener("click", (e) => {

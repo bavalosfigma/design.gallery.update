@@ -91,15 +91,24 @@ button:focus-visible,
 .panel__segments {
   display: flex;
   flex-direction: column;
-  gap: var(--block-gap);
 }
 
 .panel__segment {
   display: flex;
   flex-direction: column;
-  gap: var(--block-gap);
   flex-shrink: 0;
   container-type: inline-size;
+}
+
+.panel-divider {
+  height: 1px;
+  margin: 12px 0;
+  background: var(--color-black);
+  flex-shrink: 0;
+}
+
+.panel-widgets > .panel-divider {
+  grid-column: 1 / -1;
 }
 
 .app.panel-closed .panel {
@@ -122,7 +131,9 @@ button:focus-visible,
   max-width: calc(100vw - var(--panel-share) - var(--column-gap) - (2 * var(--page-pad)));
   margin: 0;
   padding: var(--site-nav-pad-block) var(--page-pad);
-  background: transparent;
+  background: var(--site-nav-bg);
+  -webkit-backdrop-filter: blur(var(--site-nav-blur));
+  backdrop-filter: blur(var(--site-nav-blur));
   color: var(--site-nav-fg);
   pointer-events: none;
 }

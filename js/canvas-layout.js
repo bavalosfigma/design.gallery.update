@@ -61,10 +61,10 @@ function separated(pieces, gap, iterations, maxStep) {
 }
 
 /**
- * Boxes may overlap by this many px before they are pushed apart.
- * A small tuck reads as stacked frames; deeper covers get eased back.
+ * Clear space kept between piece boxes, before tilt.
+ * Positive so neighbors sit apart instead of stacking on each other.
  */
-export const PIECE_GAP = -22;
+export const PIECE_GAP = 56;
 
 function pieceSize(rand) {
   const roll = rand();
@@ -98,7 +98,6 @@ function axisClearance(anchor, piece, ang) {
  */
 export function layoutPieces(items, options = {}) {
   const gap = options.gap ?? PIECE_GAP;
-  const caption = options.caption ?? 72;
   const margin = options.margin ?? 88;
 
   const pieces = items
@@ -106,7 +105,7 @@ export function layoutPieces(items, options = {}) {
       const rand = mulberry32(hashString(item.id));
       const w = pieceSize(rand);
       const ratio = 0.58 + rand() * 0.55;
-      const h = Math.round(w * ratio + caption);
+      const h = Math.round(w * ratio);
       return {
         id: item.id,
         x: 0,
@@ -162,9 +161,9 @@ export function layoutPieces(items, options = {}) {
     const ang = rng() * Math.PI * 2;
     const clear = axisClearance(anchor, piece, ang);
     let extra;
-    if (roll < 0.34) extra = 70 + rng() * 160;
-    else if (rng() < 0.4) extra = -20 + rng() * 12;
-    else extra = rng() * rng() * 64;
+    if (roll < 0.34) extra = 96 + rng() * 180;
+    else if (rng() < 0.4) extra = gap + rng() * 28;
+    else extra = gap * 0.5 + rng() * rng() * 72;
 
     let parked = false;
     for (let step = 0; step < 16; step++) {
@@ -208,6 +207,31 @@ export function layoutPieces(items, options = {}) {
     width: Math.round(maxX + shiftX + margin),
     height: Math.round(maxY + shiftY + margin),
   };
+}
+
+/** Equal cells, five across, with a shared 1px rule where neighbors meet. */
+export const GRID_COLS = 5;
+
+export function layoutGrid(items, { cellW, cellH, margin = 32, line = 1 } = {}) {
+  const strideX = cellW - line;
+  const strideY = cellH - line;
+  const rows = Math.max(1, Math.ceil(items.length / GRID_COLS));
+  const pieces = items.map((item, index) => {
+    const col = index % GRID_COLS;
+    const row = Math.floor(index / GRID_COLS);
+    return {
+      id: item.id,
+      x: margin + col * strideX,
+      y: margin + row * strideY,
+      w: cellW,
+      h: cellH,
+      rot: 0,
+      z: 1,
+    };
+  });
+  const width = margin * 2 + GRID_COLS * cellW - (GRID_COLS - 1) * line;
+  const height = margin * 2 + rows * cellH - (rows - 1) * line;
+  return { pieces, rows, cols: GRID_COLS, width, height, cellW, cellH, margin, line };
 }
 
 export function relaxMeasured(pieces, gap = PIECE_GAP, iterations = 140) {

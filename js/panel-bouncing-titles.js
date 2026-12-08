@@ -1,12 +1,29 @@
-const cardsSelector = ".panel-block, .panel-widget";
-
 let rafId = 0;
+let resizeObserver = null;
+let scrollRoot = null;
+let onScroll = null;
 let instances = [];
 
+function place(state) {
+  const { panel, container } = state;
+  const top = panel.scrollTop;
+  const height = panel.clientHeight;
+  if (state.placedTop !== top) {
+    container.style.top = `${top}px`;
+    state.placedTop = top;
+  }
+  if (state.placedHeight !== height) {
+    container.style.height = `${height}px`;
+    state.placedHeight = height;
+  }
+}
+
 function measure(state) {
+  place(state);
   const { el, container } = state;
-  state.maxX = Math.max(0, container.clientWidth - el.offsetWidth);
-  state.maxY = Math.max(0, container.clientHeight - el.offsetHeight);
+  const box = el.getBoundingClientRect();
+  state.maxX = Math.max(0, container.clientWidth - box.width);
+  state.maxY = Math.max(0, container.clientHeight - box.height);
 }
 
 function apply(state) {
@@ -72,41 +89,52 @@ function stopLoop() {
     cancelAnimationFrame(rafId);
     rafId = 0;
   }
+  resizeObserver?.disconnect();
+  resizeObserver = null;
+  if (scrollRoot && onScroll) scrollRoot.removeEventListener("scroll", onScroll);
+  scrollRoot = null;
+  onScroll = null;
   instances = [];
 }
 
 export function initPanelBouncingTitles(root) {
   stopLoop();
 
+  const container = root.querySelector(":scope > .panel-welcome");
+  const el = container?.querySelector(".hero-label");
+  if (!container || !el) return;
+
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     return;
   }
 
-  const titles = root.querySelectorAll(".panel-section-title");
-  const seen = new Set();
+  const state = {
+    el,
+    container,
+    panel: root,
+    x: 0,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    maxX: 0,
+    maxY: 0,
+    placedTop: -1,
+    placedHeight: -1,
+  };
+  spawn(state);
+  instances.push(state);
 
-  for (const el of titles) {
-    const container = el.closest(cardsSelector);
-    if (!container || seen.has(el)) continue;
-    seen.add(el);
+  onScroll = () => place(state);
+  scrollRoot = root;
+  root.addEventListener("scroll", onScroll, { passive: true });
 
-    const state = { el, container, x: 0, y: 0, vx: 0, vy: 0, maxX: 0, maxY: 0 };
-    spawn(state);
-    instances.push(state);
-  }
-
-  if (!instances.length) return;
-
-  const containers = [...new Set(instances.map((s) => s.container))];
-  const observer = new ResizeObserver(() => {
-    for (const state of instances) {
-      measure(state);
-      state.x = Math.min(state.x, state.maxX);
-      state.y = Math.min(state.y, state.maxY);
-      apply(state);
-    }
+  resizeObserver = new ResizeObserver(() => {
+    measure(state);
+    state.x = Math.min(state.x, state.maxX);
+    state.y = Math.min(state.y, state.maxY);
+    apply(state);
   });
-  containers.forEach((node) => observer.observe(node));
+  resizeObserver.observe(root);
 
   rafId = requestAnimationFrame(frame);
 }
