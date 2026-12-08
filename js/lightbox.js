@@ -2,7 +2,10 @@ import { publicUrl } from "./public-url.js";
 import { renderItemDetails } from "./views.js";
 
 const ZOOM_MS = 560;
-const ZOOM = `${ZOOM_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`;
+const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+const REST = "translate3d(0px, 0px, 0) rotate(0deg) scale(1, 1)";
+
+const landingClears = new WeakMap();
 
 function prefersReducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -14,29 +17,118 @@ function sourceImage(id) {
   );
 }
 
-function clearZoomed() {
-  for (const piece of document.querySelectorAll(".piece.is-zoomed")) {
-    piece.classList.remove("is-zoomed");
-  }
+function rotationOf(el) {
+  if (!el) return 0;
+  const transform = getComputedStyle(el).transform;
+  if (!transform || transform === "none") return 0;
+  const matrix = new DOMMatrix(transform);
+  return (Math.atan2(matrix.b, matrix.a) * 180) / Math.PI;
 }
 
-function boxOf(img) {
-  if (!img) return null;
+function visualScale(el) {
+  const transform = getComputedStyle(el).transform;
+  if (!transform || transform === "none") return { sx: 1, sy: 1 };
+  const matrix = new DOMMatrix(transform);
+  return {
+    sx: Math.hypot(matrix.a, matrix.b) || 1,
+    sy: Math.hypot(matrix.c, matrix.d) || 1,
+  };
+}
+
+// The bitmap drawn inside the element, after object-fit. Grid cells letterbox
+// the picture inside a shared frame; the zoom has to leave from that picture.
+function paintedSize(img, elementW, elementH) {
+  const fit = getComputedStyle(img).objectFit;
+  const naturalW = img.naturalWidth;
+  const naturalH = img.naturalHeight;
+  const contain = fit === "contain" || fit === "scale-down";
+  if (contain && naturalW > 0 && naturalH > 0 && elementW > 0 && elementH > 0) {
+    const scale = Math.min(elementW / naturalW, elementH / naturalH);
+    return { width: naturalW * scale, height: naturalH * scale };
+  }
+  return { width: elementW, height: elementH };
+}
+
+function sourcePose(img) {
+  const piece = img.closest(".piece");
+  if (!piece) return null;
   const rect = img.getBoundingClientRect();
-  if (rect.width > 8 && rect.height > 8) {
-    return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
-  }
-  return null;
+  const scale = visualScale(img);
+  const elementW = img.offsetWidth * scale.sx;
+  const elementH = img.offsetHeight * scale.sy;
+  if (elementW < 8 || elementH < 8 || rect.width < 8 || rect.height < 8) return null;
+  const painted = paintedSize(img, elementW, elementH);
+  return {
+    cx: rect.left + rect.width / 2,
+    cy: rect.top + rect.height / 2,
+    width: painted.width,
+    height: painted.height,
+    rotation: rotationOf(piece),
+  };
 }
 
-function aspectOf(img, box) {
-  if (img?.naturalWidth > 0 && img.naturalHeight > 0) return img.naturalWidth / img.naturalHeight;
-  if (box?.width > 0 && box.height > 0) return box.width / box.height;
-  return 4 / 3;
+function slotPose(piece, img) {
+  const media = piece.querySelector(".piece__media");
+  if (!media) return null;
+  const rect = media.getBoundingClientRect();
+  const elementW = media.offsetWidth;
+  const elementH = media.offsetHeight;
+  if (elementW < 8 || elementH < 8 || rect.width < 8 || rect.height < 8) return null;
+  const organized = Boolean(piece.closest(".canvas.is-organized"));
+  let width = elementW;
+  let height = elementH;
+  if (organized && img.naturalWidth > 0 && img.naturalHeight > 0) {
+    const scale = Math.min(elementW / img.naturalWidth, elementH / img.naturalHeight);
+    width = img.naturalWidth * scale;
+    height = img.naturalHeight * scale;
+  }
+  return {
+    cx: rect.left + rect.width / 2,
+    cy: rect.top + rect.height / 2,
+    width,
+    height,
+    rotation: rotationOf(piece),
+  };
+}
+
+function poseTransform(pose, dest) {
+  const dx = pose.cx - (dest.left + dest.width / 2);
+  const dy = pose.cy - (dest.top + dest.height / 2);
+  const sx = pose.width / dest.width;
+  const sy = pose.height / dest.height;
+  return `translate3d(${dx}px, ${dy}px, 0) rotate(${pose.rotation}deg) scale(${sx}, ${sy})`;
+}
+
+function pairTransforms(from, to) {
+  const left = !from || from === "none" ? REST : from;
+  const right = !to || to === "none" ? REST : to;
+  if (left.startsWith("matrix") === right.startsWith("matrix")) return [left, right];
+  return [new DOMMatrix(left).toString(), new DOMMatrix(right).toString()];
+}
+
+function disarmLanding(piece) {
+  if (!piece) return;
+  const clear = landingClears.get(piece);
+  if (clear) {
+    piece.removeEventListener("pointerleave", clear);
+    window.removeEventListener("pointermove", clear, true);
+    landingClears.delete(piece);
+  }
+  piece.classList.remove("is-landing");
+}
+
+function armLanding(piece) {
+  disarmLanding(piece);
+  piece.classList.add("is-landing");
+  const clear = (event) => {
+    if (event.type === "pointerleave" || !piece.contains(event.target)) disarmLanding(piece);
+  };
+  landingClears.set(piece, clear);
+  piece.addEventListener("pointerleave", clear);
+  window.addEventListener("pointermove", clear, true);
 }
 
 export function createLightbox(root, { onClose }) {
-  const image = root.querySelector(".lightbox__image");
   const details = root.querySelector(".lightbox__details");
   const app = document.querySelector("#app");
   const header = document.querySelector("#site-header");
@@ -44,7 +136,7 @@ export function createLightbox(root, { onClose }) {
   let token = 0;
   let currentId = null;
   let phase = "closed";
-  let hideTimer = 0;
+  let parked = null;
 
   function setBackgroundInactive(inactive) {
     for (const el of [app, header]) {
@@ -81,52 +173,107 @@ export function createLightbox(root, { onClose }) {
     };
   }
 
-  function applyBox(box) {
-    image.style.left = `${box.left}px`;
-    image.style.top = `${box.top}px`;
-    image.style.width = `${box.width}px`;
-    image.style.height = `${box.height}px`;
+  function applyBox(img, box) {
+    img.style.left = `${box.left}px`;
+    img.style.top = `${box.top}px`;
+    img.style.width = `${box.width}px`;
+    img.style.height = `${box.height}px`;
   }
 
-  function resetImage() {
-    image.style.transition = "";
-    image.style.transform = "";
-    image.style.left = "";
-    image.style.top = "";
-    image.style.width = "";
-    image.style.height = "";
-  }
-
-  function layoutBox() {
-    const parsed = {
-      left: parseFloat(image.style.left),
-      top: parseFloat(image.style.top),
-      width: parseFloat(image.style.width),
-      height: parseFloat(image.style.height),
+  function layoutBox(img) {
+    return {
+      left: parseFloat(img.style.left),
+      top: parseFloat(img.style.top),
+      width: parseFloat(img.style.width),
+      height: parseFloat(img.style.height),
     };
-    if ([parsed.left, parsed.top, parsed.width, parsed.height].every(Number.isFinite) && parsed.width > 0) {
-      return parsed;
-    }
-    const rect = image.getBoundingClientRect();
-    return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
   }
 
-  function zoomTransform(from, dest) {
-    const scale = from.width / dest.width;
-    const dx = from.left + from.width / 2 - (dest.left + dest.width / 2);
-    const dy = from.top + from.height / 2 - (dest.top + dest.height / 2);
-    return `translate3d(${dx}px, ${dy}px, 0) scale(${scale})`;
+  function restoreParked() {
+    if (!parked) return;
+    const { img, media, hold, piece, fallback } = parked;
+    parked = null;
+    for (const anim of img.getAnimations()) anim.cancel();
+    if (fallback || !media?.isConnected || !hold?.isConnected) {
+      img.remove();
+      piece?.classList.remove("is-zoomed");
+      return;
+    }
+    piece.classList.remove("is-zoomed");
+    img.classList.remove("lightbox__image");
+    img.removeAttribute("style");
+    media.replaceChild(img, hold);
+    armLanding(piece);
+  }
+
+  function settleNow() {
+    if (!parked) return;
+    for (const anim of parked.img.getAnimations()) anim.cancel();
+    restoreParked();
+  }
+
+  function park(img, aspect) {
+    const media = img.parentElement;
+    const piece = img.closest(".piece");
+    disarmLanding(piece);
+    const background = getComputedStyle(img).backgroundColor;
+    const organized = Boolean(piece.closest(".canvas.is-organized"));
+    const hold = document.createElement("div");
+    hold.className = "piece__hold";
+    hold.setAttribute("aria-hidden", "true");
+    if (organized) hold.style.cssText = "width:100%;height:100%;";
+    else hold.style.height = `${img.offsetHeight}px`;
+    media.replaceChild(hold, img);
+    img.classList.add("lightbox__image");
+    img.style.backgroundColor = background;
+    piece.classList.add("is-zoomed");
+    root.insertBefore(img, details);
+    parked = { img, media, hold, piece, aspect, fallback: false };
+    return img;
+  }
+
+  function fly(img, from, to, my, done) {
+    const [start, end] = pairTransforms(from, to);
+    const running = img.getAnimations();
+    if (running.length) {
+      img.style.transform = getComputedStyle(img).transform;
+      for (const anim of running) anim.cancel();
+    }
+    img.style.transition = "none";
+    img.style.transform = start;
+    if (prefersReducedMotion()) {
+      img.style.transform = end;
+      done();
+      return;
+    }
+    const anim = img.animate([{ transform: start }, { transform: end }], {
+      duration: ZOOM_MS,
+      easing: EASE,
+      fill: "forwards",
+    });
+    anim.onfinish = () => {
+      if (my !== token) return;
+      img.style.transform = end;
+      anim.cancel();
+      done();
+    };
+  }
+
+  function place(img, dest, transform) {
+    img.style.transition = "none";
+    img.style.transformOrigin = "center center";
+    img.style.objectFit = "fill";
+    applyBox(img, dest);
+    img.style.transform = transform;
   }
 
   function finishClose(my, id) {
     if (my !== token) return;
-    window.clearTimeout(hideTimer);
     const restoreFocus = root.contains(document.activeElement);
     const followedLink = Boolean(document.activeElement?.closest?.("a[href]"));
-    clearZoomed();
+    restoreParked();
     root.classList.remove("is-open", "is-fade");
     root.hidden = true;
-    resetImage();
     currentId = null;
     phase = "closed";
     setBackgroundInactive(false);
@@ -139,94 +286,108 @@ export function createLightbox(root, { onClose }) {
 
   function openFrom(item, my) {
     if (my !== token) return;
-    const from = boxOf(sourceImage(item.id));
-    const aspect = aspectOf(sourceImage(item.id) || image, from);
+    const source = sourceImage(item.id);
+    if (source && !source.complete) {
+      const retry = () => openFrom(item, my);
+      source.addEventListener("load", retry, { once: true });
+      source.addEventListener("error", retry, { once: true });
+      return;
+    }
+
+    const pose = source ? sourcePose(source) : null;
+    root.hidden = false;
+    const aspect = pose ? pose.width / pose.height : 4 / 3;
     const dest = fit(aspect);
-    const motion = !prefersReducedMotion() && from;
+    const motion = Boolean(pose) && !prefersReducedMotion();
 
-    image.style.transition = "none";
-    applyBox(dest);
+    let img;
+    if (source) {
+      img = park(source, aspect);
+    } else {
+      img = document.createElement("img");
+      img.className = "lightbox__image";
+      img.alt = item.title;
+      img.draggable = false;
+      img.src = publicUrl(item.image);
+      root.insertBefore(img, details);
+      parked = { img, media: null, hold: null, piece: null, aspect, fallback: true };
+    }
 
-    if (motion) {
-      image.style.transform = zoomTransform(from, dest);
-      clearZoomed();
-      sourceImage(item.id)?.closest(".piece")?.classList.add("is-zoomed");
-      void image.offsetWidth;
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          if (my !== token) return;
-          image.style.transition = `transform ${ZOOM}`;
-          image.style.transform = "translate3d(0, 0, 0) scale(1)";
-          root.classList.add("is-open");
-          phase = "open";
-        });
+    const from = pose ? poseTransform(pose, dest) : REST;
+    place(img, dest, motion ? from : REST);
+    root.classList.add("is-open");
+    setBackgroundInactive(true);
+
+    if (!motion) {
+      phase = "open";
+      return;
+    }
+
+    phase = "opening";
+    fly(img, from, REST, my, () => {
+      if (my !== token) return;
+      phase = "open";
+    });
+  }
+
+  function show(item, contributor, backLabel) {
+    if (currentId === item.id && parked && phase === "open") return;
+    const my = ++token;
+
+    if (currentId === item.id && parked?.img && (phase === "opening" || phase === "closing")) {
+      phase = "opening";
+      root.hidden = false;
+      root.classList.add("is-open");
+      const from = parked.img.getAnimations().length
+        ? getComputedStyle(parked.img).transform
+        : parked.img.style.transform || REST;
+      fly(parked.img, from, REST, my, () => {
+        if (my !== token) return;
+        phase = "open";
       });
       return;
     }
 
-    image.style.transform = "translate3d(0, 0, 0) scale(1)";
-    clearZoomed();
-    if (from) sourceImage(item.id)?.closest(".piece")?.classList.add("is-zoomed");
-    root.classList.add("is-open");
-    phase = "open";
-  }
-
-  function show(item, contributor, backLabel) {
-    if (currentId === item.id && phase === "open") return;
-    const my = ++token;
-    window.clearTimeout(hideTimer);
-
+    settleNow();
     currentId = item.id;
     phase = "opening";
     details.innerHTML = renderItemDetails(item, contributor, backLabel);
     root.setAttribute("aria-label", item.title);
     root.classList.remove("is-fade");
-
-    const nextSrc = sourceImage(item.id)?.currentSrc || publicUrl(item.image);
-    if (image.src !== nextSrc) image.src = nextSrc;
-
-    root.hidden = false;
-    setBackgroundInactive(true);
-
-    const start = () => openFrom(item, my);
-    if (image.complete && image.naturalWidth > 0) start();
-    else {
-      image.addEventListener("load", start, { once: true });
-      image.addEventListener("error", start, { once: true });
-    }
-
+    openFrom(item, my);
     root.querySelector("[data-back-link]")?.focus({ preventScroll: true });
   }
 
   function hide() {
-    if (root.hidden || phase === "closed" || phase === "closing") return;
+    if (phase === "closed" || phase === "closing") return;
     const my = ++token;
     const id = currentId;
-    if (!root.classList.contains("is-open")) {
+    if (root.hidden || !parked?.img || !root.classList.contains("is-open")) {
       finishClose(my, id);
       return;
     }
+
     phase = "closing";
     root.classList.remove("is-open");
 
-    const from = id ? boxOf(sourceImage(id)) : null;
-    const dest = layoutBox();
-    const motion = !prefersReducedMotion() && from && dest.width > 8;
+    const img = parked.img;
+    const piece = parked.piece;
+    const dest = layoutBox(img);
+    const slot = piece ? slotPose(piece, img) : null;
+    const motion =
+      !prefersReducedMotion() &&
+      slot &&
+      Number.isFinite(dest.width) &&
+      dest.width > 8;
 
     if (!motion) {
-      if (!prefersReducedMotion() && !from) {
-        root.classList.add("is-fade");
-        image.style.transition = "opacity 320ms ease";
-        hideTimer = window.setTimeout(() => finishClose(my, id), 360);
-        return;
-      }
       finishClose(my, id);
       return;
     }
 
-    image.style.transition = `transform ${ZOOM}`;
-    image.style.transform = zoomTransform(from, dest);
-    hideTimer = window.setTimeout(() => finishClose(my, id), ZOOM_MS + 40);
+    const live = img.getAnimations().some((anim) => anim.playState === "running");
+    const from = live ? getComputedStyle(img).transform : img.style.transform || REST;
+    fly(img, from, poseTransform(slot, dest), my, () => finishClose(my, id));
   }
 
   function requestClose() {
@@ -259,11 +420,12 @@ export function createLightbox(root, { onClose }) {
   });
 
   window.addEventListener("resize", () => {
-    if (phase !== "open" || !currentId) return;
-    const aspect = aspectOf(image, null);
-    image.style.transition = "none";
-    applyBox(fit(aspect));
-    image.style.transform = "translate3d(0, 0, 0) scale(1)";
+    if ((phase !== "open" && phase !== "opening") || !parked?.img || !parked.aspect) return;
+    for (const anim of parked.img.getAnimations()) anim.cancel();
+    parked.img.style.transition = "none";
+    applyBox(parked.img, fit(parked.aspect));
+    parked.img.style.transform = REST;
+    if (phase === "opening") phase = "open";
   });
 
   return {

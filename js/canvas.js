@@ -1,11 +1,18 @@
-import { firstName } from "./names.js";
 import { publicUrl } from "./public-url.js";
-import { slugify } from "./slug.js";
 import { escapeHtml } from "./html.js";
-import { PIECE_GAP, layoutPieces, relaxMeasured } from "./canvas-layout.js";
+import { firstName } from "./names.js";
+import { slugify } from "./slug.js";
+import { GRID_COLS, PIECE_GAP, layoutGrid, layoutPieces, relaxMeasured } from "./canvas-layout.js";
 
 const DRAG_THRESHOLD = 6;
-const CAPTION_ESTIMATE = 72;
+const GRID_MARGIN = 32;
+const GRID_LINE = 1;
+const GRID_PAD_X = 24;
+const GRID_PAD_TOP = 24;
+const GRID_PAD_BOTTOM = 20;
+const GRID_BLOCK_GAP = 14;
+const GRID_CAPTION = 102;
+const GRID_MIN_CELL = 168;
 
 function prefersReducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -13,7 +20,11 @@ function prefersReducedMotion() {
 
 export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear }) {
   const world = root.querySelector("#canvas-world");
+  const organizeBtn = root.querySelector(".canvas__organize");
   let pieces = [];
+  let items = [];
+  let organized = false;
+  let arrangeTimer = 0;
   let panX = 0;
   let panY = 0;
   let selectedId = null;
@@ -66,12 +77,13 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear })
     const view = viewSize();
     const bounds = contentBounds();
     const pad = 36;
+    const padBottom = organized ? 72 : pad;
     let nextX = x;
     let nextY = y;
 
     const minX = view.width - pad - bounds.maxX;
     const maxX = pad - bounds.minX;
-    const minY = view.height - pad - bounds.maxY;
+    const minY = view.height - padBottom - bounds.maxY;
     const maxY = pad - bounds.minY;
 
     if (minX > maxX) nextX = (view.width - (bounds.maxX - bounds.minX)) / 2 - bounds.minX;
@@ -205,9 +217,106 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear })
 
   function applyPiece(el, piece) {
     el.style.width = `${piece.w}px`;
+    el.style.height = organized ? `${piece.h}px` : "";
     el.style.setProperty("--piece-z", String(piece.z || 1));
     const rot = piece.rot || 0;
     el.style.transform = `translate3d(${piece.x}px, ${piece.y}px, 0) rotate(${rot}deg)`;
+    const media = el.querySelector(".piece__media");
+    if (media && organized) media.style.minHeight = "";
+  }
+
+  function gridMetrics() {
+    const view = viewSize();
+    const available = Math.max(0, view.width - GRID_MARGIN * 2);
+    const fitted = Math.floor((available + (GRID_COLS - 1) * GRID_LINE) / GRID_COLS);
+    const cellW = Math.max(GRID_MIN_CELL, fitted);
+    const image = Math.max(96, cellW - GRID_PAD_X * 2);
+    const cellH = GRID_PAD_TOP + image + GRID_BLOCK_GAP + GRID_CAPTION + GRID_PAD_BOTTOM;
+    return { cellW, cellH, margin: GRID_MARGIN, line: GRID_LINE };
+  }
+
+  function bindPieces(laid) {
+    const byId = new Map(items.map((item) => [item.id, item]));
+    pieces = laid.pieces.map((piece) => ({ ...piece, item: byId.get(piece.id) }));
+  }
+
+  function pieceElements() {
+    return [...world.querySelectorAll(".piece")];
+  }
+
+  function pieceById(id) {
+    return pieces.find((entry) => entry.id === id);
+  }
+
+  function paintPieces() {
+    for (const el of pieceElements()) {
+      const piece = pieceById(el.dataset.itemId);
+      if (piece) applyPiece(el, piece);
+    }
+  }
+
+  function ensureRules() {
+    let rules = world.querySelector(":scope > .canvas__rules");
+    if (!rules) {
+      rules = document.createElement("div");
+      rules.className = "canvas__rules";
+      world.prepend(rules);
+    }
+    return rules;
+  }
+
+  function renderRules(rows, metrics) {
+    const rules = ensureRules();
+    rules.replaceChildren();
+    if (!organized || !rows || !metrics) return;
+    const strideX = metrics.cellW - metrics.line;
+    const strideY = metrics.cellH - metrics.line;
+    const count = rows * GRID_COLS;
+    for (let i = 0; i < count; i++) {
+      const cell = document.createElement("div");
+      cell.className = "canvas__cell";
+      const col = i % GRID_COLS;
+      const row = Math.floor(i / GRID_COLS);
+      cell.style.width = `${metrics.cellW}px`;
+      cell.style.height = `${metrics.cellH}px`;
+      cell.style.transform = `translate3d(${metrics.margin + col * strideX}px, ${metrics.margin + row * strideY}px, 0)`;
+      rules.appendChild(cell);
+    }
+  }
+
+  function syncOrganizeButton() {
+    root.classList.toggle("is-organized", organized);
+    if (!organizeBtn) return;
+    organizeBtn.setAttribute("aria-pressed", organized ? "true" : "false");
+  }
+
+  function frameOrganized() {
+    const rootBox = root.getBoundingClientRect();
+    const header = document.querySelector("#site-header");
+    const headerBottom = header ? header.getBoundingClientRect().bottom - rootBox.top : 0;
+    setPan(0, headerBottom + 12 - GRID_MARGIN);
+  }
+
+  function fitScatterHeights() {
+    let changed = false;
+    for (const piece of pieces) {
+      const img = world.querySelector(`.piece[data-item-id="${CSS.escape(piece.id)}"] img`);
+      if (!img || !(img.naturalWidth > 0)) continue;
+      const next = Math.max(1, Math.round(piece.w * (img.naturalHeight / img.naturalWidth)));
+      if (Math.abs(next - piece.h) > 1) {
+        piece.h = next;
+        changed = true;
+      }
+    }
+    if (changed) relaxMeasured(pieces, PIECE_GAP, 160);
+  }
+
+  function beginArrange() {
+    if (prefersReducedMotion()) return;
+    root.classList.add("is-arranging");
+    void root.offsetWidth;
+    window.clearTimeout(arrangeTimer);
+    arrangeTimer = window.setTimeout(() => root.classList.remove("is-arranging"), 580);
   }
 
   function syncSelection() {
@@ -224,7 +333,7 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear })
   }
 
   function measureAndRefit(token) {
-    if (token !== refitToken || userMoved) return;
+    if (token !== refitToken || userMoved || organized) return;
     for (const media of world.querySelectorAll(".piece__media")) {
       media.style.minHeight = "";
     }
@@ -251,11 +360,30 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear })
     else frameAll();
   }
 
-  function renderPieces(items) {
+  function placeCollection({ animate = false, frame = "keep" } = {}) {
+    if (!items.length) return;
+    const metrics = organized ? gridMetrics() : null;
+    const laid = organized ? layoutGrid(items, metrics) : layoutPieces(items);
+    bindPieces(laid);
+    if (!organized) fitScatterHeights();
+    if (animate) beginArrange();
+    renderRules(organized ? laid.rows : 0, metrics);
+    syncOrganizeButton();
+    paintPieces();
+    if (frame === "grid") frameOrganized();
+    else if (frame === "scatter") frameAll();
+    else setPan(panX, panY);
+  }
+
+  function renderPieces(nextItems) {
+    items = nextItems;
     let empty = root.querySelector(".canvas__empty");
     if (!items.length) {
       pieces = [];
+      const rules = world.querySelector(":scope > .canvas__rules");
       world.replaceChildren();
+      if (rules) world.appendChild(rules);
+      renderRules(0, null);
       if (!empty) {
         empty = document.createElement("p");
         empty.className = "canvas__empty";
@@ -263,14 +391,18 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear })
         root.appendChild(empty);
       }
       empty.hidden = false;
+      syncOrganizeButton();
       return;
     }
     if (empty) empty.hidden = true;
 
-    const laid = layoutPieces(items);
-    const byId = new Map(items.map((item) => [item.id, item]));
-    pieces = laid.pieces.map((piece) => ({ ...piece, item: byId.get(piece.id) }));
-    world.replaceChildren();
+    const metrics = organized ? gridMetrics() : null;
+    const laid = organized ? layoutGrid(items, metrics) : layoutPieces(items);
+    bindPieces(laid);
+
+    const rules = ensureRules();
+    world.replaceChildren(rules);
+    renderRules(organized ? laid.rows : 0, metrics);
 
     const fragment = document.createDocumentFragment();
     for (const piece of pieces) {
@@ -284,24 +416,33 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear })
         "aria-label",
         `${item.title}, submitted by ${item.by}. Activate to open.`
       );
-      const imageHeight = Math.max(80, piece.h - CAPTION_ESTIMATE);
+      const description = item.description
+        ? `<p class="piece__desc">${escapeHtml(item.description)}</p>`
+        : "";
+      const mediaHeight = organized ? "" : ` style="min-height:${piece.h}px"`;
       el.innerHTML = `
-        <div class="piece__media" style="min-height:${imageHeight}px">
+        <div class="piece__media"${mediaHeight}>
           <img src="${publicUrl(item.image)}" alt="${escapeHtml(item.title)}" draggable="false" decoding="async" />
         </div>
-        <p class="piece__title">${escapeHtml(item.title)}</p>
-        <p class="piece__by">Submitted by <a data-person="${personSlug}" href="#/c/${personSlug}" draggable="false">${escapeHtml(firstName(item.by))}</a></p>
+        <div class="piece__caption">
+          <p class="piece__title">${escapeHtml(item.title)}</p>
+          ${description}
+          <p class="piece__by">Submitted by <a data-person="${personSlug}" href="#/c/${personSlug}" draggable="false">${escapeHtml(firstName(item.by))}</a></p>
+        </div>
       `;
       applyPiece(el, piece);
       fragment.appendChild(el);
     }
     world.appendChild(fragment);
+    syncOrganizeButton();
     syncSelection();
-    frameAll();
+    if (organized) frameOrganized();
+    else frameAll();
 
     const token = ++refitToken;
     userMoved = false;
-    const images = [...world.querySelectorAll("img")];
+    if (organized) return;
+    const images = [...world.querySelectorAll(".piece img")];
     let pending = images.length;
     const finish = () => {
       pending -= 1;
@@ -315,6 +456,19 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear })
         img.addEventListener("error", finish, { once: true });
       }
     }
+  }
+
+  function setOrganized(next) {
+    if (next === organized) return;
+    organized = next;
+    refitToken += 1;
+    userMoved = false;
+    stopInertia();
+    if (!items.length) {
+      syncOrganizeButton();
+      return;
+    }
+    placeCollection({ animate: true, frame: organized ? "grid" : "scatter" });
   }
 
   function activate(target) {
@@ -335,8 +489,13 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear })
     onClear();
   }
 
+  organizeBtn?.addEventListener("click", () => {
+    setOrganized(!organized);
+  });
+
   root.addEventListener("pointerdown", (event) => {
     if (event.button !== 0) return;
+    if (event.target.closest(".canvas__organize")) return;
     if (!root.contains(event.target)) return;
     tracking = true;
     moved = false;
@@ -429,6 +588,10 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear })
   });
 
   const resize = new ResizeObserver(() => {
+    if (organized && items.length) {
+      placeCollection({ animate: false, frame: userMoved ? "keep" : "grid" });
+      return;
+    }
     setPan(panX, panY);
     if (!userMoved) revealFromLeftEdge();
   });

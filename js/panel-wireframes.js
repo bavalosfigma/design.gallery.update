@@ -131,16 +131,10 @@ function updateScene(svg, state) {
   svg.setAttribute("aria-label", aria);
 }
 
-function setShapeTitle(widget, state) {
-  const title = widget?.querySelector(".panel-wireframes__title");
-  if (title) title.textContent = getShape(state).label;
-}
-
-function cycleShape(svg, widget) {
+function cycleShape(svg) {
   const state = sceneStates.get(svg);
   if (!state) return;
   state.shapeIndex = (state.shapeIndex + 1) % SHAPES.length;
-  setShapeTitle(widget, state);
   updateScene(svg, state);
 }
 
@@ -166,7 +160,6 @@ function getSceneState(svg) {
 
 function bindShapeControls(svg) {
   const host = svg.closest(".panel-wireframes") ?? svg;
-  const widget = svg.closest(".panel-widget--wireframes");
 
   const onPointerDown = (event) => {
     if (event.button !== 0 && event.pointerType === "mouse") return;
@@ -213,7 +206,7 @@ function bindShapeControls(svg) {
     if (!state || event.pointerId !== state.pointerId) return;
 
     if (!state.moved) {
-      cycleShape(svg, widget);
+      cycleShape(svg);
     }
 
     state.dragging = false;
@@ -251,14 +244,8 @@ function tick(now) {
   }
 }
 
-function titleMarkup(label, fallback) {
-  const text = label ?? fallback;
-  return `<span class="panel-section-title panel-wireframes__title">${text}</span>`;
-}
-
-export function wireframesWidgetHtml(color, label) {
+export function wireframesWidgetHtml(color) {
   return `<div class="panel-widget panel-widget--${color} panel-widget--wireframes">
-    ${titleMarkup(label, "Cube")}
     <div class="panel-wireframes">${wireframesSvg()}</div>
   </div>`;
 }
@@ -271,8 +258,6 @@ export function initPanelWireframes(root) {
 
   root.querySelectorAll(".panel-wireframes__scene").forEach((svg) => {
     const state = getSceneState(svg);
-    const widget = svg.closest(".panel-widget--wireframes");
-    setShapeTitle(widget, state);
     activeScenes.add(svg);
     bindShapeControls(svg);
     updateScene(svg, state);

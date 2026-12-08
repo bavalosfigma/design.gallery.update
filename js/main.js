@@ -16,7 +16,6 @@ import { clockWidgetHtml, initPanelClocks } from "./panel-clock.js";
 import { wireframesWidgetHtml, initPanelWireframes } from "./panel-wireframes.js";
 import { alumniWidgetHtml, initPanelAlumni } from "./panel-alumni.js";
 import { historyBlockHtml, initPanelHistory } from "./panel-history.js";
-import { initPanelBouncingTitles } from "./panel-bouncing-titles.js";
 import { createGalleryCanvas } from "./canvas.js";
 
 const app = document.querySelector("#app");
@@ -118,23 +117,21 @@ function panelSegmentHtml(panel, { includeApplyId } = {}) {
   const widgets = panel.widgets
     .map((widget) => {
       if (widget.type === "clock") return clockWidgetHtml(widget.color);
-      if (widget.type === "wireframes") return wireframesWidgetHtml(widget.color, widget.label);
+      if (widget.type === "wireframes") return wireframesWidgetHtml(widget.color);
       if (widget.type === "alumni") {
-        return alumniWidgetHtml(
+        return `<div class="panel-divider" aria-hidden="true"></div>${alumniWidgetHtml(
           widget.color,
-          panel.alumniTitle ?? "Alumni",
           panel.alumni ?? [],
           site.contributors,
           panel.alumniIntro
-        );
+        )}`;
       }
-      const label = widget.label
-        ? `<span class="panel-section-title">${escapeHtml(widget.label)}</span>`
-        : "";
-      return `<div class="panel-widget panel-widget--${escapeHtml(widget.color)}">${label}</div>`;
+      return `<div class="panel-widget panel-widget--${escapeHtml(widget.color)}"></div>`;
     })
     .join("");
 
+  const divider = `<div class="panel-divider" aria-hidden="true"></div>`;
+  const history = historyBlockHtml(panel);
   const applyAttr = includeApplyId ? ' href="#apply" id="apply"' : ' href="#apply"';
   const heroLines = String(panel.title)
     .split(/\.+/)
@@ -149,18 +146,21 @@ function panelSegmentHtml(panel, { includeApplyId } = {}) {
 
   return `
     <section class="panel-block panel-block--hero">
-      <h2 class="panel-section-title hero-label">${escapeHtml(panel.heroTitle ?? "Welcome")}</h2>
       ${heroTitle}
     </section>
+    ${divider}
     <section class="panel-block panel-block--intro">
-      <h2 class="panel-section-title intro-label">${escapeHtml(panel.introLabel ?? "About")}</h2>
       <p>${escapeHtml(panel.intro)}</p>
     </section>
-    ${historyBlockHtml(panel)}
+    ${divider}
+    ${history}
+    ${history ? divider : ""}
     <a class="panel-block panel-block--cta"${applyAttr}>
       <span class="panel-cta__label">${escapeHtml(panel.applyLabel)}</span>
     </a>
+    ${divider}
     <div class="panel-widgets">${widgets}</div>
+    ${divider}
   `;
 }
 
@@ -177,7 +177,6 @@ function renderPanel(panel) {
   initPanelWireframes(panelRoot);
   initPanelAlumni(panelRoot);
   initPanelHistory(panelRoot);
-  initPanelBouncingTitles(panelRoot);
 }
 
 function renderNav(activeCategory) {

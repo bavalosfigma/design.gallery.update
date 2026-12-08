@@ -26,7 +26,8 @@
   position: absolute;
   z-index: 1;
   max-width: none;
-  object-fit: contain;
+  max-height: none;
+  object-fit: fill;
   transform-origin: center center;
   user-select: none;
   -webkit-user-drag: none;

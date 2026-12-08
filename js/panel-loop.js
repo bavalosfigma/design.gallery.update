@@ -1,5 +1,16 @@
 /** Seamless vertical loop: duplicated panel content + scroll repositioning. */
 
+let suppressResizeAdjust = false;
+
+export function suppressNextPanelResizeAdjust() {
+  suppressResizeAdjust = true;
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      suppressResizeAdjust = false;
+    });
+  });
+}
+
 function loopIsActive(panelEl) {
   return panelEl?.dataset.mode === "about";
 }
@@ -66,8 +77,25 @@ export function initPanelInfiniteScroll(panelEl) {
     }
   };
 
+  const onSegmentResize = () => {
+    const prev = loopHeight;
+    measure();
+    if (suppressResizeAdjust) {
+      suppressResizeAdjust = false;
+      return;
+    }
+    if (!loopIsActive(panelEl) || adjusting || prev <= 0 || loopHeight === prev) return;
+    const delta = loopHeight - prev;
+    if (panelEl.scrollTop >= prev - 1) {
+      adjusting = true;
+      panelEl.scrollTop += delta;
+      adjusting = false;
+    }
+  };
+
   panelEl.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", measure);
+  new ResizeObserver(onSegmentResize).observe(first);
 
   if (document.fonts?.ready) {
     document.fonts.ready.then(boot);
