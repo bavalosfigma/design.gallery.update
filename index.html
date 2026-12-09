@@ -4,6 +4,28 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Figma.Design — Gallery</title>
+    <script src="https://mcp.figma.com/mcp/html-to-design/capture.js" async></script>
+    <script>
+      if (location.hash.startsWith("#figmacapture")) {
+        const trim = () => {
+          const pad = 40;
+          for (const piece of document.querySelectorAll(".piece")) {
+            const r = piece.getBoundingClientRect();
+            const visible =
+              r.bottom > -pad &&
+              r.right > -pad &&
+              r.top < innerHeight + pad &&
+              r.left < innerWidth + pad;
+            if (!visible) piece.remove();
+          }
+        };
+        const wait = setInterval(() => {
+          if (!document.querySelector(".piece")) return;
+          clearInterval(wait);
+          setTimeout(trim, 400);
+        }, 100);
+      }
+    </script>
   </head>
   <body>
     <header class="site-nav" id="site-header">
