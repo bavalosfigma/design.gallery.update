@@ -1,15 +1,12 @@
+import { motionTo, prefersReducedMotion, stopMotion } from "./motion-ui.js";
 import { publicUrl } from "./public-url.js";
 import { renderItemDetails } from "./views.js";
 
-const ZOOM_MS = 560;
-const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+const ZOOM_MS = 0.56;
+const EASE = [0.22, 1, 0.36, 1];
 const REST = "translate3d(0px, 0px, 0) rotate(0deg) scale(1, 1)";
 
 const landingClears = new WeakMap();
-
-function prefersReducedMotion() {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
 
 function sourceImage(id) {
   return document.querySelector(
@@ -147,6 +144,34 @@ export function createLightbox(root, { onClose }) {
     }
   }
 
+  function chromeLayers() {
+    return [
+      [root.querySelector(".lightbox__scrim"), 0.42],
+      [details, 0.24],
+    ];
+  }
+
+  function snapChrome() {
+    for (const [el] of chromeLayers()) {
+      if (!el) continue;
+      stopMotion(el);
+      el.style.opacity = "0";
+    }
+  }
+
+  function fadeChrome(open) {
+    for (const [el, duration] of chromeLayers()) {
+      if (!el) continue;
+      const opacity = open ? 1 : 0;
+      if (prefersReducedMotion()) {
+        stopMotion(el);
+        el.style.opacity = String(opacity);
+        continue;
+      }
+      motionTo(el, { opacity }, { duration, ease: "easeOut" });
+    }
+  }
+
   function focusables() {
     return [...root.querySelectorAll("a[href], button:not([disabled])")];
   }
@@ -193,6 +218,7 @@ export function createLightbox(root, { onClose }) {
     if (!parked) return;
     const { img, media, hold, piece, fallback } = parked;
     parked = null;
+    stopMotion(img);
     for (const anim of img.getAnimations()) anim.cancel();
     if (fallback || !media?.isConnected || !hold?.isConnected) {
       img.remove();
@@ -203,12 +229,17 @@ export function createLightbox(root, { onClose }) {
     img.classList.remove("lightbox__image");
     img.removeAttribute("style");
     media.replaceChild(img, hold);
+    const restored = img;
+    requestAnimationFrame(() => {
+      if (!restored.isConnected || restored.classList.contains("lightbox__image")) return;
+      restored.style.transform = "";
+    });
     armLanding(piece);
   }
 
   function settleNow() {
     if (!parked) return;
-    for (const anim of parked.img.getAnimations()) anim.cancel();
+    stopMotion(parked.img);
     restoreParked();
   }
 
@@ -216,6 +247,7 @@ export function createLightbox(root, { onClose }) {
     const media = img.parentElement;
     const piece = img.closest(".piece");
     disarmLanding(piece);
+    stopMotion(img);
     const background = getComputedStyle(img).backgroundColor;
     const organized = Boolean(piece.closest(".canvas.is-organized"));
     const hold = document.createElement("div");
@@ -234,29 +266,26 @@ export function createLightbox(root, { onClose }) {
 
   function fly(img, from, to, my, done) {
     const [start, end] = pairTransforms(from, to);
-    const running = img.getAnimations();
-    if (running.length) {
-      img.style.transform = getComputedStyle(img).transform;
-      for (const anim of running) anim.cancel();
-    }
-    img.style.transition = "none";
     img.style.transform = start;
     if (prefersReducedMotion()) {
+      stopMotion(img);
       img.style.transform = end;
       done();
       return;
     }
-    const anim = img.animate([{ transform: start }, { transform: end }], {
-      duration: ZOOM_MS,
-      easing: EASE,
-      fill: "forwards",
-    });
-    anim.onfinish = () => {
-      if (my !== token) return;
+    let settled = false;
+    const finish = () => {
+      if (settled || my !== token) return;
+      settled = true;
       img.style.transform = end;
-      anim.cancel();
       done();
     };
+    const controls = motionTo(img, { transform: [start, end] }, {
+      duration: ZOOM_MS,
+      ease: EASE,
+      onComplete: finish,
+    });
+    controls.finished?.then(finish, () => {});
   }
 
   function place(img, dest, transform) {
@@ -273,6 +302,7 @@ export function createLightbox(root, { onClose }) {
     const followedLink = Boolean(document.activeElement?.closest?.("a[href]"));
     restoreParked();
     root.classList.remove("is-open", "is-fade");
+    snapChrome();
     root.hidden = true;
     currentId = null;
     phase = "closed";
@@ -298,7 +328,6 @@ export function createLightbox(root, { onClose }) {
     root.hidden = false;
     const aspect = pose ? pose.width / pose.height : 4 / 3;
     const dest = fit(aspect);
-    const motion = Boolean(pose) && !prefersReducedMotion();
 
     let img;
     if (source) {
@@ -314,11 +343,13 @@ export function createLightbox(root, { onClose }) {
     }
 
     const from = pose ? poseTransform(pose, dest) : REST;
-    place(img, dest, motion ? from : REST);
+    const shouldFly = Boolean(pose) && !prefersReducedMotion();
+    place(img, dest, shouldFly ? from : REST);
     root.classList.add("is-open");
+    fadeChrome(true);
     setBackgroundInactive(true);
 
-    if (!motion) {
+    if (!shouldFly) {
       phase = "open";
       return;
     }
@@ -338,9 +369,8 @@ export function createLightbox(root, { onClose }) {
       phase = "opening";
       root.hidden = false;
       root.classList.add("is-open");
-      const from = parked.img.getAnimations().length
-        ? getComputedStyle(parked.img).transform
-        : parked.img.style.transform || REST;
+      fadeChrome(true);
+      const from = getComputedStyle(parked.img).transform || REST;
       fly(parked.img, from, REST, my, () => {
         if (my !== token) return;
         phase = "open";
@@ -369,24 +399,24 @@ export function createLightbox(root, { onClose }) {
 
     phase = "closing";
     root.classList.remove("is-open");
+    fadeChrome(false);
 
     const img = parked.img;
     const piece = parked.piece;
     const dest = layoutBox(img);
     const slot = piece ? slotPose(piece, img) : null;
-    const motion =
+    const shouldFly =
       !prefersReducedMotion() &&
       slot &&
       Number.isFinite(dest.width) &&
       dest.width > 8;
 
-    if (!motion) {
+    if (!shouldFly) {
       finishClose(my, id);
       return;
     }
 
-    const live = img.getAnimations().some((anim) => anim.playState === "running");
-    const from = live ? getComputedStyle(img).transform : img.style.transform || REST;
+    const from = getComputedStyle(img).transform || img.style.transform || REST;
     fly(img, from, poseTransform(slot, dest), my, () => finishClose(my, id));
   }
 
@@ -421,8 +451,8 @@ export function createLightbox(root, { onClose }) {
 
   window.addEventListener("resize", () => {
     if ((phase !== "open" && phase !== "opening") || !parked?.img || !parked.aspect) return;
+    stopMotion(parked.img);
     for (const anim of parked.img.getAnimations()) anim.cancel();
-    parked.img.style.transition = "none";
     applyBox(parked.img, fit(parked.aspect));
     parked.img.style.transform = REST;
     if (phase === "opening") phase = "open";

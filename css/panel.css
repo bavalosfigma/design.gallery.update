@@ -88,7 +88,6 @@
   transform-origin: center center;
   transform-style: preserve-3d;
   backface-visibility: hidden;
-  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 
@@ -257,7 +256,6 @@ a.panel-block--cta {
   transform-origin: center center;
   transform-style: preserve-3d;
   backface-visibility: hidden;
-  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 
@@ -456,24 +454,6 @@ a.panel-block--cta {
     background-color: var(--color-yellow);
   }
 
-  a.panel-block--cta:hover .panel-cta__label,
-  a.panel-block--cta:focus-visible .panel-cta__label {
-    transform: rotateX(var(--cta-iso-tilt)) rotateY(var(--cta-iso-yaw))
-      translate3d(12px, -6px, 36px) scale(1.22);
-  }
-
-  .panel-block--hero:hover .panel-hero-title__line:first-child,
-  .panel-block--hero:focus-within .panel-hero-title__line:first-child {
-    transform: rotateX(var(--cta-iso-tilt)) rotateY(var(--cta-iso-yaw))
-      translate3d(12px, -6px, 36px) scale(1.22);
-  }
-
-  .panel-block--hero:hover .panel-hero-title__line:last-child,
-  .panel-block--hero:focus-within .panel-hero-title__line:last-child {
-    transform: rotateX(var(--cta-iso-tilt)) rotateY(calc(-1 * var(--cta-iso-yaw)))
-      translate3d(-12px, 6px, 36px) scale(1.22);
-  }
-
   .panel-widget--clock:hover,
   .panel-widget--violet:hover {
     background-color: var(--color-yellow);
@@ -482,19 +462,5 @@ a.panel-block--cta {
   .panel-widget--wireframes:hover,
   .panel-widget--orange:hover {
     background-color: var(--color-mint);
-  }
-}
-
-@media (hover: hover) and (prefers-reduced-motion: reduce) {
-  a.panel-block--cta .panel-cta__label,
-  .panel-hero-title__line {
-    transition: none;
-  }
-
-  a.panel-block--cta:hover .panel-cta__label,
-  a.panel-block--cta:focus-visible .panel-cta__label,
-  .panel-block--hero:hover .panel-hero-title__line,
-  .panel-block--hero:focus-within .panel-hero-title__line {
-    transform: none;
   }
 }

@@ -73,9 +73,7 @@ button:focus-visible,
   background: #fafd5d;
   transform: translateX(0);
   visibility: visible;
-  transition:
-    transform var(--transition-panel-slide),
-    visibility 0s linear;
+  transition: visibility 0s linear;
 }
 
 .panel::-webkit-scrollbar {
@@ -115,9 +113,7 @@ button:focus-visible,
   transform: translateX(calc(100% + var(--page-pad)));
   pointer-events: none;
   visibility: hidden;
-  transition:
-    transform var(--transition-panel-slide),
-    visibility 0s linear var(--transition-panel-slide);
+  transition: visibility 0s linear var(--transition-panel-slide);
 }
 
 .site-nav {

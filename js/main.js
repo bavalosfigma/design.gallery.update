@@ -16,6 +16,8 @@ import { clockWidgetHtml, initPanelClocks } from "./panel-clock.js";
 import { wireframesWidgetHtml, initPanelWireframes } from "./panel-wireframes.js";
 import { alumniWidgetHtml, initPanelAlumni } from "./panel-alumni.js";
 import { historyBlockHtml, initPanelHistory } from "./panel-history.js";
+import { initPanelMotion } from "./panel-motion.js";
+import { motionTo, prefersReducedMotion } from "./motion-ui.js";
 import { createGalleryCanvas } from "./canvas.js";
 
 const app = document.querySelector("#app");
@@ -177,6 +179,44 @@ function renderPanel(panel) {
   initPanelWireframes(panelRoot);
   initPanelAlumni(panelRoot);
   initPanelHistory(panelRoot);
+  initPanelMotion(panelRoot);
+}
+
+let panelMotionToken = 0;
+
+function panelClosedOffset() {
+  const mobile = window.matchMedia("(max-width: 760px)").matches;
+  const pad = mobile
+    ? 0
+    : parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--page-pad")) || 20;
+  return panelRoot.offsetWidth + pad;
+}
+
+function setPanelClosed(closed) {
+  const wasClosed = app.classList.contains("panel-closed");
+  if (wasClosed === closed) return;
+  const travel = panelClosedOffset();
+  const from = wasClosed ? travel : 0;
+  const to = closed ? travel : 0;
+  if (prefersReducedMotion()) {
+    app.classList.toggle("panel-closed", closed);
+    panelRoot.style.transform = "";
+    return;
+  }
+  panelRoot.style.transform = `translateX(${from}px)`;
+  app.classList.toggle("panel-closed", closed);
+  const token = ++panelMotionToken;
+  const controls = motionTo(panelRoot, { x: [from, to] }, {
+    duration: 0.8,
+    ease: [0.45, 0, 0.55, 1],
+  });
+  const release = () => {
+    if (token !== panelMotionToken) return;
+    panelRoot.style.transform = "";
+  };
+  controls.finished?.then(() => {
+    requestAnimationFrame(release);
+  }, release);
 }
 
 function renderNav(activeCategory) {
@@ -250,7 +290,7 @@ function renderRoute() {
     canvas.setFocus({ selectedId: null, relatedIds: [] });
     lightbox.hide();
     showAbout();
-    app.classList.remove("panel-closed");
+    setPanelClosed(false);
     return;
   }
 
@@ -264,7 +304,7 @@ function renderRoute() {
     document.title = `${item.title} — Figma.Design`;
     if (panelRoot.dataset.mode === "about") aboutScroll = panelRoot.scrollTop;
     canvas.setFocus({ selectedId: item.id, relatedIds: [], ensureVisible: false });
-    app.classList.add("panel-closed");
+    setPanelClosed(true);
     lightbox.show(item, contributor, backLabel());
     return;
   }
@@ -284,7 +324,7 @@ function renderRoute() {
     });
     lightbox.hide();
     showRoute(renderContributorPage(contributor, items, backLabel()), contributor.name);
-    app.classList.remove("panel-closed");
+    setPanelClosed(false);
   }
 }
 

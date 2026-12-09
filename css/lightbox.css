@@ -15,12 +15,8 @@
   background: rgb(255 255 255 / 90%);
   opacity: 0;
   cursor: zoom-out;
-  transition: opacity 420ms ease;
 }
 
-.lightbox.is-open .lightbox__scrim {
-  opacity: 1;
-}
 
 .lightbox__image {
   position: absolute;
@@ -58,11 +54,9 @@
   overflow-wrap: break-word;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 240ms ease;
 }
 
 .lightbox.is-open .lightbox__details {
-  opacity: 1;
   pointer-events: auto;
 }
 

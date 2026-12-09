@@ -1,3 +1,5 @@
+import { cancelFrame, frame } from "./motion-ui.js";
+
 const SHAPES = [
   {
     id: "cube",
@@ -62,7 +64,7 @@ const CLICK_MOVE_PX = 6;
 
 const sceneStates = new WeakMap();
 let activeScenes = new Set();
-let rafId = null;
+let looping = false;
 let lastTick = 0;
 
 function clamp(value, min, max) {
@@ -238,10 +240,10 @@ function tick(now) {
     }
     updateScene(svg, state);
   });
+}
 
-  if (activeScenes.size > 0) {
-    rafId = requestAnimationFrame(tick);
-  }
+function onFrame(data) {
+  tick(data?.timestamp ?? performance.now());
 }
 
 export function wireframesWidgetHtml(color) {
@@ -251,8 +253,8 @@ export function wireframesWidgetHtml(color) {
 }
 
 export function initPanelWireframes(root) {
-  if (rafId) cancelAnimationFrame(rafId);
-  rafId = null;
+  if (looping) cancelFrame(onFrame);
+  looping = false;
   lastTick = 0;
   activeScenes = new Set();
 
@@ -264,6 +266,7 @@ export function initPanelWireframes(root) {
   });
 
   if (activeScenes.size > 0) {
-    rafId = requestAnimationFrame(tick);
+    looping = true;
+    frame.update(onFrame, true);
   }
 }

@@ -79,8 +79,7 @@
   background: var(--color-white);
 }
 
-.canvas__organize-switch::after {
-  content: "";
+.canvas__organize-knob {
   position: absolute;
   top: 1.5px;
   left: 1.5px;
@@ -88,18 +87,10 @@
   height: 10px;
   border-radius: 50%;
   background: #bdbdbd;
-  transition:
-    transform 160ms linear,
-    background-color 160ms linear;
 }
 
 .canvas__organize[aria-pressed="true"] .canvas__organize-switch {
   border-color: var(--color-black);
-}
-
-.canvas__organize[aria-pressed="true"] .canvas__organize-switch::after {
-  background: var(--color-black);
-  transform: translateX(12px);
 }
 
 .canvas__organize:hover {
@@ -108,12 +99,6 @@
 
 body:has(.lightbox:not([hidden])) .canvas__organize {
   visibility: hidden;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .canvas__organize-switch::after {
-    transition: none;
-  }
 }
 
 .canvas__rules {
@@ -126,11 +111,6 @@ body:has(.lightbox:not([hidden])) .canvas__organize {
   visibility: hidden;
 }
 
-.canvas.is-organized .canvas__rules {
-  opacity: 1;
-  visibility: visible;
-  transition: opacity 280ms ease;
-}
 
 .canvas__cell {
   position: absolute;
@@ -167,7 +147,6 @@ body:has(.lightbox:not([hidden])) .canvas__organize {
   border: var(--image-stroke);
   background: #f4f4f4;
   transform-origin: center center;
-  transition: transform 220ms linear;
   -webkit-user-drag: none;
   pointer-events: none;
 }
@@ -197,13 +176,6 @@ body:has(.lightbox:not([hidden])) .canvas__organize {
 
 .canvas:not(.is-panning) .piece__by a:hover {
   opacity: 0.65;
-}
-
-.canvas.is-arranging .piece {
-  transition:
-    transform 520ms cubic-bezier(0.22, 1, 0.36, 1),
-    width 520ms cubic-bezier(0.22, 1, 0.36, 1),
-    height 520ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .canvas.is-organized .piece {
@@ -269,15 +241,6 @@ body:has(.lightbox:not([hidden])) .canvas__organize {
     cursor: pointer;
   }
 
-  .canvas:not(.is-panning):not(.is-organized) .piece:hover .piece__media img {
-    transform: scale(1.05);
-  }
-}
-
-@media (hover: hover) and (prefers-reduced-motion: reduce) {
-  .piece__media img {
-    transition: none;
-  }
 }
 
 .piece.is-zoomed .piece__media,

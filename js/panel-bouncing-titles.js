@@ -1,4 +1,6 @@
-let rafId = 0;
+import { cancelFrame, frame } from "./motion-ui.js";
+
+let looping = false;
 let resizeObserver = null;
 let scrollRoot = null;
 let onScroll = null;
@@ -77,18 +79,13 @@ function step(state) {
   apply(state);
 }
 
-function frame() {
-  for (const state of instances) {
-    step(state);
-  }
-  rafId = requestAnimationFrame(frame);
+function onFrame() {
+  for (const state of instances) step(state);
 }
 
 function stopLoop() {
-  if (rafId) {
-    cancelAnimationFrame(rafId);
-    rafId = 0;
-  }
+  if (looping) cancelFrame(onFrame);
+  looping = false;
   resizeObserver?.disconnect();
   resizeObserver = null;
   if (scrollRoot && onScroll) scrollRoot.removeEventListener("scroll", onScroll);
@@ -136,5 +133,6 @@ export function initPanelBouncingTitles(root) {
   });
   resizeObserver.observe(root);
 
-  rafId = requestAnimationFrame(frame);
+  looping = true;
+  frame.update(onFrame, true);
 }

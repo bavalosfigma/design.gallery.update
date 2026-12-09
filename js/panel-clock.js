@@ -1,3 +1,6 @@
+import { animate } from "motion";
+import { EASE, prefersReducedMotion } from "./motion-ui.js";
+
 function hourTicks() {
   return Array.from({ length: 12 }, (_, i) => {
     const rad = ((i * 30 - 90) * Math.PI) / 180;
@@ -30,24 +33,45 @@ export function clockWidgetHtml(color) {
 }
 
 let intervalId = null;
+const handStates = new WeakMap();
+
+function spinHand(hand, next) {
+  if (!hand) return;
+  let state = handStates.get(hand);
+  if (!state) {
+    state = { angle: next, shown: next, controls: null };
+    handStates.set(hand, state);
+    hand.setAttribute("transform", `rotate(${next} 50 50)`);
+    return;
+  }
+  let target = next;
+  if (next < state.shown) target = next + 360 * (Math.floor(state.angle / 360) + 1);
+  else target = next + 360 * Math.floor(state.angle / 360);
+  state.shown = next;
+  state.controls?.stop();
+  const from = state.angle;
+  if (prefersReducedMotion() || Math.abs(target - from) < 0.01) {
+    state.angle = target;
+    hand.setAttribute("transform", `rotate(${target} 50 50)`);
+    return;
+  }
+  state.controls = animate(from, target, {
+    duration: 0.45,
+    ease: EASE,
+    onUpdate(value) {
+      state.angle = value;
+      hand.setAttribute("transform", `rotate(${value} 50 50)`);
+    },
+  });
+}
 
 function updateClockHands(svg, now) {
   const sec = now.getSeconds();
   const min = now.getMinutes();
   const hr = now.getHours() % 12;
-
-  svg.querySelector('[data-hand="second"]')?.setAttribute(
-    "transform",
-    `rotate(${sec * 6} 50 50)`
-  );
-  svg.querySelector('[data-hand="minute"]')?.setAttribute(
-    "transform",
-    `rotate(${min * 6 + sec * 0.1} 50 50)`
-  );
-  svg.querySelector('[data-hand="hour"]')?.setAttribute(
-    "transform",
-    `rotate(${hr * 30 + min * 0.5} 50 50)`
-  );
+  spinHand(svg.querySelector('[data-hand="second"]'), sec * 6);
+  spinHand(svg.querySelector('[data-hand="minute"]'), min * 6 + sec * 0.1);
+  spinHand(svg.querySelector('[data-hand="hour"]'), hr * 30 + min * 0.5);
 }
 
 export function initPanelClocks(root) {

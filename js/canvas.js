@@ -3,6 +3,8 @@ import { escapeHtml } from "./html.js";
 import { firstName } from "./names.js";
 import { slugify } from "./slug.js";
 import { GRID_COLS, PIECE_GAP, layoutGrid, layoutPieces, relaxMeasured } from "./canvas-layout.js";
+import { animate } from "motion";
+import { EASE, motionTo, prefersReducedMotion, stopMotion } from "./motion-ui.js";
 
 const DRAG_THRESHOLD = 6;
 const GRID_MARGIN = 32;
@@ -14,17 +16,12 @@ const GRID_BLOCK_GAP = 14;
 const GRID_CAPTION = 102;
 const GRID_MIN_CELL = 168;
 
-function prefersReducedMotion() {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
 export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear }) {
   const world = root.querySelector("#canvas-world");
   const organizeBtn = root.querySelector(".canvas__organize");
   let pieces = [];
   let items = [];
   let organized = false;
-  let arrangeTimer = 0;
   let panX = 0;
   let panY = 0;
   let selectedId = null;
@@ -41,7 +38,7 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear })
   let lastX = 0;
   let lastY = 0;
   let lastT = 0;
-  let inertiaId = 0;
+  let panFlight = null;
   let swallowClick = false;
   let userMoved = false;
   let refitToken = 0;
@@ -73,26 +70,34 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear })
     return { minX: minX - slop, minY: minY - slop, maxX: maxX + slop, maxY: maxY + slop };
   }
 
-  function clampPan(x, y) {
+  function panLimits() {
     const view = viewSize();
     const bounds = contentBounds();
     const pad = 36;
     const padBottom = organized ? 72 : pad;
-    let nextX = x;
-    let nextY = y;
+    let minX = view.width - pad - bounds.maxX;
+    let maxX = pad - bounds.minX;
+    let minY = view.height - padBottom - bounds.maxY;
+    let maxY = pad - bounds.minY;
+    if (minX > maxX) {
+      const locked = (view.width - (bounds.maxX - bounds.minX)) / 2 - bounds.minX;
+      minX = locked;
+      maxX = locked;
+    }
+    if (minY > maxY) {
+      const locked = (view.height - (bounds.maxY - bounds.minY)) / 2 - bounds.minY;
+      minY = locked;
+      maxY = locked;
+    }
+    return { minX, maxX, minY, maxY };
+  }
 
-    const minX = view.width - pad - bounds.maxX;
-    const maxX = pad - bounds.minX;
-    const minY = view.height - padBottom - bounds.maxY;
-    const maxY = pad - bounds.minY;
-
-    if (minX > maxX) nextX = (view.width - (bounds.maxX - bounds.minX)) / 2 - bounds.minX;
-    else nextX = Math.min(maxX, Math.max(minX, nextX));
-
-    if (minY > maxY) nextY = (view.height - (bounds.maxY - bounds.minY)) / 2 - bounds.minY;
-    else nextY = Math.min(maxY, Math.max(minY, nextY));
-
-    return { x: nextX, y: nextY };
+  function clampPan(x, y) {
+    const { minX, maxX, minY, maxY } = panLimits();
+    return {
+      x: Math.min(maxX, Math.max(minX, x)),
+      y: Math.min(maxY, Math.max(minY, y)),
+    };
   }
 
   function paint() {
@@ -106,26 +111,48 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear })
     paint();
   }
 
+  function stopPanFlight() {
+    panFlight?.stop();
+    panFlight = null;
+  }
+
   function stopInertia() {
-    if (inertiaId) cancelAnimationFrame(inertiaId);
-    inertiaId = 0;
+    stopPanFlight();
     vx = 0;
     vy = 0;
   }
 
   function startInertia() {
-    if (prefersReducedMotion()) return;
-    const step = () => {
-      vx *= 0.9;
-      vy *= 0.9;
-      if (Math.hypot(vx, vy) < 0.35) {
-        inertiaId = 0;
-        return;
-      }
-      setPan(panX + vx, panY + vy);
-      inertiaId = requestAnimationFrame(step);
+    if (prefersReducedMotion() || Math.hypot(vx, vy) <= 0.8) return;
+    stopPanFlight();
+    const limits = panLimits();
+    const speed = 62.5;
+    let x = panX;
+    let y = panY;
+    const glide = (origin, velocity, min, max, write) =>
+      animate(origin, origin, {
+        type: "inertia",
+        velocity: velocity * speed,
+        power: 0.15,
+        timeConstant: 150,
+        restDelta: 0.4,
+        modifyTarget: (value) => Math.min(max, Math.max(min, value)),
+        onUpdate: write,
+      });
+    const ax = glide(panX, vx, limits.minX, limits.maxX, (value) => {
+      x = value;
+      setPan(x, y);
+    });
+    const ay = glide(panY, vy, limits.minY, limits.maxY, (value) => {
+      y = value;
+      setPan(x, y);
+    });
+    panFlight = {
+      stop() {
+        ax.stop();
+        ay.stop();
+      },
     };
-    inertiaId = requestAnimationFrame(step);
   }
 
   function frameAll() {
@@ -192,37 +219,52 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear })
     );
   }
 
-  function panToPiece(piece, animate) {
+  function panToPiece(piece, tween) {
     const view = viewSize();
     const targetX = view.width / 2 - (piece.x + piece.w / 2);
     const targetY = view.height / 2 - (piece.y + piece.h / 2);
     const clamped = clampPan(targetX, targetY);
-    if (!animate || prefersReducedMotion()) {
+    if (!tween || prefersReducedMotion()) {
+      stopInertia();
       setPan(clamped.x, clamped.y);
       return;
     }
-    stopInertia();
-    const fromX = panX;
-    const fromY = panY;
-    const start = performance.now();
-    const duration = 420;
-    const tick = (now) => {
-      const t = Math.min(1, (now - start) / duration);
-      const eased = 1 - (1 - t) ** 3;
-      setPan(fromX + (clamped.x - fromX) * eased, fromY + (clamped.y - fromY) * eased);
-      if (t < 1) requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
+    stopPanFlight();
+    const state = { x: panX, y: panY };
+    panFlight = animate(
+      state,
+      { x: clamped.x, y: clamped.y },
+      {
+        duration: 0.42,
+        ease: (t) => 1 - (1 - t) ** 3,
+        onUpdate: () => setPan(state.x, state.y),
+      }
+    );
   }
 
-  function applyPiece(el, piece) {
-    el.style.width = `${piece.w}px`;
-    el.style.height = organized ? `${piece.h}px` : "";
+  function applyPiece(el, piece, tween = false) {
     el.style.setProperty("--piece-z", String(piece.z || 1));
     const rot = piece.rot || 0;
-    el.style.transform = `translate3d(${piece.x}px, ${piece.y}px, 0) rotate(${rot}deg)`;
+    const transform = `translate3d(${piece.x}px, ${piece.y}px, 0) rotate(${rot}deg)`;
+    const width = `${piece.w}px`;
+    const nextHeight = organized ? `${piece.h}px` : "";
     const media = el.querySelector(".piece__media");
     if (media && organized) media.style.minHeight = "";
+    if (!tween || prefersReducedMotion()) {
+      stopMotion(el);
+      el.style.width = width;
+      el.style.height = nextHeight;
+      el.style.transform = transform;
+      return;
+    }
+    const keyframes = { width, transform };
+    if (nextHeight) {
+      if (!el.style.height) el.style.height = `${Math.max(1, el.getBoundingClientRect().height)}px`;
+      keyframes.height = nextHeight;
+    } else {
+      el.style.height = "";
+    }
+    motionTo(el, keyframes, { duration: 0.52, ease: EASE });
   }
 
   function gridMetrics() {
@@ -248,11 +290,38 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear })
     return pieces.find((entry) => entry.id === id);
   }
 
-  function paintPieces() {
+  function paintPieces(tween = false) {
     for (const el of pieceElements()) {
       const piece = pieceById(el.dataset.itemId);
-      if (piece) applyPiece(el, piece);
+      if (piece) applyPiece(el, piece, tween);
     }
+  }
+
+  function clearPieceHovers() {
+    for (const img of world.querySelectorAll(".piece__media img")) {
+      stopMotion(img);
+      img.style.transform = "";
+    }
+  }
+
+  function fadeRules(visible, tween) {
+    const rules = world.querySelector(":scope > .canvas__rules");
+    if (!rules) return;
+    if (!tween || prefersReducedMotion()) {
+      stopMotion(rules);
+      rules.style.opacity = visible ? "1" : "0";
+      rules.style.visibility = visible ? "visible" : "hidden";
+      return;
+    }
+    if (visible) {
+      rules.style.visibility = "visible";
+      motionTo(rules, { opacity: 1 }, { duration: 0.28, ease: "easeOut" });
+      return;
+    }
+    const controls = motionTo(rules, { opacity: 0 }, { duration: 0.28, ease: "easeOut" });
+    controls.finished?.then(() => {
+      if (!organized) rules.style.visibility = "hidden";
+    }, () => {});
   }
 
   function ensureRules() {
@@ -284,10 +353,24 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear })
     }
   }
 
-  function syncOrganizeButton() {
+  function syncOrganizeButton(tween = false) {
     root.classList.toggle("is-organized", organized);
     if (!organizeBtn) return;
+    const wasOn = organizeBtn.getAttribute("aria-pressed") === "true";
     organizeBtn.setAttribute("aria-pressed", organized ? "true" : "false");
+    const knob = organizeBtn.querySelector(".canvas__organize-knob");
+    if (!knob) return;
+    const keyframes = {
+      x: organized ? 12 : 0,
+      backgroundColor: organized ? "#000000" : "#bdbdbd",
+    };
+    if (!tween || wasOn === organized || prefersReducedMotion()) {
+      stopMotion(knob);
+      knob.style.transform = `translateX(${keyframes.x}px)`;
+      knob.style.backgroundColor = keyframes.backgroundColor;
+      return;
+    }
+    motionTo(knob, keyframes, { duration: 0.16, ease: "linear" });
   }
 
   function frameOrganized() {
@@ -309,14 +392,6 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear })
       }
     }
     if (changed) relaxMeasured(pieces, PIECE_GAP, 160);
-  }
-
-  function beginArrange() {
-    if (prefersReducedMotion()) return;
-    root.classList.add("is-arranging");
-    void root.offsetWidth;
-    window.clearTimeout(arrangeTimer);
-    arrangeTimer = window.setTimeout(() => root.classList.remove("is-arranging"), 580);
   }
 
   function syncSelection() {
@@ -366,10 +441,10 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear })
     const laid = organized ? layoutGrid(items, metrics) : layoutPieces(items);
     bindPieces(laid);
     if (!organized) fitScatterHeights();
-    if (animate) beginArrange();
     renderRules(organized ? laid.rows : 0, metrics);
-    syncOrganizeButton();
-    paintPieces();
+    syncOrganizeButton(animate);
+    fadeRules(organized, animate);
+    paintPieces(animate);
     if (frame === "grid") frameOrganized();
     else if (frame === "scatter") frameAll();
     else setPan(panX, panY);
@@ -392,6 +467,7 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear })
       }
       empty.hidden = false;
       syncOrganizeButton();
+      fadeRules(false, false);
       return;
     }
     if (empty) empty.hidden = true;
@@ -431,10 +507,27 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear })
         </div>
       `;
       applyPiece(el, piece);
+      const img = el.querySelector("img");
+      el.addEventListener("pointerenter", () => {
+        if (
+          organized ||
+          root.classList.contains("is-panning") ||
+          el.classList.contains("is-landing") ||
+          prefersReducedMotion()
+        ) {
+          return;
+        }
+        motionTo(img, { scale: 1.05 }, { duration: 0.22, ease: "linear" });
+      });
+      el.addEventListener("pointerleave", () => {
+        if (prefersReducedMotion()) return;
+        motionTo(img, { scale: 1 }, { duration: 0.22, ease: "linear" });
+      });
       fragment.appendChild(el);
     }
     world.appendChild(fragment);
     syncOrganizeButton();
+    fadeRules(organized, false);
     syncSelection();
     if (organized) frameOrganized();
     else frameAll();
@@ -464,8 +557,10 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear })
     refitToken += 1;
     userMoved = false;
     stopInertia();
+    clearPieceHovers();
     if (!items.length) {
-      syncOrganizeButton();
+      syncOrganizeButton(true);
+      fadeRules(false, false);
       return;
     }
     placeCollection({ animate: true, frame: organized ? "grid" : "scatter" });
@@ -520,6 +615,7 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear })
       moved = true;
       userMoved = true;
       root.classList.add("is-panning");
+      clearPieceHovers();
     }
     const now = performance.now();
     const dt = Math.max(8, now - lastT);
