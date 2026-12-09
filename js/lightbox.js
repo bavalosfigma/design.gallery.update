@@ -248,6 +248,7 @@ export function createLightbox(root, { onClose }) {
     const piece = img.closest(".piece");
     disarmLanding(piece);
     stopMotion(img);
+    piece.classList.add("is-zoomed");
     const background = getComputedStyle(img).backgroundColor;
     const organized = Boolean(piece.closest(".canvas.is-organized"));
     const hold = document.createElement("div");
@@ -258,7 +259,6 @@ export function createLightbox(root, { onClose }) {
     media.replaceChild(hold, img);
     img.classList.add("lightbox__image");
     img.style.backgroundColor = background;
-    piece.classList.add("is-zoomed");
     root.insertBefore(img, details);
     parked = { img, media, hold, piece, aspect, fallback: false };
     return img;

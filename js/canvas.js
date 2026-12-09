@@ -513,6 +513,8 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear })
           organized ||
           root.classList.contains("is-panning") ||
           el.classList.contains("is-landing") ||
+          el.classList.contains("is-zoomed") ||
+          !el.contains(img) ||
           prefersReducedMotion()
         ) {
           return;
@@ -520,7 +522,7 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear })
         motionTo(img, { scale: 1.05 }, { duration: 0.22, ease: "linear" });
       });
       el.addEventListener("pointerleave", () => {
-        if (prefersReducedMotion()) return;
+        if (prefersReducedMotion() || el.classList.contains("is-zoomed") || !el.contains(img)) return;
         motionTo(img, { scale: 1 }, { duration: 0.22, ease: "linear" });
       });
       fragment.appendChild(el);
