@@ -1,5 +1,21 @@
 import { animate } from "motion";
-import { EASE, prefersReducedMotion } from "./motion-ui.js";
+import { EASE, motionTo, prefersReducedMotion, stopMotion } from "./motion-ui.js";
+
+const CLOCK_CITIES = [
+  ["San Francisco", "America/Los_Angeles"],
+  ["New York", "America/New_York"],
+  ["Seattle", "America/Los_Angeles"],
+  ["London", "Europe/London"],
+  ["Berlin", "Europe/Berlin"],
+  ["Paris", "Europe/Paris"],
+  ["Dublin", "Europe/Dublin"],
+  ["Tokyo", "Asia/Tokyo"],
+  ["Singapore", "Asia/Singapore"],
+  ["Bengaluru", "Asia/Kolkata"],
+  ["Sydney", "Australia/Sydney"],
+  ["Tel Aviv", "Asia/Jerusalem"],
+  ["São Paulo", "America/Sao_Paulo"],
+];
 
 function hourTicks() {
   return Array.from({ length: 12 }, (_, i) => {
@@ -103,21 +119,111 @@ function updateClockHands(svg, now) {
 
 const timeReadouts = new WeakMap();
 const localLabel = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+let tickNow = null;
+
+function clockCarouselHtml() {
+  const slides = CLOCK_CITIES.map(
+    ([city, timeZone], i) =>
+      `<li class="panel-v01__clock" data-clock-slide${i ? " hidden" : ""}>
+        <div data-panel-clock data-timezone="${timeZone}" data-city="${city}"></div>
+      </li>`,
+  ).join("");
+  const captions = CLOCK_CITIES.map(
+    ([city], i) =>
+      `<p class="panel-v01__clock-caption" data-clock-caption${i ? "" : " data-active"}>
+        <span class="panel-intro__body panel-v01__clock-city">${city}</span>
+        <time class="panel-v01__clock-time" data-clock-time></time>
+      </p>`,
+  ).join("");
+  return `<ul class="panel-v01__clock-track">${slides}</ul>
+    <div class="panel-v01__clock-nav">
+      <button type="button" class="panel-v01__clock-arrow" data-clock-prev aria-label="Previous city">←</button>
+      <div class="panel-v01__clock-captions" aria-live="polite">${captions}</div>
+      <button type="button" class="panel-v01__clock-arrow" data-clock-next aria-label="Next city">→</button>
+    </div>`;
+}
+
+function initClockCarousel(el) {
+  el.innerHTML = clockCarouselHtml();
+  const track = el.querySelector(".panel-v01__clock-track");
+  const slides = [...el.querySelectorAll("[data-clock-slide]")];
+  const captions = [...el.querySelectorAll("[data-clock-caption]")];
+  slides.forEach((slide, i) => {
+    const readout = captions[i].querySelector("[data-clock-time]");
+    slide.querySelector("[data-panel-clock]").clockReadout = readout;
+  });
+  let index = 0;
+  const exits = new Map();
+
+  const step = (dir) => {
+    const from = index;
+    index = (index + dir + slides.length) % slides.length;
+    const outgoing = slides[from];
+    const incoming = slides[index];
+
+    slides.forEach((slide) => {
+      stopMotion(slide);
+      slide.hidden = slide !== outgoing && slide !== incoming;
+    });
+    captions[from].removeAttribute("data-active");
+    captions[index].setAttribute("data-active", "");
+    tickNow?.();
+
+    if (prefersReducedMotion()) {
+      outgoing.hidden = true;
+      return;
+    }
+
+    // Park clocks just past the drawer's edge so they slide in from out of sight.
+    const drawer = (el.closest("aside") ?? document.documentElement).getBoundingClientRect();
+    const rect = track.getBoundingClientRect();
+    const offRight = drawer.right - rect.left;
+    const offLeft = drawer.left - rect.right;
+    const transition = { duration: 0.7, ease: EASE };
+
+    motionTo(incoming, { x: [dir > 0 ? offRight : offLeft, 0] }, transition);
+    exits.delete(incoming);
+    const exit = motionTo(outgoing, { x: dir > 0 ? offLeft : offRight }, transition);
+    exits.set(outgoing, exit);
+    Promise.resolve(exit.finished).then(
+      () => {
+        if (exits.get(outgoing) !== exit) return;
+        exits.delete(outgoing);
+        outgoing.hidden = true;
+      },
+      () => {},
+    );
+  };
+
+  el.querySelector("[data-clock-prev]").addEventListener("click", () => step(-1));
+  el.querySelector("[data-clock-next]").addEventListener("click", () => step(1));
+  el.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      step(-1);
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      step(1);
+    }
+  });
+}
 
 export function initPanelClocks(root) {
   if (intervalId) clearInterval(intervalId);
+  root.querySelectorAll("[data-clock-carousel]:empty").forEach(initClockCarousel);
   root.querySelectorAll("[data-panel-clock]:empty").forEach((slot) => {
     slot.innerHTML = CLOCK_MARKUP;
     const svg = slot.querySelector(".panel-clock");
     if (slot.dataset.timezone) svg.dataset.timezone = slot.dataset.timezone;
     if (slot.dataset.city) svg.dataset.city = slot.dataset.city;
-    const readout = slot.closest("figure")?.querySelector("[data-clock-time]");
+    const readout =
+      slot.clockReadout ?? slot.closest("figure")?.querySelector("[data-clock-time]");
     if (readout) timeReadouts.set(svg, readout);
   });
   const tick = () => {
     const now = new Date();
     root.querySelectorAll(".panel-clock").forEach((svg) => {
-      updateClockHands(svg, now);
+      if (!svg.closest("[hidden]")) updateClockHands(svg, now);
       const { timezone, city } = svg.dataset;
       const time = (timezone ? zoneFormat(timezone).label : localLabel).format(now);
       svg.setAttribute("aria-label", `${city ?? "Local"} time: ${time}`);
@@ -129,5 +235,6 @@ export function initPanelClocks(root) {
     });
   };
   tick();
+  tickNow = tick;
   intervalId = setInterval(tick, 1000);
 }

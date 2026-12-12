@@ -917,27 +917,81 @@
 }
 
 .panel-version[data-version="01"] .panel-v01__clocks {
-  list-style: none;
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: var(--panel-content-gap);
   width: 80%;
   margin: 80px auto;
+}
+
+.panel-version[data-version="01"] .panel-v01__clock-track {
+  list-style: none;
+  display: grid;
+  margin: 0;
   padding: 0;
 }
 
 .panel-version[data-version="01"] .panel-v01__clock {
+  grid-area: 1 / 1;
   margin: 0;
 }
 
-.panel-version[data-version="01"] .panel-v01__clock figcaption {
+.panel-version[data-version="01"] .panel-v01__clock-nav {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  justify-content: center;
+  align-items: start;
+  column-gap: 16px;
   margin-top: 16px;
   text-align: center;
 }
 
+/* Every caption shares one cell so the arrows stay put at the widest city name. */
+.panel-version[data-version="01"] .panel-v01__clock-captions {
+  display: grid;
+}
+
+.panel-version[data-version="01"] .panel-v01__clock-caption {
+  grid-area: 1 / 1;
+  margin: 0;
+}
+
+.panel-version[data-version="01"] .panel-v01__clock-caption:not([data-active]) {
+  visibility: hidden;
+}
+
 .panel-version[data-version="01"] .panel-v01__clock-city {
   display: block;
+  white-space: nowrap;
+}
+
+.panel-version[data-version="01"] .panel-v01__clock-arrow {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--color-black);
+  width: 24px;
+  height: 26px;
+  padding: 0;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  transition: translate 160ms ease-out;
+}
+
+.panel-version[data-version="01"] .panel-v01__clock-arrow[data-clock-prev]:hover {
+  translate: -3px 0;
+}
+
+.panel-version[data-version="01"] .panel-v01__clock-arrow[data-clock-next]:hover {
+  translate: 3px 0;
+}
+
+.panel-version[data-version="01"] .panel-v01__clock-arrow:focus-visible {
+  outline: 1px solid var(--color-black);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-version[data-version="01"] .panel-v01__clock-arrow { transition: none; }
 }
 
 .panel-version[data-version="01"] .panel-v01__clock-time {
