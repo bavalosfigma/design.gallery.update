@@ -758,6 +758,47 @@
   white-space: normal;
 }
 
+.panel-version[data-version="01"] .panel-music {
+  box-sizing: border-box;
+  display: flex;
+  align-items: stretch;
+  width: 80%;
+  height: 48px;
+  margin: 36px auto 0;
+  border: 1px solid var(--color-black);
+  background: var(--color-yellow);
+  color: var(--color-black);
+}
+
+.panel-version[data-version="01"] .panel-music__toggle {
+  flex: 0 0 48px;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-right: 1px solid var(--color-black);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.panel-version[data-version="01"] .panel-music__toggle:hover,
+.panel-version[data-version="01"] .panel-music.is-playing .panel-music__toggle {
+  background: var(--color-black);
+  color: var(--color-yellow);
+}
+
+.panel-version[data-version="01"] .panel-music__wave {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0 16px;
+  box-sizing: border-box;
+  overflow: visible;
+}
+
 .panel-version[data-version="01"] .panel-v01__history-depth .panel-history-shape {
   margin-top: 64px;
 }

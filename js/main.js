@@ -24,6 +24,7 @@ import { initPanelHalftone } from "./panel-halftone.js";
 import { initPanelTimeline } from "./panel-timeline.js";
 import { createGalleryCanvas } from "./canvas.js";
 import { initAgentation } from "./agentation.js";
+import { initPanelMusic } from "./panel-music.js";
 import { motionTo, prefersReducedMotion } from "./motion-ui.js";
 
 const LOADER_MIN_MS = 600;
@@ -503,6 +504,7 @@ collectionShown.finally(() => {
 });
 initCanvasFilter();
 initPanelHistoryWireframe(panelRoot);
+initPanelMusic(panelRoot);
 initPanelDotmotion(panelRoot);
 initPanelClocks(panelRoot);
 initPanelHalftone(panelRoot);
