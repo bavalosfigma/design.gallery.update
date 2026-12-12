@@ -283,7 +283,6 @@ function renderNav(activeCategory) {
 }
 
 function showAbout() {
-  if (panelRoot.dataset.mode === "about") return;
   panelRoot.dataset.mode = "about";
   panelRoot.setAttribute("aria-label", "Panel");
   if (panelRoute) panelRoute.hidden = true;
@@ -347,10 +346,6 @@ const canvas = createGalleryCanvas(document.querySelector("#canvas"), {
     if ((location.hash || "#/work") !== home) location.hash = home;
   },
   onIntroReady: hideLoader,
-  onIntroProgress(loaded, total) {
-    const count = document.querySelector("#app-loader [data-loader-count]");
-    if (count && total) count.textContent = ` ${loaded} / ${total}`;
-  },
 });
 
 function renderRoute() {
@@ -400,7 +395,9 @@ function renderRoute() {
     }
     const contributor = contributorForSlug(slugify(item.by));
     document.title = `${item.title} — Figma.Design`;
+    if (panelRoot.dataset.mode === "about") aboutScroll = panelRoot.scrollTop;
     canvas.setFocus({ selectedId: item.id, relatedIds: [], ensureVisible: false });
+    setPanelClosed(true);
     setPanelClosed(true);
     const uploads = isTeamPhoto(item) ? itemsForContributor(slugify(item.by)).uploads : [];
     lightbox.show(item, contributor, uploads);
