@@ -1,6 +1,7 @@
 {
-  "name": "design-gallery",
+  "name": "design-gallery-update",
   "private": true,
+  "repository": "github:bavalosfigma/design.gallery.update",
   "version": "0.1.0",
   "type": "module",
   "scripts": {
