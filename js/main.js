@@ -527,6 +527,25 @@ function syncCanvasFilterUi() {
     }
   }
 
+  const personInfo = document.querySelector("#canvas-person-info");
+  if (personInfo) {
+    personInfo.hidden = !person;
+    const contributor = person ? contributorForSlug(person) : null;
+    personInfo.innerHTML = contributor
+      ? [
+          ["Role", contributor.role],
+          ["Lives in", contributor.livesIn],
+          ["Currently Listening", contributor.listening],
+          ["Favorite Movie", contributor.favoriteMovie],
+        ]
+          .map(
+            ([label, value]) =>
+              `<div class="canvas__person-fact"><dt>${label}</dt><dd>${escapeHtml(value ?? "—")}</dd></div>`
+          )
+          .join("")
+      : "";
+  }
+
   const wrap = document.querySelector(".canvas__filter-wrap");
   if (wrap) wrap.hidden = wallCategory === TEAM_SLUG || Boolean(person);
   const menu = document.querySelector("#canvas-filter-menu");

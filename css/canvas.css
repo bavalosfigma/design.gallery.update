@@ -229,6 +229,41 @@ body:has(.lightbox:not([hidden])) .canvas__filter-wrap {
   visibility: hidden;
 }
 
+.canvas__person-info {
+  position: absolute;
+  z-index: 50;
+  left: var(--page-pad);
+  bottom: var(--page-bottom-pad);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 1.3;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  color: var(--color-black);
+  pointer-events: none;
+}
+
+.canvas__person-info[hidden] {
+  display: none;
+}
+
+.canvas__person-info dt {
+  opacity: 0.55;
+}
+
+.canvas__person-info dd {
+  margin: 0;
+}
+
+body:has(.lightbox:not([hidden])) .canvas__person-info {
+  visibility: hidden;
+}
+
 .canvas__organize {
   position: absolute;
   z-index: 50;
