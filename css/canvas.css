@@ -22,17 +22,43 @@
 .canvas__empty {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
   margin: 0;
   pointer-events: none;
   font-family: var(--font-sans);
   font-size: var(--font-size-meta);
   letter-spacing: var(--letter-spacing-meta);
+  transition: right var(--transition-panel-slide);
+}
+
+.app:not(.panel-closed) .canvas__empty {
+  right: min(calc(var(--panel-share) + var(--page-pad)), 480px);
+}
+
+@media (max-width: 760px) {
+  .app:not(.panel-closed) .canvas__empty {
+    right: 0;
+  }
 }
 
 .canvas__empty[hidden] {
   display: none;
+}
+
+.canvas__empty-image {
+  display: block;
+  width: auto;
+  max-width: min(260px, 50%);
+  max-height: min(320px, 40vh);
+  user-select: none;
+}
+
+.canvas__empty-label {
+  margin: 0;
 }
 
 .canvas__world {

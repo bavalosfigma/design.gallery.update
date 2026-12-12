@@ -11,7 +11,8 @@ import { slugify } from "./slug.js";
 import { escapeHtml } from "./html.js";
 import { publicUrl } from "./public-url.js";
 import { renderContributorPage } from "./views.js";
-import { isTeamPhoto, personHrefForSlug } from "./people.js";
+import { isTeamPhoto, personHrefForSlug, teamPhotoForSlug } from "./people.js";
+import { firstName } from "./names.js";
 import { createLightbox } from "./lightbox.js";
 import { initPanelInfiniteScroll, syncPanelLoop } from "./panel-loop.js";
 import { clockWidgetHtml, initPanelClocks } from "./panel-clock.js";
@@ -110,6 +111,7 @@ function parseRoute() {
   const path = raw.startsWith("/") ? raw : `/${raw}`;
   const parts = path.split("/").filter(Boolean);
 
+  if (parts[0] === "team" && parts[1]) return { name: "work", category: `${PERSON_PREFIX}${parts[1]}` };
   if (parts[0] === "team") return { name: "work", category: TEAM_SLUG };
   if (parts.length === 0 || parts[0] === "work") {
     const category = parts[1] ? normalizeCategorySlug(parts[1]) : "all";
@@ -121,10 +123,21 @@ function parseRoute() {
 }
 
 const TEAM_SLUG = "team-photos";
+const PERSON_PREFIX = "person:";
+
+function personSlugFor(category) {
+  return category?.startsWith(PERSON_PREFIX) ? category.slice(PERSON_PREFIX.length) : null;
+}
 
 function workHash() {
   if (wallCategory === TEAM_SLUG) return "#/team";
+  const person = personSlugFor(wallCategory);
+  if (person) return personHrefForSlug(person);
   return wallCategory === "all" ? "#/work" : `#/work/${wallCategory}`;
+}
+
+function isWallHash(hash) {
+  return hash === "#/team" || hash.startsWith("#/work");
 }
 
 const FILTER_TAGS = new Set(["inspiration", "work", "play"]);
@@ -142,6 +155,8 @@ function normalizeCategorySlug(categorySlug) {
 
 function gridForCategory(categorySlug) {
   if (categorySlug === TEAM_SLUG) return team;
+  const person = personSlugFor(categorySlug);
+  if (person) return itemsForContributor(person).uploads;
   const slug = normalizeCategorySlug(categorySlug);
   if (slug === "all") return site.grid;
   const category = site.categories?.find((entry) => entry.slug === slug);
@@ -288,9 +303,32 @@ function showRoute(html, label) {
   panelRoot.scrollTop = 0;
 }
 
+function collectionOptions(category) {
+  if (category === TEAM_SLUG) return { maxHeight: 300, plain: true };
+  const person = personSlugFor(category);
+  if (!person) return {};
+  const photo = teamPhotoForSlug(person);
+  return {
+    empty: {
+      image: photo?.image,
+      alt: photo?.by ?? "",
+      label: "No uploads yet",
+    },
+  };
+}
+
+function leavePersonFilter() {
+  const index = stack.findLastIndex(isWallHash);
+  const target = index >= 0 ? stack[index] : "#/team";
+  stack = index >= 0 ? stack.slice(0, index + 1) : [target];
+  if ((location.hash || "#/work") === target) renderRoute();
+  else location.hash = target;
+}
+
 function closeLightbox() {
   const home = workHash();
-  stack = [home];
+  const index = stack.lastIndexOf(home);
+  stack = index >= 0 ? stack.slice(0, index + 1) : [home];
   if ((location.hash || "#/work") === home) renderRoute();
   else location.hash = home;
 }
@@ -320,19 +358,27 @@ const canvas = createGalleryCanvas(document.querySelector("#canvas"), {
 function renderRoute() {
   const route = parseRoute();
   if (route.name === "work") {
+    const person = personSlugFor(route.category);
+    if (person && !contributorForSlug(person)) {
+      location.hash = "#/team";
+      return;
+    }
     wallCategory = route.category || "all";
   }
 
   const category = site.categories?.find((entry) => entry.slug === wallCategory);
-  const catLabel = wallCategory === TEAM_SLUG ? "Team" : category?.label ?? "All";
+  const person = personSlugFor(wallCategory);
+  const catLabel =
+    wallCategory === TEAM_SLUG
+      ? "Team"
+      : person
+        ? contributorForSlug(person)?.name ?? "Team"
+        : category?.label ?? "All";
   renderNav(wallCategory);
   syncModeNav();
 
   if (shownCategory !== wallCategory) {
-    collectionShown = canvas.setCollection(
-      gridForCategory(wallCategory),
-      wallCategory === TEAM_SLUG ? { maxHeight: 300, plain: true } : {}
-    );
+    collectionShown = canvas.setCollection(gridForCategory(wallCategory), collectionOptions(wallCategory));
     shownCategory = wallCategory;
   }
 
@@ -412,10 +458,16 @@ window.addEventListener("keydown", (event) => {
 window.addEventListener("keydown", (event) => {
   if (event.metaKey || event.ctrlKey || event.altKey) return;
   if (event.target.closest("input, textarea, select, [data-glyph], [data-wireframe]")) return;
-  if (event.key === "Escape" && parseRoute().name !== "work" && !lightbox.isClosing()) {
+  const route = parseRoute();
+  if (event.key === "Escape" && route.name !== "work" && !lightbox.isClosing()) {
     event.preventDefault();
     if (lightbox.isVisible()) closeLightbox();
     else goBack();
+    return;
+  }
+  if (event.key === "Escape" && personSlugFor(route.category) && !lightbox.isVisible() && !lightbox.isClosing()) {
+    event.preventDefault();
+    leavePersonFilter();
     return;
   }
   if (lightbox.isVisible()) return;
@@ -452,7 +504,7 @@ function clearWallFilter() {
 }
 
 function syncModeNav() {
-  const mode = wallCategory === TEAM_SLUG ? "team" : "gallery";
+  const mode = wallCategory === TEAM_SLUG || personSlugFor(wallCategory) ? "team" : "gallery";
   for (const link of document.querySelectorAll(".canvas__mode-btn[data-mode]")) {
     if (link.dataset.mode === mode) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
@@ -468,10 +520,16 @@ function syncCanvasFilterUi() {
   const toggle = document.querySelector("#canvas-filter-toggle");
   if (!menu || !chip || !chipLabel || !toggle) return;
 
-  const filtered = FILTER_TAGS.has(wallCategory);
+  const person = personSlugFor(wallCategory);
+  const filtered = FILTER_TAGS.has(wallCategory) || Boolean(person);
   chip.hidden = !filtered;
   toggle.hidden = filtered;
-  if (filtered) {
+  if (person) {
+    if (!menu.hidden) setFilterMenuOpen(false);
+    const name = contributorForSlug(person)?.name ?? person;
+    chipLabel.textContent = firstName(name);
+    chip.setAttribute("aria-label", `Remove ${name} filter`);
+  } else if (filtered) {
     const label = filterLabelForSlug(wallCategory);
     chipLabel.textContent = label;
     chip.setAttribute("aria-label", `Remove ${label} filter`);
@@ -513,7 +571,8 @@ function initCanvasFilter() {
 
   chip.addEventListener("click", (event) => {
     event.stopPropagation();
-    clearWallFilter();
+    if (personSlugFor(wallCategory)) leavePersonFilter();
+    else clearWallFilter();
   });
 
   document.addEventListener("click", (event) => {

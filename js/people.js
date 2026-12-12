@@ -7,9 +7,12 @@ export function isTeamPhoto(item) {
   return item.folder === "team_photos";
 }
 
+export function teamPhotoForSlug(slug) {
+  return teamPhotoBySlug.get(slug) ?? null;
+}
+
 export function personHrefForSlug(slug) {
-  const photo = teamPhotoBySlug.get(slug);
-  return photo ? `#/i/${photo.id}` : `#/c/${slug}`;
+  return `#/team/${slug}`;
 }
 
 export function personHref(name) {

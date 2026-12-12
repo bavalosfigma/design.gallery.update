@@ -470,11 +470,15 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear, o
       if (rules) world.appendChild(rules);
       renderRules(0, null);
       if (!empty) {
-        empty = document.createElement("p");
+        empty = document.createElement("div");
         empty.className = "canvas__empty";
-        empty.textContent = "Nothing in this section.";
         root.appendChild(empty);
       }
+      const { image, alt = "", label = "Nothing in this section." } = collection.empty ?? {};
+      const cutout = image
+        ? `<img class="canvas__empty-image" src="${publicUrl(image)}" alt="${escapeHtml(alt)}" draggable="false" />`
+        : "";
+      empty.innerHTML = `${cutout}<p class="canvas__empty-label">${escapeHtml(label)}</p>`;
       empty.hidden = false;
       syncOrganizeButton();
       fadeRules(false, false);
@@ -696,10 +700,16 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear, o
     }
     const piece = target.closest("[data-item-id]");
     if (piece) {
-      onOpenItem(piece.dataset.itemId);
+      openPiece(piece.dataset.itemId);
       return;
     }
     onClear();
+  }
+
+  function openPiece(id) {
+    const item = pieceById(id)?.item;
+    if (item && isTeamPhoto(item)) onOpenPerson(slugify(item.by));
+    else onOpenItem(id);
   }
 
   organizeBtn?.addEventListener("click", () => {
@@ -797,7 +807,7 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear, o
     if (!piece) return;
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      onOpenItem(piece.dataset.itemId);
+      openPiece(piece.dataset.itemId);
     }
   });
 
