@@ -6,10 +6,13 @@ import "../css/views.css";
 import "../css/gallery.css";
 import "../css/lightbox.css";
 import site from "../content/site.json";
+import team from "../content/team.json";
 import { slugify } from "./slug.js";
 import { escapeHtml } from "./html.js";
 import { publicUrl } from "./public-url.js";
 import { renderContributorPage } from "./views.js";
+import { isTeamPhoto, personHrefForSlug } from "./people.js";
+import { firstName } from "./names.js";
 import { createLightbox } from "./lightbox.js";
 import { initPanelInfiniteScroll, syncPanelLoop } from "./panel-loop.js";
 import { clockWidgetHtml, initPanelClocks } from "./panel-clock.js";
@@ -25,6 +28,27 @@ import { initPanelTimeline } from "./panel-timeline.js";
 import { createGalleryCanvas } from "./canvas.js";
 import { initAgentation } from "./agentation.js";
 import { initPanelMusic } from "./panel-music.js";
+import { motionTo, prefersReducedMotion } from "./motion-ui.js";
+
+const LOADER_MIN_MS = 600;
+const loaderShownAt = performance.now();
+let loaderHidden = null;
+
+function hideLoader() {
+  if (loaderHidden) return loaderHidden;
+  const loader = document.querySelector("#app-loader");
+  if (!loader) return (loaderHidden = Promise.resolve());
+  if (prefersReducedMotion()) {
+    loader.remove();
+    return (loaderHidden = Promise.resolve());
+  }
+  const wait = Math.max(0, LOADER_MIN_MS - (performance.now() - loaderShownAt));
+  loaderHidden = new Promise((resolve) => setTimeout(resolve, wait))
+    .then(() => motionTo(loader, { opacity: 0 }, { duration: 0.4, ease: "easeOut" }).finished)
+    .catch(() => {})
+    .then(() => loader.remove());
+  return loaderHidden;
+}
 
 const app = document.querySelector("#app");
 const panelShell = document.querySelector("#panel-shell");
@@ -51,9 +75,11 @@ if (headerRoot) {
   new ResizeObserver(syncNavHeight).observe(headerRoot);
 }
 
-const itemsById = new Map(site.grid.map((item) => [item.id, item]));
+const allItems = [...site.grid, ...team];
+const itemsById = new Map(allItems.map((item) => [item.id, item]));
 let wallCategory = "all";
 let shownCategory = "";
+let collectionShown = Promise.resolve();
 let aboutScroll = null;
 let stack = [];
 
@@ -61,7 +87,7 @@ function contributorForSlug(slug) {
   const profile = site.contributors[slug];
   if (profile) return profile;
 
-  const match = site.grid.find((item) => slugify(item.by) === slug);
+  const match = allItems.find((item) => slugify(item.by) === slug);
   if (!match) return null;
 
   return {
@@ -74,7 +100,10 @@ function contributorForSlug(slug) {
 }
 
 function itemsForContributor(slug) {
-  return site.grid.filter((item) => slugify(item.by) === slug);
+  return {
+    uploads: site.grid.filter((item) => slugify(item.by) === slug),
+    teamPhotos: team.filter((item) => slugify(item.by) === slug),
+  };
 }
 
 function parseRoute() {
@@ -82,21 +111,55 @@ function parseRoute() {
   const path = raw.startsWith("/") ? raw : `/${raw}`;
   const parts = path.split("/").filter(Boolean);
 
+  if (parts[0] === "team" && parts[1]) return { name: "work", category: `${PERSON_PREFIX}${parts[1]}` };
+  if (parts[0] === "team") return { name: "work", category: TEAM_SLUG };
   if (parts.length === 0 || parts[0] === "work") {
-    return { name: "work", category: parts[1] || "all" };
+    const category = parts[1] ? normalizeCategorySlug(parts[1]) : "all";
+    return { name: "work", category };
   }
   if (parts[0] === "i" && parts[1]) return { name: "item", id: parts[1] };
   if (parts[0] === "c" && parts[1]) return { name: "contributor", slug: parts[1] };
   return { name: "work", category: "all" };
 }
 
+const TEAM_SLUG = "team-photos";
+const PERSON_PREFIX = "person:";
+
+function personSlugFor(category) {
+  return category?.startsWith(PERSON_PREFIX) ? category.slice(PERSON_PREFIX.length) : null;
+}
+
 function workHash() {
+  if (wallCategory === TEAM_SLUG) return "#/team";
+  const person = personSlugFor(wallCategory);
+  if (person) return personHrefForSlug(person);
   return wallCategory === "all" ? "#/work" : `#/work/${wallCategory}`;
 }
 
+function isWallHash(hash) {
+  return hash === "#/team" || hash.startsWith("#/work");
+}
+
+const FILTER_TAGS = new Set(["inspiration", "work", "play"]);
+
+function filterLabelForSlug(slug) {
+  return site.categories?.find((entry) => entry.slug === slug)?.label ?? slug;
+}
+
+function normalizeCategorySlug(categorySlug) {
+  if (categorySlug === "archive") return "inspiration";
+  if (categorySlug === "team") return "play";
+  if (categorySlug === "thoughts") return "all";
+  return categorySlug;
+}
+
 function gridForCategory(categorySlug) {
-  if (categorySlug === "all") return site.grid;
-  const category = site.categories?.find((entry) => entry.slug === categorySlug);
+  if (categorySlug === TEAM_SLUG) return team;
+  const person = personSlugFor(categorySlug);
+  if (person) return itemsForContributor(person).uploads;
+  const slug = normalizeCategorySlug(categorySlug);
+  if (slug === "all") return site.grid;
+  const category = site.categories?.find((entry) => entry.slug === slug);
   if (!category?.folder) return site.grid;
   return site.grid.filter((item) => item.folder === category.folder);
 }
@@ -220,6 +283,7 @@ function renderNav(activeCategory) {
 }
 
 function showAbout() {
+  if (panelRoot.dataset.mode === "about") return;
   panelRoot.dataset.mode = "about";
   panelRoot.setAttribute("aria-label", "Panel");
   if (panelRoute) panelRoute.hidden = true;
@@ -240,10 +304,31 @@ function showRoute(html, label) {
   panelRoot.scrollTop = 0;
 }
 
+function collectionOptions(category) {
+  if (category === TEAM_SLUG) return { maxHeight: 300, plain: true };
+  const person = personSlugFor(category);
+  if (!person) return {};
+  return { empty: { label: "No uploads yet" } };
+}
+
+function leavePersonFilter() {
+  const index = stack.findLastIndex(isWallHash);
+  const target = index >= 0 ? stack[index] : "#/team";
+  stack = index >= 0 ? stack.slice(0, index + 1) : [target];
+  if ((location.hash || "#/work") === target) renderRoute();
+  else location.hash = target;
+}
+
+function closeLightbox() {
+  const home = workHash();
+  const index = stack.lastIndexOf(home);
+  stack = index >= 0 ? stack.slice(0, index + 1) : [home];
+  if ((location.hash || "#/work") === home) renderRoute();
+  else location.hash = home;
+}
+
 const lightbox = createLightbox(document.querySelector("#lightbox"), {
-  onClose() {
-    goBack();
-  },
+  onClose: closeLightbox,
 });
 
 const canvas = createGalleryCanvas(document.querySelector("#canvas"), {
@@ -253,7 +338,7 @@ const canvas = createGalleryCanvas(document.querySelector("#canvas"), {
     location.hash = next;
   },
   onOpenPerson(slug) {
-    const next = `#/c/${slug}`;
+    const next = personHrefForSlug(slug);
     if ((location.hash || "#/work") === next) return;
     location.hash = next;
   },
@@ -261,18 +346,36 @@ const canvas = createGalleryCanvas(document.querySelector("#canvas"), {
     const home = workHash();
     if ((location.hash || "#/work") !== home) location.hash = home;
   },
+  onIntroReady: hideLoader,
 });
 
 function renderRoute() {
   const route = parseRoute();
-  if (route.name === "work") wallCategory = route.category || "all";
+  if (route.name === "work") {
+    const person = personSlugFor(route.category);
+    if (person && !contributorForSlug(person)) {
+      location.hash = "#/team";
+      return;
+    }
+    const previousCategory = wallCategory;
+    wallCategory = route.category || "all";
+    const inTeam = (slug) => slug === TEAM_SLUG || Boolean(personSlugFor(slug));
+    if (wallCategory === TEAM_SLUG && !inTeam(previousCategory)) setPanelClosed(true);
+  }
 
   const category = site.categories?.find((entry) => entry.slug === wallCategory);
-  const catLabel = category?.label ?? "All";
+  const person = personSlugFor(wallCategory);
+  const catLabel =
+    wallCategory === TEAM_SLUG
+      ? "Team"
+      : person
+        ? contributorForSlug(person)?.name ?? "Team"
+        : category?.label ?? "All";
   renderNav(wallCategory);
+  syncModeNav();
 
   if (shownCategory !== wallCategory) {
-    canvas.setCollection(gridForCategory(wallCategory));
+    collectionShown = canvas.setCollection(gridForCategory(wallCategory), collectionOptions(wallCategory));
     shownCategory = wallCategory;
   }
 
@@ -281,7 +384,7 @@ function renderRoute() {
     canvas.setFocus({ selectedId: null, relatedIds: [] });
     lightbox.hide();
     showAbout();
-    setPanelClosed(false);
+    syncCanvasFilterUi();
     return;
   }
 
@@ -293,10 +396,10 @@ function renderRoute() {
     }
     const contributor = contributorForSlug(slugify(item.by));
     document.title = `${item.title} — Figma.Design`;
-    if (panelRoot.dataset.mode === "about") aboutScroll = panelRoot.scrollTop;
     canvas.setFocus({ selectedId: item.id, relatedIds: [], ensureVisible: false });
-    setPanelClosed(true);
-    lightbox.show(item, contributor);
+    const uploads = isTeamPhoto(item) ? itemsForContributor(slugify(item.by)).uploads : [];
+    lightbox.show(item, contributor, uploads);
+    syncCanvasFilterUi();
     return;
   }
 
@@ -306,18 +409,23 @@ function renderRoute() {
       location.hash = workHash();
       return;
     }
-    const items = itemsForContributor(route.slug);
+    const { uploads, teamPhotos } = itemsForContributor(route.slug);
     document.title = `${contributor.name} — Figma.Design`;
     canvas.setFocus({
       selectedId: null,
-      relatedIds: items.map((item) => item.id),
+      relatedIds: [...uploads, ...teamPhotos].map((item) => item.id),
       ensureVisible: true,
     });
     lightbox.hide();
-    showRoute(renderContributorPage(contributor, items, backLabel()), contributor.name);
+    showRoute(renderContributorPage(contributor, uploads, backLabel()), contributor.name);
     setPanelClosed(false);
   }
+  syncCanvasFilterUi();
 }
+
+document.querySelector('.canvas__mode-btn[data-mode="gallery"]')?.addEventListener("click", () => {
+  setPanelClosed(false);
+});
 
 panelTab?.addEventListener("click", () => {
   setPanelClosed(!app.classList.contains("panel-closed"));
@@ -348,9 +456,16 @@ window.addEventListener("keydown", (event) => {
 window.addEventListener("keydown", (event) => {
   if (event.metaKey || event.ctrlKey || event.altKey) return;
   if (event.target.closest("input, textarea, select, [data-glyph], [data-wireframe]")) return;
-  if (event.key === "Escape" && parseRoute().name !== "work" && !lightbox.isClosing()) {
+  const route = parseRoute();
+  if (event.key === "Escape" && route.name !== "work" && !lightbox.isClosing()) {
     event.preventDefault();
-    goBack();
+    if (lightbox.isVisible()) closeLightbox();
+    else goBack();
+    return;
+  }
+  if (event.key === "Escape" && personSlugFor(route.category) && !lightbox.isVisible() && !lightbox.isClosing()) {
+    event.preventDefault();
+    leavePersonFilter();
     return;
   }
   if (lightbox.isVisible()) return;
@@ -373,13 +488,143 @@ window.addEventListener("keydown", (event) => {
 if (!location.hash) {
   location.replace("#/work");
   stack = ["#/work"];
-} else if (location.hash.startsWith("#/work")) {
+} else if (location.hash.startsWith("#/work") || location.hash.startsWith("#/team")) {
   stack = [location.hash];
 } else {
   stack = ["#/work", location.hash];
 }
 
+function clearWallFilter() {
+  setFilterMenuOpen(false);
+  const hash = "#/work";
+  if ((location.hash || "#/work") !== hash) location.hash = hash;
+  else renderRoute();
+}
+
+function syncModeNav() {
+  const mode = wallCategory === TEAM_SLUG || personSlugFor(wallCategory) ? "team" : "gallery";
+  for (const link of document.querySelectorAll(".canvas__mode-btn[data-mode]")) {
+    if (link.dataset.mode === mode) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+}
+
+function syncCanvasFilterUi() {
+  const person = personSlugFor(wallCategory);
+  const personChip = document.querySelector("#canvas-person-chip");
+  const personChipLabel = document.querySelector("#canvas-person-chip-label");
+  for (const link of document.querySelectorAll(".canvas__mode-btn[data-mode]")) {
+    link.hidden = Boolean(person);
+  }
+  if (personChip && personChipLabel) {
+    personChip.hidden = !person;
+    if (person) {
+      const name = contributorForSlug(person)?.name ?? person;
+      personChipLabel.textContent = firstName(name);
+      personChip.setAttribute("aria-label", `Remove ${name} filter`);
+    }
+  }
+
+  const personInfo = document.querySelector("#canvas-person-info");
+  if (personInfo) {
+    personInfo.hidden = !person;
+    const contributor = person ? contributorForSlug(person) : null;
+    personInfo.innerHTML = contributor
+      ? [
+          ["Role", contributor.role],
+          ["Lives in", contributor.livesIn],
+          ["Currently Listening", contributor.listening],
+          ["Favorite Movie", contributor.favoriteMovie],
+        ]
+          .map(
+            ([label, value]) =>
+              `<div class="canvas__person-fact"><dt>${label}</dt><dd>${escapeHtml(value ?? "—")}</dd></div>`
+          )
+          .join("")
+      : "";
+  }
+
+  const wrap = document.querySelector(".canvas__filter-wrap");
+  if (wrap) wrap.hidden = wallCategory === TEAM_SLUG || Boolean(person);
+  const menu = document.querySelector("#canvas-filter-menu");
+  const chip = document.querySelector("#canvas-filter-chip");
+  const chipLabel = document.querySelector("#canvas-filter-chip-label");
+  const toggle = document.querySelector("#canvas-filter-toggle");
+  if (!menu || !chip || !chipLabel || !toggle) return;
+
+  const filtered = FILTER_TAGS.has(wallCategory);
+  chip.hidden = !filtered;
+  toggle.hidden = filtered;
+  if (person && !menu.hidden) setFilterMenuOpen(false);
+  if (filtered) {
+    const label = filterLabelForSlug(wallCategory);
+    chipLabel.textContent = label;
+    chip.setAttribute("aria-label", `Remove ${label} filter`);
+  }
+}
+
+function setFilterMenuOpen(open) {
+  const menu = document.querySelector("#canvas-filter-menu");
+  const toggle = document.querySelector("#canvas-filter-toggle");
+  const icon = document.querySelector("#canvas-filter-icon");
+  if (!menu || !toggle) return;
+  menu.hidden = !open;
+  toggle.setAttribute("aria-expanded", open ? "true" : "false");
+  if (icon) icon.textContent = open ? "−" : "+";
+}
+
+function initCanvasFilter() {
+  const wrap = document.querySelector(".canvas__filter-wrap");
+  const menu = document.querySelector("#canvas-filter-menu");
+  const toggle = document.querySelector("#canvas-filter-toggle");
+  const chip = document.querySelector("#canvas-filter-chip");
+  if (!wrap || !menu || !toggle || !chip) return;
+
+  toggle.addEventListener("click", (event) => {
+    event.stopPropagation();
+    setFilterMenuOpen(menu.hidden);
+  });
+
+  menu.addEventListener("click", (event) => {
+    const tag = event.target.closest("[data-filter]");
+    if (!tag) return;
+    const slug = tag.dataset.filter;
+    if (!FILTER_TAGS.has(slug)) return;
+    const hash = `#/work/${slug}`;
+    if ((location.hash || "#/work") !== hash) location.hash = hash;
+    else renderRoute();
+    setFilterMenuOpen(false);
+  });
+
+  chip.addEventListener("click", (event) => {
+    event.stopPropagation();
+    clearWallFilter();
+  });
+
+  document.querySelector("#canvas-person-chip")?.addEventListener("click", (event) => {
+    event.stopPropagation();
+    leavePersonFilter();
+  });
+
+  document.addEventListener("click", (event) => {
+    if (menu.hidden) return;
+    if (wrap.contains(event.target)) return;
+    setFilterMenuOpen(false);
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !menu.hidden) setFilterMenuOpen(false);
+  });
+
+  syncCanvasFilterUi();
+}
+
 renderRoute();
+collectionShown.finally(() => {
+  hideLoader();
+  app.classList.remove("is-intro");
+});
+initCanvasFilter();
 initPanelHistoryWireframe(panelRoot);
 initPanelMusic(panelRoot);
 initPanelDotmotion(panelRoot);

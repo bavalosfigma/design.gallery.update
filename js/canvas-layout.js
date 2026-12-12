@@ -96,13 +96,19 @@ function axisClearance(anchor, piece, ang) {
 export function layoutPieces(items, options = {}) {
   const gap = options.gap ?? PIECE_GAP;
   const margin = options.margin ?? 88;
+  const maxHeight = options.maxHeight ?? Infinity;
 
   const pieces = items
     .map((item) => {
       const rand = mulberry32(hashString(item.id));
-      const w = pieceSize(rand);
-      const ratio = 0.58 + rand() * 0.55;
-      const h = Math.round(w * ratio);
+      let w = pieceSize(rand);
+      const guess = 0.58 + rand() * 0.55;
+      const ratio = item.width > 0 && item.height > 0 ? item.height / item.width : guess;
+      let h = Math.round(w * ratio);
+      if (h > maxHeight) {
+        h = maxHeight;
+        w = Math.round(maxHeight / ratio);
+      }
       return {
         id: item.id,
         x: 0,

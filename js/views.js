@@ -1,27 +1,60 @@
 import { firstName } from "./names.js";
+import { isTeamPhoto, personHref } from "./people.js";
 import { publicUrl } from "./public-url.js";
-import { slugify } from "./slug.js";
 import { escapeHtml } from "./html.js";
 
-export function renderItemDetails(item, contributor) {
-  const personSlug = slugify(item.by);
-  const name = firstName(contributor?.name ?? item.by);
-  const team =
-    item.team && item.team.length
-      ? `<p class="lightbox__line">Team: ${item.team.map((member) => escapeHtml(member)).join(", ")}</p>`
-      : "";
-  const description = item.description
-    ? `<p class="lightbox__line">${escapeHtml(item.description)}</p>`
+function personLink(name) {
+  return `<a href="${personHref(name)}">${escapeHtml(firstName(name))}</a>`;
+}
+
+function renderPersonDetails(item, contributor, uploads) {
+  const name = contributor?.name ?? item.by;
+  const thumbs = uploads
+    .map(
+      (upload) => `
+      <li>
+        <a class="lightbox__thumb" href="#/i/${upload.id}" title="${escapeHtml(upload.title)}">
+          <img src="${publicUrl(upload.image)}" alt="${escapeHtml(upload.title)}" draggable="false" />
+        </a>
+      </li>`
+    )
+    .join("");
+  const uploaded = uploads.length
+    ? `<ul class="lightbox__thumbs" aria-label="Uploaded">${thumbs}</ul>`
     : "";
 
   return `
-    <h2 class="lightbox__line" id="lightbox-title" tabindex="-1">${escapeHtml(item.title)}</h2>
-    ${description}
-    <p class="lightbox__line">
-      Submitted by
-      <a href="#/c/${personSlug}">${escapeHtml(name)}</a>
-    </p>
-    ${team}
+    <div class="lightbox__meta">
+      <h2 class="lightbox__line" id="lightbox-title" tabindex="-1">${escapeHtml(name)}</h2>
+      <p class="lightbox__line">${escapeHtml(item.title)}</p>
+      ${uploaded}
+    </div>
+  `;
+}
+
+export function renderItemDetails(item, contributor, uploads = []) {
+  if (isTeamPhoto(item)) return renderPersonDetails(item, contributor, uploads);
+
+  const credits =
+    item.team && item.team.length
+      ? `<p class="lightbox__line">Credits: ${item.team.map(escapeHtml).join(", ")}</p>`
+      : "";
+  const description = item.description
+    ? `<p class="lightbox__line lightbox__description">“${escapeHtml(item.description)}”</p>`
+    : "";
+
+  return `
+    <div class="lightbox__head">
+      <h2 class="lightbox__line" id="lightbox-title" tabindex="-1">${escapeHtml(item.title)}</h2>
+      ${description}
+    </div>
+    <div class="lightbox__meta">
+      <p class="lightbox__line">
+        Submitted by
+        ${personLink(contributor?.name ?? item.by)}
+      </p>
+      ${credits}
+    </div>
   `;
 }
 
