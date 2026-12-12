@@ -4,6 +4,20 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Figma.Design — Gallery</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #fff;
+      }
+
+      .app-loader {
+        position: fixed;
+        z-index: 1000;
+        inset: 0;
+        background: #fff;
+      }
+    </style>
     <script src="https://mcp.figma.com/mcp/html-to-design/capture.js" async></script>
     <script>
       if (location.hash.startsWith("#figmacapture")) {
@@ -28,13 +42,48 @@
     </script>
   </head>
   <body>
-    <div class="app" id="app">
+    <div class="app-loader" id="app-loader" aria-hidden="true"></div>
+    <div class="app is-intro" id="app">
       <main class="canvas" id="canvas">
         <h1 class="sr-only">Gallery</h1>
         <p class="sr-only" id="canvas-help">
           Works are hung across the wall. Click and drag to move around. Click a work to zoom it open.
           Click the white field or press Escape to close.
         </p>
+        <nav class="canvas__mode" aria-label="Site sections">
+          <a class="canvas__mode-btn is-active" href="#/work" aria-current="page">Gallery</a>
+          <button type="button" class="canvas__mode-btn" disabled>Team</button>
+        </nav>
+        <div class="canvas__filter-wrap">
+          <div class="canvas__filter-bar">
+            <button
+              type="button"
+              class="canvas__filter-chip"
+              id="canvas-filter-chip"
+              hidden
+              aria-label="Remove filter"
+            >
+              <span class="canvas__filter-chip-label" id="canvas-filter-chip-label"></span>
+              <span class="canvas__filter-chip-x" aria-hidden="true">×</span>
+            </button>
+            <button
+              type="button"
+              class="canvas__filter"
+              id="canvas-filter-toggle"
+              aria-label="Filter"
+              aria-expanded="false"
+              aria-controls="canvas-filter-menu"
+            >
+              <span class="canvas__filter-label">Filter</span>
+              <span class="canvas__filter-icon" id="canvas-filter-icon" aria-hidden="true">+</span>
+            </button>
+            <div class="canvas__filter-menu" id="canvas-filter-menu" hidden>
+              <button type="button" class="canvas__filter-tag" data-filter="inspiration">inspiration</button>
+              <button type="button" class="canvas__filter-tag" data-filter="work">work</button>
+              <button type="button" class="canvas__filter-tag" data-filter="play">play</button>
+            </div>
+          </div>
+        </div>
         <div class="canvas__world" id="canvas-world"></div>
       </main>
       <div class="panel-shell" id="panel-shell">

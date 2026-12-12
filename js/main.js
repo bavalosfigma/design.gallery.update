@@ -24,6 +24,27 @@ import { initPanelHalftone } from "./panel-halftone.js";
 import { initPanelTimeline } from "./panel-timeline.js";
 import { createGalleryCanvas } from "./canvas.js";
 import { initAgentation } from "./agentation.js";
+import { motionTo, prefersReducedMotion } from "./motion-ui.js";
+
+const LOADER_MIN_MS = 600;
+const loaderShownAt = performance.now();
+let loaderHidden = null;
+
+function hideLoader() {
+  if (loaderHidden) return loaderHidden;
+  const loader = document.querySelector("#app-loader");
+  if (!loader) return (loaderHidden = Promise.resolve());
+  if (prefersReducedMotion()) {
+    loader.remove();
+    return (loaderHidden = Promise.resolve());
+  }
+  const wait = Math.max(0, LOADER_MIN_MS - (performance.now() - loaderShownAt));
+  loaderHidden = new Promise((resolve) => setTimeout(resolve, wait))
+    .then(() => motionTo(loader, { opacity: 0 }, { duration: 0.4, ease: "easeOut" }).finished)
+    .catch(() => {})
+    .then(() => loader.remove());
+  return loaderHidden;
+}
 
 const app = document.querySelector("#app");
 const panelShell = document.querySelector("#panel-shell");
@@ -53,6 +74,7 @@ if (headerRoot) {
 const itemsById = new Map(site.grid.map((item) => [item.id, item]));
 let wallCategory = "all";
 let shownCategory = "";
+let collectionShown = Promise.resolve();
 let aboutScroll = null;
 let stack = [];
 
@@ -82,7 +104,8 @@ function parseRoute() {
   const parts = path.split("/").filter(Boolean);
 
   if (parts.length === 0 || parts[0] === "work") {
-    return { name: "work", category: parts[1] || "all" };
+    const category = parts[1] ? normalizeCategorySlug(parts[1]) : "all";
+    return { name: "work", category };
   }
   if (parts[0] === "i" && parts[1]) return { name: "item", id: parts[1] };
   if (parts[0] === "c" && parts[1]) return { name: "contributor", slug: parts[1] };
@@ -93,9 +116,23 @@ function workHash() {
   return wallCategory === "all" ? "#/work" : `#/work/${wallCategory}`;
 }
 
+const FILTER_TAGS = new Set(["inspiration", "work", "play"]);
+
+function filterLabelForSlug(slug) {
+  return site.categories?.find((entry) => entry.slug === slug)?.label ?? slug;
+}
+
+function normalizeCategorySlug(categorySlug) {
+  if (categorySlug === "archive") return "inspiration";
+  if (categorySlug === "team") return "play";
+  if (categorySlug === "thoughts") return "all";
+  return categorySlug;
+}
+
 function gridForCategory(categorySlug) {
-  if (categorySlug === "all") return site.grid;
-  const category = site.categories?.find((entry) => entry.slug === categorySlug);
+  const slug = normalizeCategorySlug(categorySlug);
+  if (slug === "all") return site.grid;
+  const category = site.categories?.find((entry) => entry.slug === slug);
   if (!category?.folder) return site.grid;
   return site.grid.filter((item) => item.folder === category.folder);
 }
@@ -260,18 +297,21 @@ const canvas = createGalleryCanvas(document.querySelector("#canvas"), {
     const home = workHash();
     if ((location.hash || "#/work") !== home) location.hash = home;
   },
+  onIntroReady: hideLoader,
 });
 
 function renderRoute() {
   const route = parseRoute();
-  if (route.name === "work") wallCategory = route.category || "all";
+  if (route.name === "work") {
+    wallCategory = normalizeCategorySlug(route.category || "all");
+  }
 
   const category = site.categories?.find((entry) => entry.slug === wallCategory);
   const catLabel = category?.label ?? "All";
   renderNav(wallCategory);
 
   if (shownCategory !== wallCategory) {
-    canvas.setCollection(gridForCategory(wallCategory));
+    collectionShown = canvas.setCollection(gridForCategory(wallCategory));
     shownCategory = wallCategory;
   }
 
@@ -281,6 +321,7 @@ function renderRoute() {
     lightbox.hide();
     showAbout();
     setPanelClosed(false);
+    syncCanvasFilterUi();
     return;
   }
 
@@ -296,6 +337,7 @@ function renderRoute() {
     canvas.setFocus({ selectedId: item.id, relatedIds: [], ensureVisible: false });
     setPanelClosed(true);
     lightbox.show(item, contributor);
+    syncCanvasFilterUi();
     return;
   }
 
@@ -316,6 +358,7 @@ function renderRoute() {
     showRoute(renderContributorPage(contributor, items, backLabel()), contributor.name);
     setPanelClosed(false);
   }
+  syncCanvasFilterUi();
 }
 
 panelTab?.addEventListener("click", () => {
@@ -378,7 +421,87 @@ if (!location.hash) {
   stack = ["#/work", location.hash];
 }
 
+function clearWallFilter() {
+  setFilterMenuOpen(false);
+  const hash = "#/work";
+  if ((location.hash || "#/work") !== hash) location.hash = hash;
+  else renderRoute();
+}
+
+function syncCanvasFilterUi() {
+  const menu = document.querySelector("#canvas-filter-menu");
+  const chip = document.querySelector("#canvas-filter-chip");
+  const chipLabel = document.querySelector("#canvas-filter-chip-label");
+  const toggle = document.querySelector("#canvas-filter-toggle");
+  if (!menu || !chip || !chipLabel || !toggle) return;
+
+  const filtered = FILTER_TAGS.has(wallCategory);
+  chip.hidden = !filtered;
+  toggle.hidden = filtered;
+  if (filtered) {
+    const label = filterLabelForSlug(wallCategory);
+    chipLabel.textContent = label;
+    chip.setAttribute("aria-label", `Remove ${label} filter`);
+  }
+}
+
+function setFilterMenuOpen(open) {
+  const menu = document.querySelector("#canvas-filter-menu");
+  const toggle = document.querySelector("#canvas-filter-toggle");
+  const icon = document.querySelector("#canvas-filter-icon");
+  if (!menu || !toggle) return;
+  menu.hidden = !open;
+  toggle.setAttribute("aria-expanded", open ? "true" : "false");
+  if (icon) icon.textContent = open ? "−" : "+";
+}
+
+function initCanvasFilter() {
+  const wrap = document.querySelector(".canvas__filter-wrap");
+  const menu = document.querySelector("#canvas-filter-menu");
+  const toggle = document.querySelector("#canvas-filter-toggle");
+  const chip = document.querySelector("#canvas-filter-chip");
+  if (!wrap || !menu || !toggle || !chip) return;
+
+  toggle.addEventListener("click", (event) => {
+    event.stopPropagation();
+    setFilterMenuOpen(menu.hidden);
+  });
+
+  menu.addEventListener("click", (event) => {
+    const tag = event.target.closest("[data-filter]");
+    if (!tag) return;
+    const slug = tag.dataset.filter;
+    if (!FILTER_TAGS.has(slug)) return;
+    const hash = `#/work/${slug}`;
+    if ((location.hash || "#/work") !== hash) location.hash = hash;
+    else renderRoute();
+    setFilterMenuOpen(false);
+  });
+
+  chip.addEventListener("click", (event) => {
+    event.stopPropagation();
+    clearWallFilter();
+  });
+
+  document.addEventListener("click", (event) => {
+    if (menu.hidden) return;
+    if (wrap.contains(event.target)) return;
+    setFilterMenuOpen(false);
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !menu.hidden) setFilterMenuOpen(false);
+  });
+
+  syncCanvasFilterUi();
+}
+
 renderRoute();
+collectionShown.finally(() => {
+  hideLoader();
+  app.classList.remove("is-intro");
+});
+initCanvasFilter();
 initPanelHistoryWireframe(panelRoot);
 initPanelDotmotion(panelRoot);
 initPanelClocks(panelRoot);

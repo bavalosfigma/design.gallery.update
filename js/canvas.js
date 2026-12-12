@@ -15,8 +15,11 @@ const GRID_PAD_BOTTOM = 20;
 const GRID_BLOCK_GAP = 14;
 const GRID_CAPTION = 102;
 const GRID_MIN_CELL = 168;
+const SWAP_SHIFT = 24;
+const SWAP_STAGGER = 0.025;
+const SWAP_STAGGER_MAX = 0.3;
 
-export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear }) {
+export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear, onIntroReady }) {
   const world = root.querySelector("#canvas-world");
   const organizeBtn = root.querySelector(".canvas__organize");
   let pieces = [];
@@ -42,14 +45,19 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear })
   let swallowClick = false;
   let userMoved = false;
   let refitToken = 0;
+  let swapToken = 0;
+  let hasRendered = false;
 
   function viewSize() {
     const view = root.getBoundingClientRect();
     const panel = document.querySelector("#panel");
     let width = view.width;
     if (panel) {
-      const panelBox = panel.getBoundingClientRect();
-      width = Math.max(0, Math.min(view.right, panelBox.left) - view.left);
+      // While the intro holds the drawer off-screen, frame the wall as if it were open.
+      const panelLeft = panel.closest(".app.is-intro:not(.panel-closed)")
+        ? view.right - panel.offsetWidth
+        : panel.getBoundingClientRect().left;
+      width = Math.max(0, Math.min(view.right, panelLeft) - view.left);
     }
     return { width, height: view.height };
   }
@@ -553,6 +561,107 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear })
     }
   }
 
+  // Pieces in view, ordered top-to-bottom then left-to-right so the stagger reads as a wave.
+  function piecesInView() {
+    const rootBox = root.getBoundingClientRect();
+    const view = viewSize();
+    const inView = [];
+    for (const el of pieceElements()) {
+      const box = el.getBoundingClientRect();
+      const left = box.left - rootBox.left;
+      const top = box.top - rootBox.top;
+      if (left + box.width < 0 || top + box.height < 0 || left > view.width || top > view.height) continue;
+      inView.push({ el, top, left });
+    }
+    inView.sort((a, b) => a.top - b.top || a.left - b.left);
+    return inView.map((entry) => entry.el);
+  }
+
+  function pieceLayers(el) {
+    return el.querySelectorAll(":scope > .piece__media, :scope > .piece__caption");
+  }
+
+  function swapDelay(index) {
+    return Math.min(index * SWAP_STAGGER, SWAP_STAGGER_MAX);
+  }
+
+  function animatePiecesOut() {
+    const runs = piecesInView().map((el, index) =>
+      animate(
+        pieceLayers(el),
+        { opacity: 0, y: SWAP_SHIFT },
+        { duration: 0.22, ease: [0.4, 0, 1, 1], delay: swapDelay(index) * 0.5 }
+      )
+    );
+    return Promise.all(runs.map((run) => run.finished)).catch(() => {});
+  }
+
+  function hidePieces() {
+    for (const el of pieceElements()) {
+      for (const layer of pieceLayers(el)) {
+        layer.style.opacity = "0";
+        layer.style.transform = `translateY(${SWAP_SHIFT}px)`;
+      }
+    }
+  }
+
+  function animatePiecesIn() {
+    const visible = new Set();
+    const runs = piecesInView().map((el, index) => {
+      visible.add(el);
+      return animate(
+        pieceLayers(el),
+        { opacity: [0, 1], y: [SWAP_SHIFT, 0] },
+        { duration: 0.46, ease: EASE, delay: swapDelay(index) }
+      );
+    });
+    for (const el of pieceElements()) {
+      if (visible.has(el)) continue;
+      for (const layer of pieceLayers(el)) {
+        layer.style.opacity = "";
+        layer.style.transform = "";
+      }
+    }
+    return Promise.all(runs.map((run) => run.finished)).catch(() => {});
+  }
+
+  function imagesInViewLoaded(timeout) {
+    const pending = piecesInView()
+      .map((el) => el.querySelector("img"))
+      .filter((img) => img && !img.complete)
+      .map(
+        (img) =>
+          new Promise((resolve) => {
+            img.addEventListener("load", resolve, { once: true });
+            img.addEventListener("error", resolve, { once: true });
+          })
+      );
+    const cap = new Promise((resolve) => setTimeout(resolve, timeout));
+    return Promise.race([Promise.all(pending), cap]);
+  }
+
+  async function swapCollection(nextItems) {
+    const token = ++swapToken;
+    const intro = !hasRendered;
+    const animated = !prefersReducedMotion();
+    if (animated && !intro && pieceElements().length) {
+      root.classList.add("is-swapping");
+      await animatePiecesOut();
+      if (token !== swapToken) return;
+    }
+    renderPieces(nextItems);
+    hasRendered = true;
+    root.classList.remove("is-swapping");
+    if (!animated) return;
+    if (intro) {
+      hidePieces();
+      await imagesInViewLoaded(3000);
+      if (token !== swapToken) return;
+      await onIntroReady?.();
+    }
+    await animatePiecesIn();
+  }
+
   function setOrganized(next) {
     if (next === organized) return;
     organized = next;
@@ -592,7 +701,7 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear })
 
   root.addEventListener("pointerdown", (event) => {
     if (event.button !== 0) return;
-    if (event.target.closest(".canvas__organize")) return;
+    if (event.target.closest(".canvas__organize, .canvas__mode, .canvas__filter-wrap")) return;
     if (!root.contains(event.target)) return;
     tracking = true;
     moved = false;
@@ -698,7 +807,7 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear })
   return {
     setCollection(items) {
       stopInertia();
-      renderPieces(items);
+      return swapCollection(items);
     },
     setFocus({ selectedId: nextSelected = null, relatedIds: nextRelated = [], ensureVisible = false } = {}) {
       selectedId = nextSelected;

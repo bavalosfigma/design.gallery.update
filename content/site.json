@@ -1368,24 +1368,19 @@
       "label": "All"
     },
     {
-      "slug": "archive",
-      "label": "Archive",
+      "slug": "inspiration",
+      "label": "inspiration",
       "folder": "images_archive"
     },
     {
       "slug": "work",
-      "label": "Work",
+      "label": "work",
       "folder": "images_work"
     },
     {
-      "slug": "team",
-      "label": "Team",
+      "slug": "play",
+      "label": "play",
       "folder": "images_team"
-    },
-    {
-      "slug": "thoughts",
-      "label": "Thoughts",
-      "folder": "images_thoughts"
     }
   ]
 }

@@ -224,6 +224,11 @@ button:focus-visible,
   pointer-events: none;
 }
 
+.app.is-intro .panel-shell {
+  transform: translateX(calc(100% + 16px));
+  transition: none;
+}
+
 .site-nav {
   position: fixed;
   top: 0;
