@@ -36,13 +36,14 @@
 .lightbox__details {
   position: absolute;
   z-index: 2;
+  top: var(--page-pad);
   left: var(--page-pad);
   bottom: var(--page-pad);
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   align-items: flex-start;
-  gap: 3px;
-  max-width: min(420px, calc(100vw - (2 * var(--page-pad))));
+  max-width: min(560px, calc(100vw - (2 * var(--page-pad))));
   margin: 0;
   color: var(--color-black);
   font-family: var(--font-mono);
@@ -56,7 +57,20 @@
   pointer-events: none;
 }
 
-.lightbox.is-open .lightbox__details {
+.lightbox__head,
+.lightbox__meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.lightbox__meta {
+  margin-top: auto;
+}
+
+.lightbox.is-open .lightbox__head,
+.lightbox.is-open .lightbox__meta {
   pointer-events: auto;
 }
 
@@ -64,6 +78,16 @@
   margin: 0;
   font: inherit;
   color: inherit;
+}
+
+.lightbox__details .lightbox__description {
+  margin-top: 4px;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 24px;
+  font-variation-settings: "wdth" 100;
+  line-height: 1.1;
+  letter-spacing: -0.48px;
 }
 
 .lightbox__details a {

@@ -11,7 +11,7 @@ import { slugify } from "./slug.js";
 import { escapeHtml } from "./html.js";
 import { publicUrl } from "./public-url.js";
 import { renderContributorPage } from "./views.js";
-import { isTeamPhoto, personHrefForSlug, teamPhotoForSlug } from "./people.js";
+import { isTeamPhoto, personHrefForSlug } from "./people.js";
 import { firstName } from "./names.js";
 import { createLightbox } from "./lightbox.js";
 import { initPanelInfiniteScroll, syncPanelLoop } from "./panel-loop.js";
@@ -283,6 +283,7 @@ function renderNav(activeCategory) {
 }
 
 function showAbout() {
+  if (panelRoot.dataset.mode === "about") return;
   panelRoot.dataset.mode = "about";
   panelRoot.setAttribute("aria-label", "Panel");
   if (panelRoute) panelRoute.hidden = true;
@@ -307,14 +308,7 @@ function collectionOptions(category) {
   if (category === TEAM_SLUG) return { maxHeight: 300, plain: true };
   const person = personSlugFor(category);
   if (!person) return {};
-  const photo = teamPhotoForSlug(person);
-  return {
-    empty: {
-      image: photo?.image,
-      alt: photo?.by ?? "",
-      label: "No uploads yet",
-    },
-  };
+  return { empty: { label: "No uploads yet" } };
 }
 
 function leavePersonFilter() {
@@ -402,9 +396,7 @@ function renderRoute() {
     }
     const contributor = contributorForSlug(slugify(item.by));
     document.title = `${item.title} — Figma.Design`;
-    if (panelRoot.dataset.mode === "about") aboutScroll = panelRoot.scrollTop;
     canvas.setFocus({ selectedId: item.id, relatedIds: [], ensureVisible: false });
-    setPanelClosed(true);
     const uploads = isTeamPhoto(item) ? itemsForContributor(slugify(item.by)).uploads : [];
     lightbox.show(item, contributor, uploads);
     syncCanvasFilterUi();

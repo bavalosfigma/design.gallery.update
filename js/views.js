@@ -24,31 +24,37 @@ function renderPersonDetails(item, contributor, uploads) {
     : "";
 
   return `
-    <h2 class="lightbox__line" id="lightbox-title" tabindex="-1">${escapeHtml(name)}</h2>
-    <p class="lightbox__line">${escapeHtml(item.title)}</p>
-    ${uploaded}
+    <div class="lightbox__meta">
+      <h2 class="lightbox__line" id="lightbox-title" tabindex="-1">${escapeHtml(name)}</h2>
+      <p class="lightbox__line">${escapeHtml(item.title)}</p>
+      ${uploaded}
+    </div>
   `;
 }
 
 export function renderItemDetails(item, contributor, uploads = []) {
   if (isTeamPhoto(item)) return renderPersonDetails(item, contributor, uploads);
 
-  const team =
+  const credits =
     item.team && item.team.length
-      ? `<p class="lightbox__line">Team: ${item.team.map(personLink).join(", ")}</p>`
+      ? `<p class="lightbox__line">Credits: ${item.team.map(escapeHtml).join(", ")}</p>`
       : "";
   const description = item.description
-    ? `<p class="lightbox__line">${escapeHtml(item.description)}</p>`
+    ? `<p class="lightbox__line lightbox__description">“${escapeHtml(item.description)}”</p>`
     : "";
 
   return `
-    <h2 class="lightbox__line" id="lightbox-title" tabindex="-1">${escapeHtml(item.title)}</h2>
-    ${description}
-    <p class="lightbox__line">
-      Submitted by
-      ${personLink(contributor?.name ?? item.by)}
-    </p>
-    ${team}
+    <div class="lightbox__head">
+      <h2 class="lightbox__line" id="lightbox-title" tabindex="-1">${escapeHtml(item.title)}</h2>
+      ${description}
+    </div>
+    <div class="lightbox__meta">
+      <p class="lightbox__line">
+        Submitted by
+        ${personLink(contributor?.name ?? item.by)}
+      </p>
+      ${credits}
+    </div>
   `;
 }
 

@@ -29,9 +29,13 @@
   gap: 16px;
   margin: 0;
   pointer-events: none;
-  font-family: var(--font-sans);
-  font-size: var(--font-size-meta);
-  letter-spacing: var(--letter-spacing-meta);
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 1.3;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  color: var(--color-black);
   transition: right var(--transition-panel-slide);
 }
 
