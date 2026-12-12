@@ -397,6 +397,7 @@ function renderRoute() {
     const contributor = contributorForSlug(slugify(item.by));
     document.title = `${item.title} — Figma.Design`;
     canvas.setFocus({ selectedId: item.id, relatedIds: [], ensureVisible: false });
+    setPanelClosed(true);
     const uploads = isTeamPhoto(item) ? itemsForContributor(slugify(item.by)).uploads : [];
     lightbox.show(item, contributor, uploads);
     syncCanvasFilterUi();
