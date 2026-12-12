@@ -1,6 +1,7 @@
 import { publicUrl } from "./public-url.js";
 import { escapeHtml } from "./html.js";
 import { firstName } from "./names.js";
+import { isTeamPhoto, personHrefForSlug } from "./people.js";
 import { slugify } from "./slug.js";
 import { GRID_COLS, PIECE_GAP, layoutGrid, layoutPieces, relaxMeasured } from "./canvas-layout.js";
 import { animate } from "motion";
@@ -46,6 +47,7 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear, o
   let userMoved = false;
   let refitToken = 0;
   let swapToken = 0;
+  let collection = {};
   let hasRendered = false;
 
   function viewSize() {
@@ -446,7 +448,7 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear, o
   function placeCollection({ animate = false, frame = "keep" } = {}) {
     if (!items.length) return;
     const metrics = organized ? gridMetrics() : null;
-    const laid = organized ? layoutGrid(items, metrics) : layoutPieces(items);
+    const laid = organized ? layoutGrid(items, metrics) : layoutPieces(items, { maxHeight: collection.maxHeight });
     bindPieces(laid);
     if (!organized) fitScatterHeights();
     renderRules(organized ? laid.rows : 0, metrics);
@@ -481,7 +483,7 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear, o
     if (empty) empty.hidden = true;
 
     const metrics = organized ? gridMetrics() : null;
-    const laid = organized ? layoutGrid(items, metrics) : layoutPieces(items);
+    const laid = organized ? layoutGrid(items, metrics) : layoutPieces(items, { maxHeight: collection.maxHeight });
     bindPieces(laid);
 
     const rules = ensureRules();
@@ -496,9 +498,12 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear, o
       el.className = "piece";
       el.dataset.itemId = item.id;
       el.tabIndex = 0;
+      const teamPhoto = isTeamPhoto(item);
       el.setAttribute(
         "aria-label",
-        `${item.title}, submitted by ${item.by}. Activate to open.`
+        teamPhoto
+          ? `${item.by}: ${item.title}. Activate to open.`
+          : `${item.title}, submitted by ${item.by}. Activate to open.`
       );
       const description = item.description
         ? `<p class="piece__desc">${escapeHtml(item.description)}</p>`
@@ -511,7 +516,7 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear, o
         <div class="piece__caption">
           <p class="piece__title">${escapeHtml(item.title)}</p>
           ${description}
-          <p class="piece__by">Submitted by <a data-person="${personSlug}" href="#/c/${personSlug}" draggable="false">${escapeHtml(firstName(item.by))}</a></p>
+          <p class="piece__by">${teamPhoto ? "" : "Submitted by "}<a data-person="${personSlug}" href="${personHrefForSlug(personSlug)}" draggable="false">${escapeHtml(teamPhoto ? item.by : firstName(item.by))}</a></p>
         </div>
       `;
       applyPiece(el, piece);
@@ -640,7 +645,7 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear, o
     return Promise.race([Promise.all(pending), cap]);
   }
 
-  async function swapCollection(nextItems) {
+  async function swapCollection(nextItems, options) {
     const token = ++swapToken;
     const intro = !hasRendered;
     const animated = !prefersReducedMotion();
@@ -649,6 +654,8 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear, o
       await animatePiecesOut();
       if (token !== swapToken) return;
     }
+    collection = options;
+    root.classList.toggle("is-plain", Boolean(options.plain));
     renderPieces(nextItems);
     hasRendered = true;
     root.classList.remove("is-swapping");
@@ -805,9 +812,9 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear, o
   resize.observe(root);
 
   return {
-    setCollection(items) {
+    setCollection(items, options = {}) {
       stopInertia();
-      return swapCollection(items);
+      return swapCollection(items, options);
     },
     setFocus({ selectedId: nextSelected = null, relatedIds: nextRelated = [], ensureVisible = false } = {}) {
       selectedId = nextSelected;

@@ -6,10 +6,12 @@ import "../css/views.css";
 import "../css/gallery.css";
 import "../css/lightbox.css";
 import site from "../content/site.json";
+import team from "../content/team.json";
 import { slugify } from "./slug.js";
 import { escapeHtml } from "./html.js";
 import { publicUrl } from "./public-url.js";
 import { renderContributorPage } from "./views.js";
+import { isTeamPhoto, personHrefForSlug } from "./people.js";
 import { createLightbox } from "./lightbox.js";
 import { initPanelInfiniteScroll, syncPanelLoop } from "./panel-loop.js";
 import { clockWidgetHtml, initPanelClocks } from "./panel-clock.js";
@@ -72,7 +74,8 @@ if (headerRoot) {
   new ResizeObserver(syncNavHeight).observe(headerRoot);
 }
 
-const itemsById = new Map(site.grid.map((item) => [item.id, item]));
+const allItems = [...site.grid, ...team];
+const itemsById = new Map(allItems.map((item) => [item.id, item]));
 let wallCategory = "all";
 let shownCategory = "";
 let collectionShown = Promise.resolve();
@@ -83,7 +86,7 @@ function contributorForSlug(slug) {
   const profile = site.contributors[slug];
   if (profile) return profile;
 
-  const match = site.grid.find((item) => slugify(item.by) === slug);
+  const match = allItems.find((item) => slugify(item.by) === slug);
   if (!match) return null;
 
   return {
@@ -96,7 +99,10 @@ function contributorForSlug(slug) {
 }
 
 function itemsForContributor(slug) {
-  return site.grid.filter((item) => slugify(item.by) === slug);
+  return {
+    uploads: site.grid.filter((item) => slugify(item.by) === slug),
+    teamPhotos: team.filter((item) => slugify(item.by) === slug),
+  };
 }
 
 function parseRoute() {
@@ -104,6 +110,7 @@ function parseRoute() {
   const path = raw.startsWith("/") ? raw : `/${raw}`;
   const parts = path.split("/").filter(Boolean);
 
+  if (parts[0] === "team") return { name: "work", category: TEAM_SLUG };
   if (parts.length === 0 || parts[0] === "work") {
     const category = parts[1] ? normalizeCategorySlug(parts[1]) : "all";
     return { name: "work", category };
@@ -113,7 +120,10 @@ function parseRoute() {
   return { name: "work", category: "all" };
 }
 
+const TEAM_SLUG = "team-photos";
+
 function workHash() {
+  if (wallCategory === TEAM_SLUG) return "#/team";
   return wallCategory === "all" ? "#/work" : `#/work/${wallCategory}`;
 }
 
@@ -131,6 +141,7 @@ function normalizeCategorySlug(categorySlug) {
 }
 
 function gridForCategory(categorySlug) {
+  if (categorySlug === TEAM_SLUG) return team;
   const slug = normalizeCategorySlug(categorySlug);
   if (slug === "all") return site.grid;
   const category = site.categories?.find((entry) => entry.slug === slug);
@@ -277,10 +288,15 @@ function showRoute(html, label) {
   panelRoot.scrollTop = 0;
 }
 
+function closeLightbox() {
+  const home = workHash();
+  stack = [home];
+  if ((location.hash || "#/work") === home) renderRoute();
+  else location.hash = home;
+}
+
 const lightbox = createLightbox(document.querySelector("#lightbox"), {
-  onClose() {
-    goBack();
-  },
+  onClose: closeLightbox,
 });
 
 const canvas = createGalleryCanvas(document.querySelector("#canvas"), {
@@ -290,7 +306,7 @@ const canvas = createGalleryCanvas(document.querySelector("#canvas"), {
     location.hash = next;
   },
   onOpenPerson(slug) {
-    const next = `#/c/${slug}`;
+    const next = personHrefForSlug(slug);
     if ((location.hash || "#/work") === next) return;
     location.hash = next;
   },
@@ -304,15 +320,19 @@ const canvas = createGalleryCanvas(document.querySelector("#canvas"), {
 function renderRoute() {
   const route = parseRoute();
   if (route.name === "work") {
-    wallCategory = normalizeCategorySlug(route.category || "all");
+    wallCategory = route.category || "all";
   }
 
   const category = site.categories?.find((entry) => entry.slug === wallCategory);
-  const catLabel = category?.label ?? "All";
+  const catLabel = wallCategory === TEAM_SLUG ? "Team" : category?.label ?? "All";
   renderNav(wallCategory);
+  syncModeNav();
 
   if (shownCategory !== wallCategory) {
-    collectionShown = canvas.setCollection(gridForCategory(wallCategory));
+    collectionShown = canvas.setCollection(
+      gridForCategory(wallCategory),
+      wallCategory === TEAM_SLUG ? { maxHeight: 300, plain: true } : {}
+    );
     shownCategory = wallCategory;
   }
 
@@ -337,7 +357,8 @@ function renderRoute() {
     if (panelRoot.dataset.mode === "about") aboutScroll = panelRoot.scrollTop;
     canvas.setFocus({ selectedId: item.id, relatedIds: [], ensureVisible: false });
     setPanelClosed(true);
-    lightbox.show(item, contributor);
+    const uploads = isTeamPhoto(item) ? itemsForContributor(slugify(item.by)).uploads : [];
+    lightbox.show(item, contributor, uploads);
     syncCanvasFilterUi();
     return;
   }
@@ -348,15 +369,15 @@ function renderRoute() {
       location.hash = workHash();
       return;
     }
-    const items = itemsForContributor(route.slug);
+    const { uploads, teamPhotos } = itemsForContributor(route.slug);
     document.title = `${contributor.name} — Figma.Design`;
     canvas.setFocus({
       selectedId: null,
-      relatedIds: items.map((item) => item.id),
+      relatedIds: [...uploads, ...teamPhotos].map((item) => item.id),
       ensureVisible: true,
     });
     lightbox.hide();
-    showRoute(renderContributorPage(contributor, items, backLabel()), contributor.name);
+    showRoute(renderContributorPage(contributor, uploads, backLabel()), contributor.name);
     setPanelClosed(false);
   }
   syncCanvasFilterUi();
@@ -393,7 +414,8 @@ window.addEventListener("keydown", (event) => {
   if (event.target.closest("input, textarea, select, [data-glyph], [data-wireframe]")) return;
   if (event.key === "Escape" && parseRoute().name !== "work" && !lightbox.isClosing()) {
     event.preventDefault();
-    goBack();
+    if (lightbox.isVisible()) closeLightbox();
+    else goBack();
     return;
   }
   if (lightbox.isVisible()) return;
@@ -416,7 +438,7 @@ window.addEventListener("keydown", (event) => {
 if (!location.hash) {
   location.replace("#/work");
   stack = ["#/work"];
-} else if (location.hash.startsWith("#/work")) {
+} else if (location.hash.startsWith("#/work") || location.hash.startsWith("#/team")) {
   stack = [location.hash];
 } else {
   stack = ["#/work", location.hash];
@@ -429,7 +451,17 @@ function clearWallFilter() {
   else renderRoute();
 }
 
+function syncModeNav() {
+  const mode = wallCategory === TEAM_SLUG ? "team" : "gallery";
+  for (const link of document.querySelectorAll(".canvas__mode-btn[data-mode]")) {
+    if (link.dataset.mode === mode) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+}
+
 function syncCanvasFilterUi() {
+  const wrap = document.querySelector(".canvas__filter-wrap");
+  if (wrap) wrap.hidden = wallCategory === TEAM_SLUG;
   const menu = document.querySelector("#canvas-filter-menu");
   const chip = document.querySelector("#canvas-filter-chip");
   const chipLabel = document.querySelector("#canvas-filter-chip-label");

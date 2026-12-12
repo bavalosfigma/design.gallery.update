@@ -696,10 +696,10 @@
     },
     {
       "id": "images-team-image-team-sidewalk-selfie-at-config-png",
-      "folder": "images_team",
+      "folder": "images_play",
       "code": "FD 049",
       "by": "Nora",
-      "image": "images_team/Image (Team sidewalk selfie at Config).png",
+      "image": "images_play/Image (Team sidewalk selfie at Config).png",
       "title": "Team sidewalk selfie at Config",
       "description": "Archive find: forgotten draft that still feels sharper than the shipped version.",
       "team": [
@@ -709,10 +709,10 @@
     },
     {
       "id": "images-team-image-12-png",
-      "folder": "images_team",
+      "folder": "images_play",
       "code": "FD 050",
       "by": "Ezra",
-      "image": "images_team/image 12.png",
+      "image": "images_play/image 12.png",
       "title": "The New Workflows presentation",
       "description": "Merch concept that started as a whiteboard sketch and never quite left the wall.",
       "team": [
@@ -722,10 +722,10 @@
     },
     {
       "id": "images-team-image-13-png",
-      "folder": "images_team",
+      "folder": "images_play",
       "code": "FD 051",
       "by": "Ivy",
-      "image": "images_team/image 13.png",
+      "image": "images_play/image 13.png",
       "title": "Holding curly green flower stems",
       "description": "Reference board pulled from a late-night jam session with the design systems team.",
       "team": [
@@ -735,10 +735,10 @@
     },
     {
       "id": "images-team-image-14-png",
-      "folder": "images_team",
+      "folder": "images_play",
       "code": "FD 052",
       "by": "Hugo",
-      "image": "images_team/image 14.png",
+      "image": "images_play/image 14.png",
       "title": "Team flower arranging workshop",
       "description": "Playful character study that became the unofficial mascot for a quarter.",
       "team": [
@@ -748,10 +748,10 @@
     },
     {
       "id": "images-team-image-16-png",
-      "folder": "images_team",
+      "folder": "images_play",
       "code": "FD 053",
       "by": "Jefferson Chang",
-      "image": "images_team/image 16.png",
+      "image": "images_play/image 16.png",
       "title": "Team dinner under vaulted arches",
       "description": "Snapshot from the mural week: paint, plywood, and too much espresso.",
       "team": [
@@ -761,10 +761,10 @@
     },
     {
       "id": "images-team-image-7-png",
-      "folder": "images_team",
+      "folder": "images_play",
       "code": "FD 054",
       "by": "Owen",
-      "image": "images_team/image 7.png",
+      "image": "images_play/image 7.png",
       "title": "Ikebana flower arranging lesson",
       "description": "Lorem ipsum dolor sit amet consectetur. Lacinia proin aliquam ut natoque.",
       "team": [
@@ -774,10 +774,10 @@
     },
     {
       "id": "images-team-image-9-png",
-      "folder": "images_team",
+      "folder": "images_play",
       "code": "FD 055",
       "by": "Esme",
-      "image": "images_team/image 9.png",
+      "image": "images_play/image 9.png",
       "title": "Viewing Monet Water Lilies in the gallery",
       "description": "Typography test that turned into a poster nobody asked for—but everyone kept.",
       "team": [
@@ -787,10 +787,10 @@
     },
     {
       "id": "images-team-r0001627-1-png",
-      "folder": "images_team",
+      "folder": "images_play",
       "code": "FD 056",
       "by": "Chelsea White",
-      "image": "images_team/R0001627 1.png",
+      "image": "images_play/R0001627 1.png",
       "title": "Start, stop, continue retrospective",
       "description": "Still life arranged for an internal critique on color and material honesty.",
       "team": [
@@ -800,10 +800,10 @@
     },
     {
       "id": "images-team-r0001748-1-png",
-      "folder": "images_team",
+      "folder": "images_play",
       "code": "FD 057",
       "by": "Owen",
-      "image": "images_team/R0001748 1.png",
+      "image": "images_play/R0001748 1.png",
       "title": "Informal team gathering in the studio",
       "description": "Config moment captured before the keynote lights went up.",
       "team": [
@@ -813,10 +813,10 @@
     },
     {
       "id": "images-team-r0001761-1-png",
-      "folder": "images_team",
+      "folder": "images_play",
       "code": "FD 058",
       "by": "Esme",
-      "image": "images_team/R0001761 1.png",
+      "image": "images_play/R0001761 1.png",
       "title": "Full team group portrait",
       "description": "Exploring how illustration and product photography share the same grid.",
       "team": [
@@ -1380,7 +1380,7 @@
     {
       "slug": "play",
       "label": "play",
-      "folder": "images_team"
+      "folder": "images_play"
     }
   ]
 }

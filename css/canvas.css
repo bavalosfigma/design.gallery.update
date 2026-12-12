@@ -310,6 +310,11 @@ body:has(.lightbox:not([hidden])) .canvas__organize {
   pointer-events: none;
 }
 
+.canvas.is-plain .piece__media,
+.canvas.is-plain .piece__media img {
+  background: var(--color-white);
+}
+
 .piece__caption {
   display: none;
 }

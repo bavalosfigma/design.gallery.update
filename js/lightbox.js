@@ -324,7 +324,11 @@ export function createLightbox(root, { onClose }) {
 
     const pose = source ? sourcePose(source) : null;
     root.hidden = false;
-    const aspect = pose ? pose.width / pose.height : 4 / 3;
+    const aspect = pose
+      ? pose.width / pose.height
+      : item.width && item.height
+        ? item.width / item.height
+        : 4 / 3;
     const dest = fit(aspect);
 
     let img;
@@ -359,7 +363,7 @@ export function createLightbox(root, { onClose }) {
     });
   }
 
-  function show(item, contributor) {
+  function show(item, contributor, uploads = []) {
     if (currentId === item.id && parked && phase === "open") return;
     const my = ++token;
 
@@ -379,7 +383,7 @@ export function createLightbox(root, { onClose }) {
     settleNow();
     currentId = item.id;
     phase = "opening";
-    details.innerHTML = renderItemDetails(item, contributor);
+    details.innerHTML = renderItemDetails(item, contributor, uploads);
     root.setAttribute("aria-label", item.title);
     root.classList.remove("is-fade");
     openFrom(item, my);

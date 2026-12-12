@@ -1,14 +1,41 @@
 import { firstName } from "./names.js";
+import { isTeamPhoto, personHref } from "./people.js";
 import { publicUrl } from "./public-url.js";
-import { slugify } from "./slug.js";
 import { escapeHtml } from "./html.js";
 
-export function renderItemDetails(item, contributor) {
-  const personSlug = slugify(item.by);
-  const name = firstName(contributor?.name ?? item.by);
+function personLink(name) {
+  return `<a href="${personHref(name)}">${escapeHtml(firstName(name))}</a>`;
+}
+
+function renderPersonDetails(item, contributor, uploads) {
+  const name = contributor?.name ?? item.by;
+  const thumbs = uploads
+    .map(
+      (upload) => `
+      <li>
+        <a class="lightbox__thumb" href="#/i/${upload.id}" title="${escapeHtml(upload.title)}">
+          <img src="${publicUrl(upload.image)}" alt="${escapeHtml(upload.title)}" draggable="false" />
+        </a>
+      </li>`
+    )
+    .join("");
+  const uploaded = uploads.length
+    ? `<ul class="lightbox__thumbs" aria-label="Uploaded">${thumbs}</ul>`
+    : "";
+
+  return `
+    <h2 class="lightbox__line" id="lightbox-title" tabindex="-1">${escapeHtml(name)}</h2>
+    <p class="lightbox__line">${escapeHtml(item.title)}</p>
+    ${uploaded}
+  `;
+}
+
+export function renderItemDetails(item, contributor, uploads = []) {
+  if (isTeamPhoto(item)) return renderPersonDetails(item, contributor, uploads);
+
   const team =
     item.team && item.team.length
-      ? `<p class="lightbox__line">Team: ${item.team.map((member) => escapeHtml(member)).join(", ")}</p>`
+      ? `<p class="lightbox__line">Team: ${item.team.map(personLink).join(", ")}</p>`
       : "";
   const description = item.description
     ? `<p class="lightbox__line">${escapeHtml(item.description)}</p>`
@@ -19,7 +46,7 @@ export function renderItemDetails(item, contributor) {
     ${description}
     <p class="lightbox__line">
       Submitted by
-      <a href="#/c/${personSlug}">${escapeHtml(name)}</a>
+      ${personLink(contributor?.name ?? item.by)}
     </p>
     ${team}
   `;
