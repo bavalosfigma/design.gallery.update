@@ -1,6 +1,7 @@
 import site from "../content/site.json";
 import { publicUrl } from "./public-url.js";
 import { suppressNextPanelResizeAdjust } from "./panel-loop.js";
+import { historyWireframeHtml, initPanelHistoryWireframe } from "./panel-history-wireframe.js";
 
 function historyEntries() {
   return site.panel?.history ?? [];
@@ -49,7 +50,9 @@ export function historyBlockHtml(panel) {
     : "";
 
   return `<section class="panel-block panel-block--history" data-panel-history data-active-year="${defaultYear}">
+    <p class="history-title">History</p>
     ${introMarkup}
+    ${historyWireframeHtml()}
     <div class="history-body">
       <div class="history-panel" role="tabpanel" aria-live="polite">${figureHtml(activeEntry)}</div>
     </div>
@@ -142,6 +145,8 @@ function nextHistoryYear(currentYear) {
 }
 
 export function initPanelHistory(root) {
+  initPanelHistoryWireframe(root);
+
   root.querySelectorAll("[data-panel-history]").forEach((block) => {
     const year = block.dataset.activeYear;
     scrollYearInStrip(block.querySelector(`.history-year[data-year="${year}"]`));

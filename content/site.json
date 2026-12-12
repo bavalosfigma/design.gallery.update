@@ -2,7 +2,7 @@
   "panel": {
     "title": "Figma.Design",
     "heroTitle": "Welcome",
-    "introLabel": "About",
+    "introLabel": "Welcome",
     "intro": "Here we've collected stuff that means a lot to us—inspiration for how we got here. You'll find deep dives, little snippets, and random things that happen behind the scenes at Figma Design.",
     "applyLabel": "Apply Now",
     "historyIntro": "Since 2012, Figma has grown from a browser-based experiment into the platform where millions of designers and teams create together. These snapshots trace a few milestones along the way.",
@@ -253,19 +253,6 @@
       ]
     },
     {
-      "id": "images-archive-20160530230848-sega-dreamcast-vmu-blue-jpg-5569646-jpg",
-      "folder": "images_archive",
-      "code": "FD 004",
-      "by": "Amira",
-      "image": "images_archive/20160530230848-sega-dreamcast-vmu-blue-jpg-5569646.jpg",
-      "title": "Translucent green Sega Dreamcast VMU",
-      "description": "Typography test that turned into a poster nobody asked for—but everyone kept.",
-      "team": [
-        "Finn",
-        "Gustavo Delgado"
-      ]
-    },
-    {
       "id": "images-archive-2ad4b29c8b23f6673594cdc3e33bfa2c-500x500x1-png-27354412-png",
       "folder": "images_archive",
       "code": "FD 005",
@@ -305,19 +292,6 @@
       ]
     },
     {
-      "id": "images-archive-710-jpg-9025702-jpg",
-      "folder": "images_archive",
-      "code": "FD 008",
-      "by": "Leo",
-      "image": "images_archive/710-jpg-9025702.jpg",
-      "title": "Braun SK 2 table radio",
-      "description": "A quiet study in texture and contrast, built for the annual brand refresh.",
-      "team": [
-        "Theo",
-        "Nora"
-      ]
-    },
-    {
       "id": "images-archive-828bf4be-67cb-4e0c-ae19-afb3be0fcb07-jpg-17687253-jpg",
       "folder": "images_archive",
       "code": "FD 009",
@@ -341,19 +315,6 @@
       "team": [
         "Taryn Cowart",
         "Leo"
-      ]
-    },
-    {
-      "id": "images-archive-air-jordan-3-dtrt-620x412-jpg-361704-jpg",
-      "folder": "images_archive",
-      "code": "FD 011",
-      "by": "Gustavo Delgado",
-      "image": "images_archive/air-jordan-3-dtrt-620x412-jpg-361704.jpg",
-      "title": "Air Jordan 3 Doernbecher colorway",
-      "description": "Mood piece for a tool we wish existed: fast, tactile, and a little bit weird.",
-      "team": [
-        "Maria Chimishkyan",
-        "Priya"
       ]
     },
     {
@@ -396,19 +357,6 @@
       ]
     },
     {
-      "id": "images-archive-canon-8-t-20668788-jpg",
-      "folder": "images_archive",
-      "code": "FD 015",
-      "by": "Lucas",
-      "image": "images_archive/canon-8-t-20668788.jpg",
-      "title": "Canon 8-T sexagesimal calculator",
-      "description": "Reference board pulled from a late-night jam session with the design systems team.",
-      "team": [
-        "Andy Pressman",
-        "Maya"
-      ]
-    },
-    {
       "id": "images-archive-capsule-magazine-29422661-png",
       "folder": "images_archive",
       "code": "FD 016",
@@ -435,32 +383,6 @@
       ]
     },
     {
-      "id": "images-archive-dq2s8nuxcaed-mw-jpg-1502816-jpg",
-      "folder": "images_archive",
-      "code": "FD 018",
-      "by": "Finn",
-      "image": "images_archive/dq2s8nuxcaed-mw-jpg-1502816.jpg",
-      "title": "Vintage Nissan Civilian camper van",
-      "description": "Lorem ipsum dolor sit amet consectetur. Lacinia proin aliquam ut natoque.",
-      "team": [
-        "Leo",
-        "Ava"
-      ]
-    },
-    {
-      "id": "images-archive-dreamcast-crazy-taxi-disc-jpg-1056473-jpg",
-      "folder": "images_archive",
-      "code": "FD 019",
-      "by": "Ruby",
-      "image": "images_archive/dreamcast-crazy-taxi-disc-jpg-1056473.jpg",
-      "title": "Crazy Taxi Sega Dreamcast disc",
-      "description": "Typography test that turned into a poster nobody asked for—but everyone kept.",
-      "team": [
-        "Priya",
-        "Esme"
-      ]
-    },
-    {
       "id": "images-archive-ed-fella-43529924-png",
       "folder": "images_archive",
       "code": "FD 020",
@@ -484,19 +406,6 @@
       "team": [
         "Ruby",
         "Sofia"
-      ]
-    },
-    {
-      "id": "images-archive-game-boy-advance-9640929-jpg",
-      "folder": "images_archive",
-      "code": "FD 022",
-      "by": "Sofia",
-      "image": "images_archive/game-boy-advance-9640929.jpg",
-      "title": "Platinum Game Boy Advance SP",
-      "description": "Exploring how illustration and product photography share the same grid.",
-      "team": [
-        "Lucas",
-        "Isla"
       ]
     },
     {
@@ -656,19 +565,6 @@
       ]
     },
     {
-      "id": "images-archive-popeye-magazine-26424403-jpg",
-      "folder": "images_archive",
-      "code": "FD 035",
-      "by": "Ivy",
-      "image": "images_archive/popeye-magazine-26424403.jpg",
-      "title": "POPEYE Fashion Findings October 2021",
-      "description": "Still life arranged for an internal critique on color and material honesty.",
-      "team": [
-        "Maria Chimishkyan",
-        "Priya"
-      ]
-    },
-    {
       "id": "images-archive-pxl-20210124-193251172-portrait-jpg-16584428-jpg",
       "folder": "images_archive",
       "code": "FD 036",
@@ -734,19 +630,6 @@
       ]
     },
     {
-      "id": "images-archive-tamagotchi-20419536-jpg",
-      "folder": "images_archive",
-      "code": "FD 041",
-      "by": "Chelsea White",
-      "image": "images_archive/tamagotchi-20419536.jpg",
-      "title": "Pink sweets Tamagotchi Entama",
-      "description": "Mood piece for a tool we wish existed: fast, tactile, and a little bit weird.",
-      "team": [
-        "Ezra",
-        "Amira"
-      ]
-    },
-    {
       "id": "images-archive-td9u1pd-gif-1179004-gif",
       "folder": "images_archive",
       "code": "FD 042",
@@ -796,32 +679,6 @@
       "team": [
         "Ruby",
         "Sofia"
-      ]
-    },
-    {
-      "id": "images-archive-untitled-1134764-jpg",
-      "folder": "images_archive",
-      "code": "FD 046",
-      "by": "Ruby",
-      "image": "images_archive/untitled-1134764.jpg",
-      "title": "Pinarello Espada Miguel Induráin time trial bike",
-      "description": "Playful character study that became the unofficial mascot for a quarter.",
-      "team": [
-        "Lucas",
-        "Isla"
-      ]
-    },
-    {
-      "id": "images-archive-untitled-861359-jpg",
-      "folder": "images_archive",
-      "code": "FD 047",
-      "by": "Esme",
-      "image": "images_archive/untitled-861359.jpg",
-      "title": "Panasonic voice recorder with cassette-style display",
-      "description": "Snapshot from the mural week: paint, plywood, and too much espresso.",
-      "team": [
-        "Maya",
-        "Hugo"
       ]
     },
     {

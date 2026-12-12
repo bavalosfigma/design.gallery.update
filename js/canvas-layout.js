@@ -64,13 +64,10 @@ function separated(pieces, gap, iterations, maxStep) {
  * Clear space kept between piece boxes, before tilt.
  * Positive so neighbors sit apart instead of stacking on each other.
  */
-export const PIECE_GAP = 56;
+export const PIECE_GAP = 96;
 
 function pieceSize(rand) {
-  const roll = rand();
-  if (roll < 0.3) return 118 + Math.round(rand() * 48);
-  if (roll < 0.78) return 172 + Math.round(rand() * 70);
-  return 268 + Math.round(rand() * 84);
+  return 220 + Math.round(rand() * 60);
 }
 
 function pieceTilt(rand) {

@@ -65,21 +65,67 @@ function spinHand(hand, next) {
   });
 }
 
+const zoneFormats = new Map();
+
+function zoneFormat(timeZone) {
+  if (!zoneFormats.has(timeZone)) {
+    zoneFormats.set(timeZone, {
+      parts: new Intl.DateTimeFormat("en-US", {
+        timeZone,
+        hourCycle: "h23",
+        hour: "numeric",
+        minute: "numeric",
+        second: "numeric",
+      }),
+      label: new Intl.DateTimeFormat(undefined, { timeZone, hour: "numeric", minute: "2-digit" }),
+    });
+  }
+  return zoneFormats.get(timeZone);
+}
+
+function timeIn(now, timeZone) {
+  if (!timeZone) return { hr: now.getHours(), min: now.getMinutes(), sec: now.getSeconds() };
+  const parts = Object.fromEntries(
+    zoneFormat(timeZone).parts.formatToParts(now).map(({ type, value }) => [type, Number(value)]),
+  );
+  return { hr: parts.hour, min: parts.minute, sec: parts.second };
+}
+
 function updateClockHands(svg, now) {
-  const sec = now.getSeconds();
-  const min = now.getMinutes();
-  const hr = now.getHours() % 12;
+  const time = timeIn(now, svg.dataset.timezone);
+  const sec = time.sec;
+  const min = time.min;
+  const hr = time.hr % 12;
   spinHand(svg.querySelector('[data-hand="second"]'), sec * 6);
   spinHand(svg.querySelector('[data-hand="minute"]'), min * 6 + sec * 0.1);
   spinHand(svg.querySelector('[data-hand="hour"]'), hr * 30 + min * 0.5);
 }
 
+const timeReadouts = new WeakMap();
+const localLabel = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+
 export function initPanelClocks(root) {
   if (intervalId) clearInterval(intervalId);
+  root.querySelectorAll("[data-panel-clock]:empty").forEach((slot) => {
+    slot.innerHTML = CLOCK_MARKUP;
+    const svg = slot.querySelector(".panel-clock");
+    if (slot.dataset.timezone) svg.dataset.timezone = slot.dataset.timezone;
+    if (slot.dataset.city) svg.dataset.city = slot.dataset.city;
+    const readout = slot.closest("figure")?.querySelector("[data-clock-time]");
+    if (readout) timeReadouts.set(svg, readout);
+  });
   const tick = () => {
     const now = new Date();
-    root.querySelectorAll(".panel-widget--clock .panel-clock").forEach((svg) => {
+    root.querySelectorAll(".panel-clock").forEach((svg) => {
       updateClockHands(svg, now);
+      const { timezone, city } = svg.dataset;
+      const time = (timezone ? zoneFormat(timezone).label : localLabel).format(now);
+      svg.setAttribute("aria-label", `${city ?? "Local"} time: ${time}`);
+      const readout = timeReadouts.get(svg);
+      if (readout && readout.textContent !== time) {
+        readout.textContent = time;
+        readout.dateTime = now.toISOString();
+      }
     });
   };
   tick();

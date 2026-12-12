@@ -55,35 +55,152 @@ button:focus-visible,
   padding: 0 var(--page-pad) 0;
 }
 
-.panel {
+.panel-shell {
   position: absolute;
   z-index: 5;
   top: 0;
   right: 0;
   bottom: 0;
   width: calc(var(--panel-share) + var(--page-pad));
-  display: flow-root;
+  max-width: 480px;
+  transform: translateX(0);
+  transition: transform var(--transition-panel-slide);
+}
+
+.panel-tab {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 0;
+  display: block;
+  width: 14.3662px;
+  height: 73.1504px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  line-height: 0;
+  transform: translate(-6.47px, -50%);
+  cursor: pointer;
+}
+
+.panel-tab::before {
+  content: "";
+  position: absolute;
+  inset: -16px -18px;
+}
+
+.panel-tab svg {
+  display: block;
+}
+
+.panel {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: grid;
   min-width: 0;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
   -ms-overflow-style: none;
-  padding-bottom: calc(var(--scroll-end-pad) + var(--page-bottom-pad));
-  background: #fafd5d;
-  transform: translateX(0);
-  visibility: visible;
-  transition: visibility 0s linear;
+  padding: 0;
+  background: #e2e2e2;
+  --panel-outer-inset: 16px;
+  --panel-content-top: 64px;
+  --panel-content-x: 32px;
+  --panel-content-bottom: 32px;
+  --panel-content-gap: 16px;
 }
 
 .panel::-webkit-scrollbar {
   display: none;
 }
 
-.panel__about,
-.panel__route {
-  min-width: 0;
-  margin: 16px;
+.panel:has(.panel-version[data-version="01"]:not([hidden])),
+.panel:has(.panel-version[data-version="02"]:not([hidden])),
+.panel:has(.panel-version[data-version="04"]:not([hidden])) {
+  background: var(--color-yellow);
+}
+
+.panel-outer,
+.panel-content,
+.panel-grids {
+  grid-area: 1 / 1;
+}
+
+/* Shift+3 cycles these. The open one lays out on the panel grid. */
+.panel-version:not([hidden]) {
+  display: contents;
+}
+
+.panel-version[hidden] {
+  display: none !important;
+}
+
+.panel-version--fill:not([hidden]) {
+  display: block;
+  grid-area: 1 / 1;
+}
+
+.panel-version[data-version="05"] { background: #f0a07a; }
+
+.panel-outer,
+.panel-content {
+  align-content: start;
+}
+
+/* One column for graphics. 16px side margins, no gutter. */
+.panel-outer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-inline: var(--panel-outer-inset);
+  gap: 0;
+}
+
+/* Content sits 32px in from the panel edge, in two columns. Top is 64px for the header. */
+.panel-content {
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: var(--panel-content-top) var(--panel-content-x) var(--panel-content-bottom);
+  column-gap: var(--panel-content-gap);
+  row-gap: var(--panel-content-gap);
+}
+
+/* Shift+1. Same tracks as the two grids above, drawn on top. */
+.panel-grids {
+  z-index: 6;
+  display: none;
+  pointer-events: none;
+}
+
+.panel.is-grid .panel-grids {
+  display: grid;
+}
+
+.panel-grids__outer,
+.panel-grids__content {
+  grid-area: 1 / 1;
+}
+
+.panel-grids__outer {
+  margin-inline: var(--panel-outer-inset);
+  background: rgb(36 120 255 / 16%);
+  box-shadow: inset 0 0 0 1px rgb(20 70 180 / 55%);
+}
+
+.panel-grids__content {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: var(--panel-content-top) var(--panel-content-x) var(--panel-content-bottom);
+  column-gap: var(--panel-content-gap);
+}
+
+.panel-grids__content span {
+  background: rgb(255 70 40 / 18%);
+  box-shadow: inset 0 0 0 1px rgb(160 40 0 / 75%);
 }
 
 .panel__segments {
@@ -109,11 +226,12 @@ button:focus-visible,
   grid-column: 1 / -1;
 }
 
+.app.panel-closed .panel-shell {
+  transform: translateX(calc(100% - 80px));
+}
+
 .app.panel-closed .panel {
-  transform: translateX(calc(100% + var(--page-pad)));
   pointer-events: none;
-  visibility: hidden;
-  transition: visibility 0s linear var(--transition-panel-slide);
 }
 
 .site-nav {
@@ -222,21 +340,21 @@ button:focus-visible,
     max-width: calc(100vw - (2 * var(--page-pad)));
   }
 
-  .panel {
+  .panel-shell {
     right: 0;
-    width: min(420px, calc(100vw - 28px));
+    width: min(480px, calc(100vw - 28px));
+  }
+
+  .panel {
     padding-top: var(--site-nav-height);
     padding-left: 0;
     padding-right: 0;
-  }
-
-  .app.panel-closed .panel {
-    transform: translateX(100%);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .app,
+  .panel-shell,
   .panel,
   .site-nav,
   .canvas,

@@ -16,11 +16,18 @@ import { clockWidgetHtml, initPanelClocks } from "./panel-clock.js";
 import { wireframesWidgetHtml, initPanelWireframes } from "./panel-wireframes.js";
 import { alumniWidgetHtml, initPanelAlumni } from "./panel-alumni.js";
 import { historyBlockHtml, initPanelHistory } from "./panel-history.js";
+import { initPanelHistoryWireframe } from "./panel-history-wireframe.js";
 import { initPanelMotion } from "./panel-motion.js";
-import { motionTo, prefersReducedMotion } from "./motion-ui.js";
+import { initPanelDotmotion } from "./panel-dotmotion.js";
+import { initPanelGlyph } from "./panel-glyph.js";
+import { initPanelHalftone } from "./panel-halftone.js";
+import { initPanelTimeline } from "./panel-timeline.js";
 import { createGalleryCanvas } from "./canvas.js";
+import { initAgentation } from "./agentation.js";
 
 const app = document.querySelector("#app");
+const panelShell = document.querySelector("#panel-shell");
+const panelTab = document.querySelector(".panel-tab");
 const panelRoot = document.querySelector("#panel");
 const panelAbout = document.querySelector("#panel-about");
 const panelRoute = document.querySelector("#panel-route");
@@ -31,14 +38,17 @@ const logoMark = document.querySelector(".site-logo__mark");
 if (logoMark) logoMark.src = publicUrl("logo.svg");
 
 function syncNavHeight() {
+  if (!headerRoot) return;
   document.documentElement.style.setProperty(
     "--site-nav-height",
     `${headerRoot.getBoundingClientRect().height}px`
   );
 }
 
-syncNavHeight();
-new ResizeObserver(syncNavHeight).observe(headerRoot);
+if (headerRoot) {
+  syncNavHeight();
+  new ResizeObserver(syncNavHeight).observe(headerRoot);
+}
 
 const itemsById = new Map(site.grid.map((item) => [item.id, item]));
 let wallCategory = "all";
@@ -180,46 +190,24 @@ function renderPanel(panel) {
   initPanelAlumni(panelRoot);
   initPanelHistory(panelRoot);
   initPanelMotion(panelRoot);
+  initPanelHalftone(panelRoot);
+  initPanelTimeline(panelRoot);
 }
 
-let panelMotionToken = 0;
-
-function panelClosedOffset() {
-  const mobile = window.matchMedia("(max-width: 760px)").matches;
-  const pad = mobile
-    ? 0
-    : parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--page-pad")) || 20;
-  return panelRoot.offsetWidth + pad;
+function syncPanelTab(closed) {
+  if (!panelTab) return;
+  panelTab.setAttribute("aria-expanded", closed ? "false" : "true");
+  panelTab.setAttribute("aria-label", closed ? "Open drawer" : "Close drawer");
 }
 
 function setPanelClosed(closed) {
-  const wasClosed = app.classList.contains("panel-closed");
-  if (wasClosed === closed) return;
-  const travel = panelClosedOffset();
-  const from = wasClosed ? travel : 0;
-  const to = closed ? travel : 0;
-  if (prefersReducedMotion()) {
-    app.classList.toggle("panel-closed", closed);
-    panelRoot.style.transform = "";
-    return;
-  }
-  panelRoot.style.transform = `translateX(${from}px)`;
+  syncPanelTab(closed);
+  if (panelShell) panelShell.style.transform = "";
   app.classList.toggle("panel-closed", closed);
-  const token = ++panelMotionToken;
-  const controls = motionTo(panelRoot, { x: [from, to] }, {
-    duration: 0.8,
-    ease: [0.45, 0, 0.55, 1],
-  });
-  const release = () => {
-    if (token !== panelMotionToken) return;
-    panelRoot.style.transform = "";
-  };
-  controls.finished?.then(() => {
-    requestAnimationFrame(release);
-  }, release);
 }
 
 function renderNav(activeCategory) {
+  if (!navRoot) return;
   const categories = site.categories ?? [{ slug: "all", label: "All" }];
   navRoot.innerHTML = categories
     .map((category) => {
@@ -232,9 +220,9 @@ function renderNav(activeCategory) {
 
 function showAbout() {
   panelRoot.dataset.mode = "about";
-  panelRoot.setAttribute("aria-label", "About");
-  panelRoute.hidden = true;
-  panelAbout.hidden = false;
+  panelRoot.setAttribute("aria-label", "Panel");
+  if (panelRoute) panelRoute.hidden = true;
+  if (panelAbout) panelAbout.hidden = false;
   if (aboutScroll == null) syncPanelLoop(panelRoot);
   else panelRoot.scrollTop = aboutScroll;
 }
@@ -243,9 +231,11 @@ function showRoute(html, label) {
   if (panelRoot.dataset.mode === "about") aboutScroll = panelRoot.scrollTop;
   panelRoot.dataset.mode = "route";
   panelRoot.setAttribute("aria-label", label);
-  panelAbout.hidden = true;
-  panelRoute.hidden = false;
-  panelRoute.innerHTML = html;
+  if (panelAbout) panelAbout.hidden = true;
+  if (panelRoute) {
+    panelRoute.hidden = false;
+    panelRoute.replaceChildren();
+  }
   panelRoot.scrollTop = 0;
 }
 
@@ -328,9 +318,11 @@ function renderRoute() {
   }
 }
 
-renderPanel(site.panel);
+panelTab?.addEventListener("click", () => {
+  setPanelClosed(!app.classList.contains("panel-closed"));
+});
 
-panelRoute.addEventListener("click", (event) => {
+panelRoute?.addEventListener("click", (event) => {
   if (!event.target.closest("[data-back-link]")) return;
   event.preventDefault();
   goBack();
@@ -342,8 +334,28 @@ window.addEventListener("hashchange", () => {
 });
 
 window.addEventListener("keydown", (event) => {
+  if (event.repeat || event.metaKey || event.ctrlKey || event.altKey || !event.shiftKey) return;
+  const node = event.target;
+  if (node instanceof Element && node.closest("input, textarea, select, [contenteditable='true']")) return;
+
+  if (event.code === "Digit1") {
+    event.preventDefault();
+    panelRoot.classList.toggle("is-grid");
+    return;
+  }
+
+  if (event.code !== "Digit3") return;
+  const versions = [...panelRoot.querySelectorAll(":scope > .panel-version")];
+  if (!versions.length) return;
+  event.preventDefault();
+  const current = versions.findIndex((version) => !version.hidden);
+  const next = versions[(current + 1) % versions.length];
+  for (const version of versions) version.hidden = version !== next;
+});
+
+window.addEventListener("keydown", (event) => {
   if (event.metaKey || event.ctrlKey || event.altKey) return;
-  if (event.target.closest("input, textarea, select")) return;
+  if (event.target.closest("input, textarea, select, [data-glyph], [data-wireframe]")) return;
   if (event.key === "Escape" && parseRoute().name !== "work" && !lightbox.isClosing()) {
     event.preventDefault();
     goBack();
@@ -376,3 +388,11 @@ if (!location.hash) {
 }
 
 renderRoute();
+initPanelHistoryWireframe(panelRoot);
+initPanelDotmotion(panelRoot);
+initPanelClocks(panelRoot);
+initPanelHalftone(panelRoot);
+initPanelTimeline(panelRoot);
+const releaseGlyph = initPanelGlyph(panelRoot);
+window.addEventListener("pagehide", releaseGlyph);
+initAgentation();
