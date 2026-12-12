@@ -19,8 +19,13 @@ const GRID_MIN_CELL = 168;
 const SWAP_SHIFT = 24;
 const SWAP_STAGGER = 0.025;
 const SWAP_STAGGER_MAX = 0.3;
+// A stalled request shouldn't leave the loader up forever.
+const INTRO_LOAD_TIMEOUT = 20000;
 
-export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear, onIntroReady }) {
+export function createGalleryCanvas(
+  root,
+  { onOpenItem, onOpenPerson, onClear, onIntroReady, onIntroProgress },
+) {
   const world = root.querySelector("#canvas-world");
   const organizeBtn = root.querySelector(".canvas__organize");
   let pieces = [];
@@ -634,15 +639,24 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear, o
     return Promise.all(runs.map((run) => run.finished)).catch(() => {});
   }
 
-  function imagesInViewLoaded(timeout) {
-    const pending = piecesInView()
+  function piecesLoaded(timeout) {
+    const images = pieceElements()
       .map((el) => el.querySelector("img"))
-      .filter((img) => img && !img.complete)
+      .filter(Boolean);
+    let loaded = images.filter((img) => img.complete).length;
+    onIntroProgress?.(loaded, images.length);
+    const pending = images
+      .filter((img) => !img.complete)
       .map(
         (img) =>
           new Promise((resolve) => {
-            img.addEventListener("load", resolve, { once: true });
-            img.addEventListener("error", resolve, { once: true });
+            const settle = () => {
+              loaded += 1;
+              onIntroProgress?.(loaded, images.length);
+              resolve();
+            };
+            img.addEventListener("load", settle, { once: true });
+            img.addEventListener("error", settle, { once: true });
           })
       );
     const cap = new Promise((resolve) => setTimeout(resolve, timeout));
@@ -663,13 +677,13 @@ export function createGalleryCanvas(root, { onOpenItem, onOpenPerson, onClear, o
     renderPieces(nextItems);
     hasRendered = true;
     root.classList.remove("is-swapping");
-    if (!animated) return;
     if (intro) {
-      hidePieces();
-      await imagesInViewLoaded(3000);
+      if (animated) hidePieces();
+      await piecesLoaded(INTRO_LOAD_TIMEOUT);
       if (token !== swapToken) return;
       await onIntroReady?.();
     }
+    if (!animated) return;
     await animatePiecesIn();
   }
 

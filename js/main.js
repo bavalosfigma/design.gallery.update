@@ -347,6 +347,10 @@ const canvas = createGalleryCanvas(document.querySelector("#canvas"), {
     if ((location.hash || "#/work") !== home) location.hash = home;
   },
   onIntroReady: hideLoader,
+  onIntroProgress(loaded, total) {
+    const count = document.querySelector("#app-loader [data-loader-count]");
+    if (count && total) count.textContent = ` ${loaded} / ${total}`;
+  },
 });
 
 function renderRoute() {
