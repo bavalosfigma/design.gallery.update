@@ -363,7 +363,10 @@ function renderRoute() {
       location.hash = "#/team";
       return;
     }
+    const previousCategory = wallCategory;
     wallCategory = route.category || "all";
+    const inTeam = (slug) => slug === TEAM_SLUG || Boolean(personSlugFor(slug));
+    if (wallCategory === TEAM_SLUG && !inTeam(previousCategory)) setPanelClosed(true);
   }
 
   const category = site.categories?.find((entry) => entry.slug === wallCategory);
@@ -401,6 +404,7 @@ function renderRoute() {
     document.title = `${item.title} — Figma.Design`;
     if (panelRoot.dataset.mode === "about") aboutScroll = panelRoot.scrollTop;
     canvas.setFocus({ selectedId: item.id, relatedIds: [], ensureVisible: false });
+    setPanelClosed(true);
     const uploads = isTeamPhoto(item) ? itemsForContributor(slugify(item.by)).uploads : [];
     lightbox.show(item, contributor, uploads);
     syncCanvasFilterUi();
@@ -426,6 +430,10 @@ function renderRoute() {
   }
   syncCanvasFilterUi();
 }
+
+document.querySelector('.canvas__mode-btn[data-mode="gallery"]')?.addEventListener("click", () => {
+  setPanelClosed(false);
+});
 
 panelTab?.addEventListener("click", () => {
   setPanelClosed(!app.classList.contains("panel-closed"));
