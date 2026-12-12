@@ -3,7 +3,7 @@ import { publicUrl } from "./public-url.js";
 import { slugify } from "./slug.js";
 import { escapeHtml } from "./html.js";
 
-export function renderItemDetails(item, contributor, backLabel) {
+export function renderItemDetails(item, contributor) {
   const personSlug = slugify(item.by);
   const name = firstName(contributor?.name ?? item.by);
   const team =
@@ -15,14 +15,13 @@ export function renderItemDetails(item, contributor, backLabel) {
     : "";
 
   return `
-    <button type="button" class="back-link" data-back-link>${escapeHtml(backLabel)}</button>
-    <h2 class="lightbox__line" id="lightbox-title">${escapeHtml(item.title)}</h2>
+    <h2 class="lightbox__line" id="lightbox-title" tabindex="-1">${escapeHtml(item.title)}</h2>
+    ${description}
     <p class="lightbox__line">
       Submitted by
       <a href="#/c/${personSlug}">${escapeHtml(name)}</a>
     </p>
     ${team}
-    ${description}
   `;
 }
 

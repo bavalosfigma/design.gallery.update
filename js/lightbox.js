@@ -177,12 +177,9 @@ export function createLightbox(root, { onClose }) {
   }
 
   function fit(aspect) {
-    const headerBottom = header?.getBoundingClientRect().bottom ?? 0;
-    const topLimit = Math.max(28, headerBottom + 16);
-    const infoHeight = details.getBoundingClientRect().height;
-    const bottomLimit = infoHeight + 20 + 36;
-    const maxW = Math.max(120, window.innerWidth - 80);
-    const maxH = Math.max(80, window.innerHeight - topLimit - bottomLimit);
+    const pad = 40;
+    const maxW = Math.max(120, window.innerWidth - pad * 2);
+    const maxH = Math.max(80, Math.min(window.innerHeight * 0.6, window.innerHeight - pad * 2));
     const safeAspect = aspect > 0 ? aspect : 1;
     let width = maxW;
     let height = width / safeAspect;
@@ -192,7 +189,7 @@ export function createLightbox(root, { onClose }) {
     }
     return {
       left: (window.innerWidth - width) / 2,
-      top: topLimit + (maxH - height) / 2,
+      top: (window.innerHeight - height) / 2,
       width,
       height,
     };
@@ -303,6 +300,7 @@ export function createLightbox(root, { onClose }) {
     restoreParked();
     root.classList.remove("is-open", "is-fade");
     snapChrome();
+    details.innerHTML = "";
     root.hidden = true;
     currentId = null;
     phase = "closed";
@@ -361,7 +359,7 @@ export function createLightbox(root, { onClose }) {
     });
   }
 
-  function show(item, contributor, backLabel) {
+  function show(item, contributor) {
     if (currentId === item.id && parked && phase === "open") return;
     const my = ++token;
 
@@ -381,11 +379,11 @@ export function createLightbox(root, { onClose }) {
     settleNow();
     currentId = item.id;
     phase = "opening";
-    details.innerHTML = renderItemDetails(item, contributor, backLabel);
+    details.innerHTML = renderItemDetails(item, contributor);
     root.setAttribute("aria-label", item.title);
     root.classList.remove("is-fade");
     openFrom(item, my);
-    root.querySelector("[data-back-link]")?.focus({ preventScroll: true });
+    root.querySelector("#lightbox-title")?.focus({ preventScroll: true });
   }
 
   function hide() {
@@ -426,11 +424,6 @@ export function createLightbox(root, { onClose }) {
   }
 
   root.addEventListener("click", (event) => {
-    if (event.target.closest("[data-back-link]")) {
-      event.preventDefault();
-      requestClose();
-      return;
-    }
     if (event.target.closest("[data-lightbox-close]")) requestClose();
   });
 

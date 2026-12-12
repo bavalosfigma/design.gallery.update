@@ -295,7 +295,7 @@ function renderRoute() {
     if (panelRoot.dataset.mode === "about") aboutScroll = panelRoot.scrollTop;
     canvas.setFocus({ selectedId: item.id, relatedIds: [], ensureVisible: false });
     setPanelClosed(true);
-    lightbox.show(item, contributor, backLabel());
+    lightbox.show(item, contributor);
     return;
   }
 
@@ -341,16 +341,7 @@ window.addEventListener("keydown", (event) => {
   if (event.code === "Digit1") {
     event.preventDefault();
     panelRoot.classList.toggle("is-grid");
-    return;
   }
-
-  if (event.code !== "Digit3") return;
-  const versions = [...panelRoot.querySelectorAll(":scope > .panel-version")];
-  if (!versions.length) return;
-  event.preventDefault();
-  const current = versions.findIndex((version) => !version.hidden);
-  const next = versions[(current + 1) % versions.length];
-  for (const version of versions) version.hidden = version !== next;
 });
 
 window.addEventListener("keydown", (event) => {

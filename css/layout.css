@@ -118,9 +118,7 @@ button:focus-visible,
   display: none;
 }
 
-.panel:has(.panel-version[data-version="01"]:not([hidden])),
-.panel:has(.panel-version[data-version="02"]:not([hidden])),
-.panel:has(.panel-version[data-version="04"]:not([hidden])) {
+.panel:has(.panel-version[data-version="01"]:not([hidden])) {
   background: var(--color-yellow);
 }
 
@@ -130,7 +128,6 @@ button:focus-visible,
   grid-area: 1 / 1;
 }
 
-/* Shift+3 cycles these. The open one lays out on the panel grid. */
 .panel-version:not([hidden]) {
   display: contents;
 }
@@ -138,13 +135,6 @@ button:focus-visible,
 .panel-version[hidden] {
   display: none !important;
 }
-
-.panel-version--fill:not([hidden]) {
-  display: block;
-  grid-area: 1 / 1;
-}
-
-.panel-version[data-version="05"] { background: #f0a07a; }
 
 .panel-outer,
 .panel-content {
