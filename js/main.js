@@ -387,7 +387,6 @@ function renderRoute() {
     canvas.setFocus({ selectedId: null, relatedIds: [] });
     lightbox.hide();
     showAbout();
-    setPanelClosed(false);
     syncCanvasFilterUi();
     return;
   }
@@ -402,7 +401,6 @@ function renderRoute() {
     document.title = `${item.title} — Figma.Design`;
     if (panelRoot.dataset.mode === "about") aboutScroll = panelRoot.scrollTop;
     canvas.setFocus({ selectedId: item.id, relatedIds: [], ensureVisible: false });
-    setPanelClosed(true);
     const uploads = isTeamPhoto(item) ? itemsForContributor(slugify(item.by)).uploads : [];
     lightbox.show(item, contributor, uploads);
     syncCanvasFilterUi();
