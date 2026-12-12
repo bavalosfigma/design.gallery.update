@@ -512,24 +512,34 @@ function syncModeNav() {
 }
 
 function syncCanvasFilterUi() {
+  const person = personSlugFor(wallCategory);
+  const personChip = document.querySelector("#canvas-person-chip");
+  const personChipLabel = document.querySelector("#canvas-person-chip-label");
+  for (const link of document.querySelectorAll(".canvas__mode-btn[data-mode]")) {
+    link.hidden = Boolean(person);
+  }
+  if (personChip && personChipLabel) {
+    personChip.hidden = !person;
+    if (person) {
+      const name = contributorForSlug(person)?.name ?? person;
+      personChipLabel.textContent = firstName(name);
+      personChip.setAttribute("aria-label", `Remove ${name} filter`);
+    }
+  }
+
   const wrap = document.querySelector(".canvas__filter-wrap");
-  if (wrap) wrap.hidden = wallCategory === TEAM_SLUG;
+  if (wrap) wrap.hidden = wallCategory === TEAM_SLUG || Boolean(person);
   const menu = document.querySelector("#canvas-filter-menu");
   const chip = document.querySelector("#canvas-filter-chip");
   const chipLabel = document.querySelector("#canvas-filter-chip-label");
   const toggle = document.querySelector("#canvas-filter-toggle");
   if (!menu || !chip || !chipLabel || !toggle) return;
 
-  const person = personSlugFor(wallCategory);
-  const filtered = FILTER_TAGS.has(wallCategory) || Boolean(person);
+  const filtered = FILTER_TAGS.has(wallCategory);
   chip.hidden = !filtered;
   toggle.hidden = filtered;
-  if (person) {
-    if (!menu.hidden) setFilterMenuOpen(false);
-    const name = contributorForSlug(person)?.name ?? person;
-    chipLabel.textContent = firstName(name);
-    chip.setAttribute("aria-label", `Remove ${name} filter`);
-  } else if (filtered) {
+  if (person && !menu.hidden) setFilterMenuOpen(false);
+  if (filtered) {
     const label = filterLabelForSlug(wallCategory);
     chipLabel.textContent = label;
     chip.setAttribute("aria-label", `Remove ${label} filter`);
@@ -571,8 +581,12 @@ function initCanvasFilter() {
 
   chip.addEventListener("click", (event) => {
     event.stopPropagation();
-    if (personSlugFor(wallCategory)) leavePersonFilter();
-    else clearWallFilter();
+    clearWallFilter();
+  });
+
+  document.querySelector("#canvas-person-chip")?.addEventListener("click", (event) => {
+    event.stopPropagation();
+    leavePersonFilter();
   });
 
   document.addEventListener("click", (event) => {
