@@ -47,7 +47,7 @@
   );
 }
 
-@media (max-width: 760px) {
+@media (max-width: 768px) {
   .app:not(.panel-closed) .canvas__empty {
     right: 0;
   }

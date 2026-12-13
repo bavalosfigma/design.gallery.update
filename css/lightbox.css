@@ -84,10 +84,16 @@
   margin-top: 4px;
   font-family: var(--font-sans);
   font-weight: 700;
-  font-size: 24px;
+  font-size: var(--font-size-body);
   font-variation-settings: "wdth" 100;
-  line-height: 1.1;
-  letter-spacing: -0.48px;
+  line-height: var(--line-height-body);
+  letter-spacing: var(--letter-spacing-body);
+}
+
+@media (max-width: 768px) {
+  .lightbox__details .lightbox__description {
+    font-size: 17px;
+  }
 }
 
 .lightbox__details a {

@@ -43,6 +43,12 @@
   --font-size-about: clamp(22px, 2.8vw, 40px);
   --line-height-about: 0.95;
 
+  --font-size-body: 24px;
+  --line-height-body: 1.1;
+  --letter-spacing-body: -0.02em;
+  --font-size-section-title: 48px;
+  --letter-spacing-section-title: -0.04em;
+
   --page-pad: 20px;
   --page-bottom-pad: 17px;
   --scroll-end-pad: 32px;
@@ -77,4 +83,12 @@
   --site-nav-offset: calc(
     var(--site-nav-top) + var(--site-nav-height) + var(--site-nav-gap)
   );
+}
+
+/* Mobile breakpoint is 768px everywhere (CSS and MOBILE_QUERY in js/breakpoints.js). */
+@media (max-width: 1440px) {
+  :root {
+    --font-size-body: 21px;
+    --font-size-section-title: 42px;
+  }
 }

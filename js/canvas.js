@@ -59,14 +59,24 @@ export function createGalleryCanvas(
     const view = root.getBoundingClientRect();
     const panel = document.querySelector("#panel");
     let width = view.width;
-    if (panel) {
+    let height = view.height;
+    const shell = panel?.closest(".panel-shell");
+    const shellStyle = shell ? getComputedStyle(shell) : null;
+    // Mobile drawers cover the wall when open, so frame against their closed resting size instead.
+    const edge = shellStyle?.getPropertyValue("--drawer-edge").trim();
+    const rest = parseFloat(shellStyle?.getPropertyValue("--drawer-rest")) || 0;
+    if (edge === "bottom") {
+      height = Math.max(0, view.height - rest);
+    } else if (edge === "overlay") {
+      width = Math.max(0, view.width - rest);
+    } else if (panel) {
       // While the intro holds the drawer off-screen, frame the wall as if it were open.
       const panelLeft = panel.closest(".app.is-intro:not(.panel-closed)")
         ? view.right - panel.offsetWidth
         : panel.getBoundingClientRect().left;
       width = Math.max(0, Math.min(view.right, panelLeft) - view.left);
     }
-    return { width, height: view.height };
+    return { width, height };
   }
 
   function contentBounds() {

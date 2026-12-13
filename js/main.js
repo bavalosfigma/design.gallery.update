@@ -28,6 +28,7 @@ import { initPanelTimeline } from "./panel-timeline.js";
 import { createGalleryCanvas } from "./canvas.js";
 import { initAgentation } from "./agentation.js";
 import { initPanelMusic } from "./panel-music.js";
+import { mobileMedia } from "./breakpoints.js";
 import { motionTo, prefersReducedMotion } from "./motion-ui.js";
 
 const LOADER_MIN_MS = 600;
@@ -620,6 +621,12 @@ function initCanvasFilter() {
 
   syncCanvasFilterUi();
 }
+
+if (mobileMedia.matches) setPanelClosed(true);
+mobileMedia.addEventListener("change", (event) => {
+  if (lightbox.isVisible()) return;
+  setPanelClosed(event.matches);
+});
 
 renderRoute();
 collectionShown.finally(() => {
