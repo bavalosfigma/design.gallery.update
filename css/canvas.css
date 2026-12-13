@@ -14,6 +14,18 @@
     var(--color-white);
 }
 
+.is-custom-bg .app[data-person="lucas"] .canvas {
+  background: url("../assets/backgrounds/lucas-sky.jpg") center / cover no-repeat;
+}
+
+.is-custom-bg .app[data-person="chloe"] .canvas {
+  background: url("../assets/backgrounds/chloe-waterfall.jpg") center / cover no-repeat;
+}
+
+.is-custom-bg .app[data-person="taryn-cowart"] .canvas {
+  background: url("../assets/backgrounds/taryn-sunset.jpg") center / cover no-repeat;
+}
+
 .canvas__stage.is-panning,
 .canvas__stage.is-panning * {
   cursor: grabbing;
@@ -420,6 +432,8 @@ body:has(.lightbox:not([hidden])) .canvas__keys {
   flex-direction: column;
   gap: 10px;
   margin: 0;
+  padding: 10px 12px;
+  background: var(--color-white);
   font-family: var(--font-mono);
   font-weight: 400;
   font-size: 11px;

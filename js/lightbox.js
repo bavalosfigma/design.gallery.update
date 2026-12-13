@@ -389,6 +389,8 @@ export function createLightbox(root, { onClose }) {
       root.hidden = false;
       root.classList.add("is-open");
       fadeChrome(true);
+      stopMotion(parked.img);
+      parked.img.style.opacity = "";
       const from = getComputedStyle(parked.img).transform || REST;
       fly(parked.img, from, REST, my, () => {
         if (my !== token) return;
@@ -407,7 +409,7 @@ export function createLightbox(root, { onClose }) {
     root.querySelector("#lightbox-title")?.focus({ preventScroll: true });
   }
 
-  function hide() {
+  function hide({ fade = false } = {}) {
     if (phase === "closed" || phase === "closing") return;
     const my = ++token;
     const id = currentId;
@@ -421,6 +423,22 @@ export function createLightbox(root, { onClose }) {
     fadeChrome(false);
 
     const img = parked.img;
+    if (fade) {
+      if (prefersReducedMotion()) {
+        finishClose(my, id);
+        return;
+      }
+      let settled = false;
+      const finish = () => {
+        if (settled || my !== token) return;
+        settled = true;
+        finishClose(my, id);
+      };
+      const controls = motionTo(img, { opacity: 0 }, { duration: 0.32, ease: "easeOut", onComplete: finish });
+      controls.finished?.then(finish, () => {});
+      return;
+    }
+
     const piece = parked.piece;
     const dest = layoutBox(img);
     const slot = piece ? slotPose(piece, img) : null;

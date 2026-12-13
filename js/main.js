@@ -388,7 +388,7 @@ function renderRoute() {
   if (route.name === "work") {
     document.title = wallCategory === "all" ? "Figma.Design — Gallery" : `Figma.Design — ${catLabel}`;
     canvas.setFocus({ selectedId: null, relatedIds: [] });
-    lightbox.hide();
+    lightbox.hide({ fade: Boolean(person) });
     showAbout();
     syncCanvasFilterUi();
     return;
@@ -425,7 +425,7 @@ function renderRoute() {
       relatedIds: [...uploads, ...teamPhotos].map((item) => item.id),
       ensureVisible: true,
     });
-    lightbox.hide();
+    lightbox.hide({ fade: true });
     showRoute(renderContributorPage(contributor, uploads, backLabel()), contributor.name);
     setPanelClosed(false);
   }
@@ -532,6 +532,11 @@ window.addEventListener("keydown", (event) => {
     syncCanvasFilterUi();
   }
 
+  if (event.code === "Digit3") {
+    event.preventDefault();
+    document.documentElement.classList.toggle("is-custom-bg");
+  }
+
   if (event.code === "KeyA" && !lightbox.isVisible()) {
     event.preventDefault();
     canvas.toggleOrganized();
@@ -610,6 +615,8 @@ function syncCanvasFilterUi() {
   const person = personSlugFor(wallCategory);
   const personChip = document.querySelector("#canvas-person-chip");
   const personChipLabel = document.querySelector("#canvas-person-chip-label");
+  if (person) app.dataset.person = person;
+  else delete app.dataset.person;
   for (const link of document.querySelectorAll(".canvas__mode-btn[data-mode]")) {
     link.hidden = Boolean(person);
   }
@@ -625,7 +632,7 @@ function syncCanvasFilterUi() {
     personChip.hidden = !person;
     if (person) {
       const name = contributorForSlug(person)?.name ?? person;
-      personChipLabel.textContent = firstName(name);
+      personChipLabel.textContent = `${firstName(name)}'s Page`;
       personChip.setAttribute("aria-label", `Remove ${name} filter`);
     }
   }
