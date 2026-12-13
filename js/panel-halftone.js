@@ -85,6 +85,32 @@ function createProgram(gl) {
   return program;
 }
 
+const timelineRenderers = new WeakMap();
+
+function syncTimelineHalftoneSize(wrap, img) {
+  const slide = wrap.closest(".panel-timeline__slide");
+  if (!slide || !img.naturalWidth) return false;
+
+  const maxH = Number.parseFloat(getComputedStyle(wrap).maxHeight);
+  if (!Number.isFinite(maxH) || maxH <= 0) return false;
+
+  const maxW = slide.clientWidth;
+  if (!maxW) return false;
+
+  const ar = img.naturalWidth / img.naturalHeight;
+  let h = maxH;
+  let w = h * ar;
+  if (w > maxW) {
+    w = maxW;
+    h = w / ar;
+  }
+
+  wrap.style.aspectRatio = "";
+  wrap.style.width = `${Math.round(w)}px`;
+  wrap.style.height = `${Math.round(h)}px`;
+  return true;
+}
+
 export function mountHalftoneImage(img) {
   if (img.dataset.halftoneReady === "1" || img.closest(".panel-halftone")) return () => {};
 
@@ -170,7 +196,9 @@ export function mountHalftoneImage(img) {
     gl.useProgram(program);
     gl.uniform1i(uTex, 0);
 
-    wrap.style.aspectRatio = `${img.naturalWidth} / ${img.naturalHeight}`;
+    if (!syncTimelineHalftoneSize(wrap, img)) {
+      wrap.style.aspectRatio = `${img.naturalWidth} / ${img.naturalHeight}`;
+    }
     uploadTexture();
     ready = true;
     render();
@@ -178,8 +206,15 @@ export function mountHalftoneImage(img) {
     img.dataset.halftoneReady = "1";
     wrap.classList.add("is-halftone-ready");
 
-    const ro = new ResizeObserver(() => render());
+    if (wrap.closest(".panel-timeline__slide")) timelineRenderers.set(wrap, render);
+
+    const ro = new ResizeObserver(() => {
+      syncTimelineHalftoneSize(wrap, img);
+      render();
+    });
     ro.observe(wrap);
+    const slide = wrap.closest(".panel-timeline__slide");
+    if (slide) ro.observe(slide);
     releaseRender = () => ro.disconnect();
   }
 
@@ -197,6 +232,7 @@ export function mountHalftoneImage(img) {
   boot();
 
   return () => {
+    timelineRenderers.delete(wrap);
     whenVisible.disconnect();
     roSize.disconnect();
     releaseRender();
@@ -206,6 +242,16 @@ export function mountHalftoneImage(img) {
     img.removeAttribute("data-halftone-ready");
     wrap.replaceWith(img);
   };
+}
+
+export function remeasureTimelineHalftones(root) {
+  root.querySelectorAll(".panel-timeline__slide .panel-halftone").forEach((wrap) => {
+    const img = wrap.querySelector(".panel-halftone__img");
+    const render = timelineRenderers.get(wrap);
+    if (!img?.naturalWidth || !render) return;
+    syncTimelineHalftoneSize(wrap, img);
+    render();
+  });
 }
 
 export function initPanelHalftone(root) {

@@ -1,3 +1,4 @@
+import { remeasureTimelineHalftones } from "./panel-halftone.js";
 import { EASE, motionTo, prefersReducedMotion, stopMotion } from "./motion-ui.js";
 
 const OFFSET = 108;
@@ -84,7 +85,9 @@ function initCarousel(root) {
     });
 
     root.dataset.slide = String(index);
-    return Promise.all(moves);
+    return Promise.all(moves).then(() => {
+      remeasureTimelineHalftones(root);
+    });
   };
 
   const step = (dir) => {
