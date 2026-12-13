@@ -58,10 +58,11 @@
   --layout-cols-canvas: 6;
   --grid-cols-split: 6;
   --grid-cols-full: 8;
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
   --transition-layout: 320ms cubic-bezier(0.4, 0, 0.2, 1);
   --transition-archive-shift: 800ms cubic-bezier(0.45, 0, 0.55, 1);
   --transition-grid-image: 520ms cubic-bezier(0.45, 0, 0.55, 1);
-  --transition-panel-slide: 800ms cubic-bezier(0.45, 0, 0.55, 1);
+  --transition-panel-slide: 800ms var(--ease-out-quint);
   --transition-archive-hover-bg: 380ms cubic-bezier(0.4, 0, 0.2, 1);
   --site-nav-bg: rgb(255 255 255 / 10%);
   --site-nav-blur: 40px;

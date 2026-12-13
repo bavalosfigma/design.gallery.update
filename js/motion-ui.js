@@ -2,7 +2,9 @@ import { animate, cancelFrame, frame } from "motion";
 
 export { cancelFrame, frame };
 
-export const EASE = [0.22, 1, 0.36, 1];
+/** ease-out quint — keep in sync with `--ease-out-quint` in tokens.css */
+export const EASE_OUT_QUINT = [0.22, 1, 0.36, 1];
+export const EASE = EASE_OUT_QUINT;
 
 export function prefersReducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
