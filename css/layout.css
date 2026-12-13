@@ -19,7 +19,7 @@ body {
 }
 
 :root {
-  --panel-min-width: 400px;
+  --panel-min-width: 420px;
   --panel-max-width: 480px;
   --panel-share: calc((100vw - (2 * var(--page-pad)) - var(--column-gap)) * 2 / 8);
 }
