@@ -498,3 +498,10 @@ body:has(.lightbox:not([hidden])) .canvas__organize {
 .piece.is-related {
   z-index: 20;
 }
+
+/* The open side sheet covers the wall, so its floating controls step back until it closes. */
+@media (max-width: 768px) {
+  .app:not(.panel-closed) :is(.canvas__mode, .canvas__filter-wrap, .canvas__person-info, .canvas__organize) {
+    visibility: hidden;
+  }
+}

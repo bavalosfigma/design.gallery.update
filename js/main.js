@@ -29,6 +29,7 @@ import { createGalleryCanvas } from "./canvas.js";
 import { initAgentation } from "./agentation.js";
 import { initPanelMusic } from "./panel-music.js";
 import { mobileMedia } from "./breakpoints.js";
+import { initPanelSheet } from "./panel-sheet.js";
 import { motionTo, prefersReducedMotion } from "./motion-ui.js";
 
 const LOADER_MIN_MS = 600;
@@ -621,6 +622,15 @@ function initCanvasFilter() {
 
   syncCanvasFilterUi();
 }
+
+initPanelSheet({
+  app,
+  shell: panelShell,
+  handles: [panelTab, document.querySelector("[data-panel-edge]")].filter(Boolean),
+  axis: "x",
+  setClosed: setPanelClosed,
+});
+document.querySelector("[data-panel-scrim]")?.addEventListener("click", () => setPanelClosed(true));
 
 if (mobileMedia.matches) setPanelClosed(true);
 mobileMedia.addEventListener("change", (event) => {

@@ -335,20 +335,73 @@ button:focus-visible,
   text-decoration: none;
 }
 
+.panel-edge,
+.panel-scrim {
+  display: none;
+}
+
 @media (max-width: 768px) {
   .site-nav {
     max-width: calc(100vw - (2 * var(--page-pad)));
   }
 
+  /* Side sheet: hidden off the right edge at rest, nearly full width when open. */
   .panel-shell {
+    --drawer-edge: overlay;
+    --drawer-rest: 0px;
     right: 0;
-    width: clamp(var(--panel-min-width), calc(100vw - 28px), var(--panel-max-width));
+    width: calc(100vw - 48px);
+    box-shadow: -1px 0 0 rgb(0 0 0 / 12%), -12px 0 32px rgb(0 0 0 / 10%);
+    transform: translateX(0);
+  }
+
+  .app.panel-closed .panel-shell {
+    transform: translateX(100%);
+    box-shadow: none;
+  }
+
+  .app.is-intro .panel-shell {
+    transform: translateX(calc(100% + 16px));
   }
 
   .panel {
-    padding-top: var(--site-nav-height);
-    padding-left: 0;
-    padding-right: 0;
+    padding: 0;
+  }
+
+  .panel-tab {
+    transform: translate(calc(-100% - 6px), -50%);
+    touch-action: none;
+  }
+
+  .panel-tab::before {
+    inset: -24px -20px;
+  }
+
+  .panel-edge {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    display: block;
+    width: 20px;
+    touch-action: none;
+  }
+
+  .panel-scrim {
+    position: absolute;
+    z-index: 4;
+    inset: 0;
+    display: block;
+    background: rgb(255 255 255 / 60%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--transition-panel-slide);
+  }
+
+  .app:not(.panel-closed):not(.is-intro) .panel-scrim {
+    opacity: 1;
+    pointer-events: auto;
   }
 }
 
