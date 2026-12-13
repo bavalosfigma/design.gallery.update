@@ -53,6 +53,7 @@ function hideLoader() {
 const app = document.querySelector("#app");
 const panelShell = document.querySelector("#panel-shell");
 const panelTab = document.querySelector(".panel-tab");
+const panelClose = document.querySelector(".panel-close");
 const panelRoot = document.querySelector("#panel");
 const panelAbout = document.querySelector("#panel-about");
 const panelRoute = document.querySelector("#panel-route");
@@ -431,6 +432,10 @@ document.querySelector('.canvas__mode-btn[data-mode="gallery"]')?.addEventListen
 
 panelTab?.addEventListener("click", () => {
   setPanelClosed(!app.classList.contains("panel-closed"));
+});
+
+panelClose?.addEventListener("click", () => {
+  setPanelClosed(true);
 });
 
 panelRoute?.addEventListener("click", (event) => {

@@ -88,6 +88,13 @@
   align-items: flex-start;
   gap: 8px;
   pointer-events: auto;
+  opacity: 1;
+  transition: opacity var(--transition-panel-slide);
+}
+
+.app:not(.panel-closed):not(.is-intro) .canvas__mode {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .canvas__mode-btn {
@@ -133,6 +140,13 @@ body:has(.lightbox:not([hidden])) .canvas__mode {
   bottom: var(--page-bottom-pad);
   max-width: calc(100vw - (2 * var(--page-pad)));
   pointer-events: auto;
+  opacity: 1;
+  transition: opacity var(--transition-panel-slide);
+}
+
+.app:not(.panel-closed):not(.is-intro) .canvas__filter-wrap {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .canvas__filter {
