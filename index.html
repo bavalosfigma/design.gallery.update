@@ -56,6 +56,22 @@
         <nav class="canvas__mode" aria-label="Site sections">
           <a class="canvas__mode-btn" href="#/work" data-mode="gallery">Gallery</a>
           <a class="canvas__mode-btn" href="#/team" data-mode="team">Team</a>
+          <div class="canvas__more" id="canvas-more" hidden>
+            <button
+              type="button"
+              class="canvas__mode-btn canvas__more-toggle"
+              id="canvas-more-toggle"
+              aria-expanded="false"
+              aria-controls="canvas-more-menu"
+            >
+              More <span class="canvas__more-icon" id="canvas-more-icon" aria-hidden="true">+</span>
+            </button>
+            <div class="canvas__more-menu" id="canvas-more-menu" hidden>
+              <button type="button" class="canvas__mode-btn" data-more="playground">Playground</button>
+              <button type="button" class="canvas__mode-btn" data-more="thoughts">Thoughts</button>
+              <button type="button" class="canvas__mode-btn" data-more="community">Community</button>
+            </div>
+          </div>
           <button
             type="button"
             class="canvas__filter-chip"
@@ -64,6 +80,10 @@
             aria-label="Remove person filter"
           >
             <span class="canvas__filter-chip-label" id="canvas-person-chip-label"></span>
+            <span class="canvas__filter-chip-x" aria-hidden="true">×</span>
+          </button>
+          <button type="button" class="canvas__filter-chip" id="canvas-section-chip" hidden>
+            <span class="canvas__filter-chip-label" id="canvas-section-chip-label"></span>
             <span class="canvas__filter-chip-x" aria-hidden="true">×</span>
           </button>
         </nav>
@@ -98,8 +118,55 @@
           </div>
         </div>
         <dl class="canvas__person-info" id="canvas-person-info" hidden></dl>
-        <div class="canvas__world" id="canvas-world"></div>
+        <div class="canvas__keys">
+          <ul class="canvas__keys-list" id="canvas-keys-list" hidden>
+            <li>
+              <span class="canvas__keys-label">Auto layout</span>
+              <kbd class="canvas__key canvas__key--icon" aria-label="Shift">
+                <img src="/icons/shift-arrow.svg" width="16" height="16" alt="" />
+              </kbd>
+              <kbd class="canvas__key">A</kbd>
+            </li>
+            <li>
+              <span class="canvas__keys-label">Show outlines</span>
+              <kbd class="canvas__key canvas__key--icon" aria-label="Shift">
+                <img src="/icons/shift-arrow.svg" width="16" height="16" alt="" />
+              </kbd>
+              <kbd class="canvas__key">O</kbd>
+            </li>
+            <li>
+              <span class="canvas__keys-label">V2 Expansion</span>
+              <kbd class="canvas__key canvas__key--icon" aria-label="Shift">
+                <img src="/icons/shift-arrow.svg" width="16" height="16" alt="" />
+              </kbd>
+              <kbd class="canvas__key">2</kbd>
+            </li>
+          </ul>
+          <button
+            type="button"
+            class="canvas__keys-toggle"
+            id="canvas-keys-toggle"
+            aria-label="Keyboard shortcuts"
+            aria-expanded="false"
+            aria-controls="canvas-keys-list"
+          >?</button>
+        </div>
+        <div class="canvas__stages" id="canvas-stages"></div>
+        <section class="thoughts" id="thoughts" aria-label="Thoughts" hidden>
+          <ul class="thoughts__cards"></ul>
+        </section>
+        <section class="community" id="community" aria-label="Community" hidden>
+          <ul class="community__world"></ul>
+        </section>
+        <section class="playground" id="playground" aria-label="Playground" hidden>
+          <canvas class="playground__surface" aria-label="Drawing canvas"></canvas>
+          <button type="button" class="playground__clear">Clear</button>
+        </section>
       </main>
+      <aside class="article-drawer" id="article-drawer" aria-labelledby="article-drawer-title" aria-hidden="true">
+        <button type="button" class="article-drawer__close" aria-label="Close article">×</button>
+        <article class="article-drawer__content"></article>
+      </aside>
       <div class="panel-shell" id="panel-shell">
         <button
           type="button"
@@ -279,7 +346,7 @@
             <hr class="panel-v01__rule" aria-hidden="true" />
             <section class="panel-intro panel-v01__philosophy">
               <p class="panel-v01__section-title">Who we are</p>
-              <p class="panel-intro__body">We build as a studio inside a product company. These are the traits we hire for and the bar we hold each other to.</p>
+              <p class="panel-intro__body">We're a little studio tucked inside a product company, and we tend to run with things and play our way there. It's a low-ego, wildly talented bunch where good ideas bubble up from anywhere, and making things together has been part of who we are since day one. Pull up a chair and say hi.</p>
               <img
                 class="panel-v01__phil-photo"
                 data-halftone
@@ -293,23 +360,23 @@
               <ul class="panel-v01__phil-list">
                 <li>
                   <p class="panel-v01__phil-term">Thoughtful</p>
-                  <p class="panel-v01__phil-copy">We slow down enough to see who we're designing for and what we're asking of them.</p>
+                  <p class="panel-v01__phil-copy">People here take pride in going beyond the surface. It shows up in our craft, our rituals, our practices, and even our personal lives.</p>
                 </li>
                 <li>
                   <p class="panel-v01__phil-term">Curious</p>
-                  <p class="panel-v01__phil-copy">We follow tangents, ask plain questions, and let surprises rewrite the brief.</p>
+                  <p class="panel-v01__phil-copy">We always ask why at the start of a project. We're in constant, curious pursuit of learning and understanding.</p>
                 </li>
                 <li>
                   <p class="panel-v01__phil-term">Riffers</p>
-                  <p class="panel-v01__phil-copy">We sketch in the open, build on half-ideas, and ship when the chorus lands.</p>
-                </li>
-                <li>
-                  <p class="panel-v01__phil-term">Makers</p>
-                  <p class="panel-v01__phil-copy">We'd rather have something clickable than another deck. Proof lives in the prototype.</p>
+                  <p class="panel-v01__phil-copy">Everyone is welcome and encouraged to CMD+D and drop a riff. Riffing should be playful, exciting, and uplifting.</p>
                 </li>
                 <li>
                   <p class="panel-v01__phil-term">Humble</p>
-                  <p class="panel-v01__phil-copy">We treat feedback as material, not judgment, and leave ego out of the critique.</p>
+                  <p class="panel-v01__phil-copy">We're quick to praise others, truly internalizing that nothing great is made alone. We center ourselves on our team's accomplishments.</p>
+                </li>
+                <li>
+                  <p class="panel-v01__phil-term">Makers</p>
+                  <p class="panel-v01__phil-copy">We LOVE a good side project. All that thoughtful, curious, humble riffing comes together in the joy of making things, and putting something into the world we're proud of.</p>
                 </li>
               </ul>
             </section>

@@ -3,19 +3,14 @@ import { escapeHtml } from "./html.js";
 import { firstName } from "./names.js";
 import { isTeamPhoto, personHrefForSlug } from "./people.js";
 import { slugify } from "./slug.js";
+import { thumbPath } from "./thumb-path.js";
 import { GRID_COLS, PIECE_GAP, layoutGrid, layoutPieces, relaxMeasured } from "./canvas-layout.js";
 import { animate } from "motion";
 import { EASE, motionTo, prefersReducedMotion, stopMotion } from "./motion-ui.js";
 
 const DRAG_THRESHOLD = 6;
-const GRID_MARGIN = 32;
-const GRID_LINE = 1;
-const GRID_PAD_X = 24;
-const GRID_PAD_TOP = 24;
-const GRID_PAD_BOTTOM = 20;
-const GRID_BLOCK_GAP = 14;
-const GRID_CAPTION = 102;
 const GRID_MIN_CELL = 168;
+const GRID_GAP = 8;
 const SWAP_SHIFT = 24;
 const SWAP_STAGGER = 0.025;
 const SWAP_STAGGER_MAX = 0.3;
@@ -24,9 +19,9 @@ const INTRO_LOAD_TIMEOUT = 20000;
 
 export function createGalleryCanvas(
   root,
-  { onOpenItem, onOpenPerson, onClear, onIntroReady, onIntroProgress },
+  { onOpenItem, onOpenPerson, onClear, onIntroReady, onIntroProgress, loadTimeout = INTRO_LOAD_TIMEOUT },
 ) {
-  const world = root.querySelector("#canvas-world");
+  const world = root.querySelector(".canvas__world");
   const organizeBtn = root.querySelector(".canvas__organize");
   let pieces = [];
   let items = [];
@@ -55,8 +50,22 @@ export function createGalleryCanvas(
   let collection = {};
   let hasRendered = false;
 
+  // The grid sizes to where the drawer will come to rest, not where it is mid-slide.
+  // On mobile the open drawer covers the whole canvas, so the grid keeps its closed width.
+  function restingViewWidth(view) {
+    const shell = document.querySelector("#panel-shell");
+    const app = shell?.closest(".app");
+    if (!shell || !app) return view.width;
+    const peek = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--panel-peek")) || 0;
+    const open = !app.classList.contains("panel-closed");
+    const overlay = matchMedia("(max-width: 760px)").matches;
+    const covered = open && !overlay ? shell.offsetWidth : peek;
+    return Math.max(0, view.width - covered);
+  }
+
   function viewSize() {
     const view = root.getBoundingClientRect();
+    if (organized) return { width: restingViewWidth(view), height: view.height };
     const panel = document.querySelector("#panel");
     let width = view.width;
     if (panel) {
@@ -82,16 +91,18 @@ export function createGalleryCanvas(
     }
     if (!pieces.length) return { minX: 0, minY: 0, maxX: 0, maxY: 0 };
     const slop = 72;
-    return { minX: minX - slop, minY: minY - slop, maxX: maxX + slop, maxY: maxY + slop };
+    const slopX = organized ? 0 : slop;
+    return { minX: minX - slopX, minY: minY - slop, maxX: maxX + slopX, maxY: maxY + slop };
   }
 
   function panLimits() {
     const view = viewSize();
     const bounds = contentBounds();
     const pad = 36;
+    const padX = organized ? 0 : pad;
     const padBottom = organized ? 72 : pad;
-    let minX = view.width - pad - bounds.maxX;
-    let maxX = pad - bounds.minX;
+    let minX = view.width - padX - bounds.maxX;
+    let maxX = padX - bounds.minX;
     let minY = view.height - padBottom - bounds.maxY;
     let maxY = pad - bounds.minY;
     if (minX > maxX) {
@@ -257,14 +268,41 @@ export function createGalleryCanvas(
     );
   }
 
+  function syncOrganizedPiece(el) {
+    const media = el.querySelector(".piece__media");
+    const img = media?.querySelector("img");
+    if (media) {
+      media.style.minHeight = "";
+      media.style.height = "";
+    }
+    if (img) {
+      img.style.width = "";
+      img.style.height = "";
+      img.style.transform = "";
+    }
+  }
+
   function applyPiece(el, piece, tween = false) {
     el.style.setProperty("--piece-z", String(piece.z || 1));
     const rot = piece.rot || 0;
-    const transform = `translate3d(${piece.x}px, ${piece.y}px, 0) rotate(${rot}deg)`;
-    const width = `${piece.w}px`;
-    const nextHeight = organized ? `${piece.h}px` : "";
-    const media = el.querySelector(".piece__media");
-    if (media && organized) media.style.minHeight = "";
+    const transform = `translate3d(${Math.round(piece.x)}px, ${Math.round(piece.y)}px, 0) rotate(${rot}deg)`;
+    const width = `${Math.round(piece.w)}px`;
+    if (organized) {
+      const boxHeight = `${Math.round(piece.h)}px`;
+      stopMotion(el);
+      syncOrganizedPiece(el);
+      el.style.width = width;
+      el.style.height = boxHeight;
+      if (tween && !prefersReducedMotion()) {
+        motionTo(el, { transform }, { duration: 0.52, ease: EASE });
+      } else {
+        el.style.transform = transform;
+      }
+      return;
+    }
+
+    syncOrganizedPiece(el);
+    const nextHeight = "";
     if (!tween || prefersReducedMotion()) {
       stopMotion(el);
       el.style.width = width;
@@ -272,24 +310,17 @@ export function createGalleryCanvas(
       el.style.transform = transform;
       return;
     }
-    const keyframes = { width, transform };
-    if (nextHeight) {
-      if (!el.style.height) el.style.height = `${Math.max(1, el.getBoundingClientRect().height)}px`;
-      keyframes.height = nextHeight;
-    } else {
-      el.style.height = "";
-    }
-    motionTo(el, keyframes, { duration: 0.52, ease: EASE });
+    stopMotion(el);
+    el.style.height = "";
+    motionTo(el, { width, transform }, { duration: 0.52, ease: EASE });
   }
 
   function gridMetrics() {
     const view = viewSize();
-    const available = Math.max(0, view.width - GRID_MARGIN * 2);
-    const fitted = Math.floor((available + (GRID_COLS - 1) * GRID_LINE) / GRID_COLS);
-    const cellW = Math.max(GRID_MIN_CELL, fitted);
-    const image = Math.max(96, cellW - GRID_PAD_X * 2);
-    const cellH = GRID_PAD_TOP + image + GRID_BLOCK_GAP + GRID_CAPTION + GRID_PAD_BOTTOM;
-    return { cellW, cellH, margin: GRID_MARGIN, line: GRID_LINE };
+    const fit = Math.floor((view.width + GRID_GAP) / (GRID_MIN_CELL + GRID_GAP));
+    const cols = Math.max(1, Math.min(GRID_COLS, fit));
+    const cellW = Math.floor((view.width - (cols - 1) * GRID_GAP) / cols);
+    return { cellW, cellH: cellW, margin: 0, line: 0, gap: GRID_GAP, cols };
   }
 
   function bindPieces(laid) {
@@ -307,6 +338,7 @@ export function createGalleryCanvas(
 
   function paintPieces(tween = false) {
     for (const el of pieceElements()) {
+      stopMotion(el);
       const piece = pieceById(el.dataset.itemId);
       if (piece) applyPiece(el, piece, tween);
     }
@@ -316,55 +348,6 @@ export function createGalleryCanvas(
     for (const img of world.querySelectorAll(".piece__media img")) {
       stopMotion(img);
       img.style.transform = "";
-    }
-  }
-
-  function fadeRules(visible, tween) {
-    const rules = world.querySelector(":scope > .canvas__rules");
-    if (!rules) return;
-    if (!tween || prefersReducedMotion()) {
-      stopMotion(rules);
-      rules.style.opacity = visible ? "1" : "0";
-      rules.style.visibility = visible ? "visible" : "hidden";
-      return;
-    }
-    if (visible) {
-      rules.style.visibility = "visible";
-      motionTo(rules, { opacity: 1 }, { duration: 0.28, ease: "easeOut" });
-      return;
-    }
-    const controls = motionTo(rules, { opacity: 0 }, { duration: 0.28, ease: "easeOut" });
-    controls.finished?.then(() => {
-      if (!organized) rules.style.visibility = "hidden";
-    }, () => {});
-  }
-
-  function ensureRules() {
-    let rules = world.querySelector(":scope > .canvas__rules");
-    if (!rules) {
-      rules = document.createElement("div");
-      rules.className = "canvas__rules";
-      world.prepend(rules);
-    }
-    return rules;
-  }
-
-  function renderRules(rows, metrics) {
-    const rules = ensureRules();
-    rules.replaceChildren();
-    if (!organized || !rows || !metrics) return;
-    const strideX = metrics.cellW - metrics.line;
-    const strideY = metrics.cellH - metrics.line;
-    const count = rows * GRID_COLS;
-    for (let i = 0; i < count; i++) {
-      const cell = document.createElement("div");
-      cell.className = "canvas__cell";
-      const col = i % GRID_COLS;
-      const row = Math.floor(i / GRID_COLS);
-      cell.style.width = `${metrics.cellW}px`;
-      cell.style.height = `${metrics.cellH}px`;
-      cell.style.transform = `translate3d(${metrics.margin + col * strideX}px, ${metrics.margin + row * strideY}px, 0)`;
-      rules.appendChild(cell);
     }
   }
 
@@ -392,7 +375,7 @@ export function createGalleryCanvas(
     const rootBox = root.getBoundingClientRect();
     const header = document.querySelector("#site-header");
     const headerBottom = header ? header.getBoundingClientRect().bottom - rootBox.top : 0;
-    setPan(0, headerBottom + 12 - GRID_MARGIN);
+    setPan(0, headerBottom + 12);
   }
 
   function fitScatterHeights() {
@@ -452,17 +435,37 @@ export function createGalleryCanvas(
 
   function placeCollection({ animate = false, frame = "keep" } = {}) {
     if (!items.length) return;
+    const tween = animate && !prefersReducedMotion();
+    const onScreen = tween
+      ? new Map(pieces.map((piece) => [piece.id, { x: piece.x + panX, y: piece.y + panY, w: piece.w, rot: piece.rot || 0 }]))
+      : null;
     const metrics = organized ? gridMetrics() : null;
     const laid = organized ? layoutGrid(items, metrics) : layoutPieces(items, { maxHeight: collection.maxHeight });
     bindPieces(laid);
     if (!organized) fitScatterHeights();
-    renderRules(organized ? laid.rows : 0, metrics);
     syncOrganizeButton(animate);
-    fadeRules(organized, animate);
-    paintPieces(animate);
+    paintPieces(false);
     if (frame === "grid") frameOrganized();
     else if (frame === "scatter") frameAll();
     else setPan(panX, panY);
+    if (onScreen) tweenFromScreen(onScreen);
+  }
+
+  // The pan jumps to the new framing at once, so each piece starts from where it sat on screen
+  // under the old pan rather than from its old world position.
+  function tweenFromScreen(onScreen) {
+    for (const el of pieceElements()) {
+      const piece = pieceById(el.dataset.itemId);
+      const start = onScreen.get(el.dataset.itemId);
+      if (!piece || !start) continue;
+      const from = `translate3d(${Math.round(start.x - panX)}px, ${Math.round(start.y - panY)}px, 0) rotate(${start.rot}deg)`;
+      const to = `translate3d(${Math.round(piece.x)}px, ${Math.round(piece.y)}px, 0) rotate(${piece.rot || 0}deg)`;
+      motionTo(
+        el,
+        { transform: [from, to], width: [`${Math.round(start.w)}px`, `${Math.round(piece.w)}px`] },
+        { duration: 0.52, ease: EASE }
+      );
+    }
   }
 
   function renderPieces(nextItems) {
@@ -470,10 +473,7 @@ export function createGalleryCanvas(
     let empty = root.querySelector(".canvas__empty");
     if (!items.length) {
       pieces = [];
-      const rules = world.querySelector(":scope > .canvas__rules");
       world.replaceChildren();
-      if (rules) world.appendChild(rules);
-      renderRules(0, null);
       if (!empty) {
         empty = document.createElement("div");
         empty.className = "canvas__empty";
@@ -486,7 +486,6 @@ export function createGalleryCanvas(
       empty.innerHTML = `${cutout}<p class="canvas__empty-label">${escapeHtml(label)}</p>`;
       empty.hidden = false;
       syncOrganizeButton();
-      fadeRules(false, false);
       return;
     }
     if (empty) empty.hidden = true;
@@ -494,10 +493,7 @@ export function createGalleryCanvas(
     const metrics = organized ? gridMetrics() : null;
     const laid = organized ? layoutGrid(items, metrics) : layoutPieces(items, { maxHeight: collection.maxHeight });
     bindPieces(laid);
-
-    const rules = ensureRules();
-    world.replaceChildren(rules);
-    renderRules(organized ? laid.rows : 0, metrics);
+    world.replaceChildren();
 
     const fragment = document.createDocumentFragment();
     for (const piece of pieces) {
@@ -520,7 +516,7 @@ export function createGalleryCanvas(
       const mediaHeight = organized ? "" : ` style="min-height:${piece.h}px"`;
       el.innerHTML = `
         <div class="piece__media"${mediaHeight}>
-          <img src="${publicUrl(item.image)}" alt="${escapeHtml(item.title)}" draggable="false" decoding="async" />
+          <img src="${publicUrl(thumbPath(item.image))}" alt="${escapeHtml(item.title)}" draggable="false" decoding="async" />
         </div>
         <div class="piece__caption">
           <p class="piece__title">${escapeHtml(item.title)}</p>
@@ -530,6 +526,7 @@ export function createGalleryCanvas(
       `;
       applyPiece(el, piece);
       const img = el.querySelector("img");
+      img.addEventListener("error", () => (img.src = publicUrl(item.image)), { once: true });
       el.addEventListener("pointerenter", () => {
         if (
           organized ||
@@ -551,7 +548,6 @@ export function createGalleryCanvas(
     }
     world.appendChild(fragment);
     syncOrganizeButton();
-    fadeRules(organized, false);
     syncSelection();
     if (organized) frameOrganized();
     else frameAll();
@@ -673,13 +669,14 @@ export function createGalleryCanvas(
       if (token !== swapToken) return;
     }
     collection = options;
+    organized = Boolean(options.organized);
     root.classList.toggle("is-plain", Boolean(options.plain));
     renderPieces(nextItems);
     hasRendered = true;
     root.classList.remove("is-swapping");
     if (intro) {
       if (animated) hidePieces();
-      await piecesLoaded(INTRO_LOAD_TIMEOUT);
+      await piecesLoaded(loadTimeout);
       if (token !== swapToken) return;
       await onIntroReady?.();
     }
@@ -687,7 +684,7 @@ export function createGalleryCanvas(
     await animatePiecesIn();
   }
 
-  function setOrganized(next) {
+  function setOrganized(next, animate = true) {
     if (next === organized) return;
     organized = next;
     refitToken += 1;
@@ -695,11 +692,10 @@ export function createGalleryCanvas(
     stopInertia();
     clearPieceHovers();
     if (!items.length) {
-      syncOrganizeButton(true);
-      fadeRules(false, false);
+      syncOrganizeButton(animate);
       return;
     }
-    placeCollection({ animate: true, frame: organized ? "grid" : "scatter" });
+    placeCollection({ animate, frame: organized ? "grid" : "scatter" });
   }
 
   function activate(target) {
@@ -732,7 +728,7 @@ export function createGalleryCanvas(
 
   root.addEventListener("pointerdown", (event) => {
     if (event.button !== 0) return;
-    if (event.target.closest(".canvas__organize, .canvas__mode, .canvas__filter-wrap")) return;
+    if (event.target.closest(".canvas__organize, .canvas__mode, .canvas__filter-wrap, .canvas__keys")) return;
     if (!root.contains(event.target)) return;
     tracking = true;
     moved = false;
@@ -750,6 +746,8 @@ export function createGalleryCanvas(
 
   root.addEventListener("pointermove", (event) => {
     if (!tracking || event.pointerId !== pointerId) return;
+    // The grid scrolls with the wheel like a page; only touch drags it.
+    if (organized && event.pointerType === "mouse") return;
     const dx = event.clientX - startX;
     const dy = event.clientY - startY;
     if (!moved && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
@@ -835,6 +833,14 @@ export function createGalleryCanvas(
   });
   resize.observe(root);
 
+  const drawer = new MutationObserver(() => {
+    if (!organized || !items.length) return;
+    if (pieces[0]?.w === gridMetrics().cellW) return;
+    placeCollection({ animate: true, frame: "keep" });
+  });
+  const app = root.closest(".app");
+  if (app) drawer.observe(app, { attributes: true, attributeFilter: ["class"] });
+
   return {
     setCollection(items, options = {}) {
       stopInertia();
@@ -853,6 +859,22 @@ export function createGalleryCanvas(
       userMoved = true;
       stopInertia();
       setPan(panX + dx, panY + dy);
+    },
+    toggleOrganized() {
+      setOrganized(!organized);
+    },
+    setOrganized(next, { animate = true } = {}) {
+      setOrganized(Boolean(next), animate);
+    },
+    isOrganized() {
+      return organized;
+    },
+    destroy() {
+      swapToken += 1;
+      refitToken += 1;
+      stopInertia();
+      resize.disconnect();
+      drawer.disconnect();
     },
   };
 }

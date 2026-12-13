@@ -19,6 +19,7 @@ body {
 }
 
 :root {
+  --panel-peek: 32px;
   --panel-min-width: 420px;
   --panel-max-width: 480px;
   --panel-share: calc((100vw - (2 * var(--page-pad)) - var(--column-gap)) * 2 / 8);
@@ -226,7 +227,7 @@ button:focus-visible,
 }
 
 .app.panel-closed .panel-shell {
-  transform: translateX(calc(100% - 32px));
+  transform: translateX(calc(100% - var(--panel-peek)));
 }
 
 .app.panel-closed .panel {
@@ -405,12 +406,69 @@ button:focus-visible,
   }
 }
 
+/* Shift+O. Figma-style outline view: no fills, one black stroke on every layer. */
+html.is-outlines,
+html.is-outlines body {
+  background: var(--color-white) !important;
+}
+
+html.is-outlines body *,
+html.is-outlines body *::before,
+html.is-outlines body *::after {
+  background: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  filter: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-color: var(--color-black) !important;
+  color: transparent !important;
+  -webkit-text-stroke: 0.5px var(--color-black);
+}
+
+/* Text layers get stroked glyphs, not boxes; empty spans and links are shapes, so they keep a box. */
+html.is-outlines body :not(svg, svg *, p, h1, h2, h3, h4, h5, h6, a, span, strong, em, b, i, small, label, dt, dd, time, br),
+html.is-outlines body :is(a, span):empty {
+  outline: 1px solid var(--color-black) !important;
+  outline-offset: -1px !important;
+}
+
+html.is-outlines body input::-webkit-slider-thumb,
+html.is-outlines body input::-webkit-slider-runnable-track {
+  background: none !important;
+  outline: 1px solid var(--color-black);
+  outline-offset: -1px;
+}
+
+html.is-outlines body input::-moz-range-thumb,
+html.is-outlines body input::-moz-range-track {
+  background: none !important;
+  outline: 1px solid var(--color-black);
+  outline-offset: -1px;
+}
+
+html.is-outlines body :is(img, video) {
+  object-position: -99999px 0 !important;
+}
+
+html.is-outlines body canvas {
+  opacity: 0 !important;
+}
+
+html.is-outlines body svg * {
+  fill: none !important;
+  stroke: var(--color-black) !important;
+  stroke-width: 1px !important;
+  vector-effect: non-scaling-stroke;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .app,
   .panel-shell,
   .panel,
   .site-nav,
   .canvas,
+  .canvas__stage,
   .canvas__mode,
   .canvas__filter-wrap,
   .panel-close,

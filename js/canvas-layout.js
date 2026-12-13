@@ -215,13 +215,13 @@ export function layoutPieces(items, options = {}) {
 /** Equal cells, five across, with a shared 1px rule where neighbors meet. */
 export const GRID_COLS = 5;
 
-export function layoutGrid(items, { cellW, cellH, margin = 32, line = 1 } = {}) {
-  const strideX = cellW - line;
-  const strideY = cellH - line;
-  const rows = Math.max(1, Math.ceil(items.length / GRID_COLS));
+export function layoutGrid(items, { cellW, cellH, margin = 32, line = 1, gap = 0, cols = GRID_COLS } = {}) {
+  const strideX = line > 0 ? cellW - line : cellW + gap;
+  const strideY = line > 0 ? cellH - line : cellH + gap;
+  const rows = Math.max(1, Math.ceil(items.length / cols));
   const pieces = items.map((item, index) => {
-    const col = index % GRID_COLS;
-    const row = Math.floor(index / GRID_COLS);
+    const col = index % cols;
+    const row = Math.floor(index / cols);
     return {
       id: item.id,
       x: margin + col * strideX,
@@ -232,9 +232,11 @@ export function layoutGrid(items, { cellW, cellH, margin = 32, line = 1 } = {}) 
       z: 1,
     };
   });
-  const width = margin * 2 + GRID_COLS * cellW - (GRID_COLS - 1) * line;
-  const height = margin * 2 + rows * cellH - (rows - 1) * line;
-  return { pieces, rows, cols: GRID_COLS, width, height, cellW, cellH, margin, line };
+  const width =
+    margin * 2 + (line > 0 ? cols * cellW - (cols - 1) * line : cols * cellW + (cols - 1) * gap);
+  const height =
+    margin * 2 + (line > 0 ? rows * cellH - (rows - 1) * line : rows * cellH + (rows - 1) * gap);
+  return { pieces, rows, cols, width, height, cellW, cellH, margin, line, gap };
 }
 
 export function relaxMeasured(pieces, gap = PIECE_GAP, iterations = 140) {

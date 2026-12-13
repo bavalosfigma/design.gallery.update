@@ -41,6 +41,8 @@
   --font-size-meta: 18px;
   --letter-spacing-meta: -0.04em;
   --font-size-about: clamp(22px, 2.8vw, 40px);
+  --font-size-canvas-menu: 18px;
+  --font-size-section-title: 48px;
   --line-height-about: 0.95;
 
   --page-pad: 20px;

@@ -1,6 +1,7 @@
 import { firstName } from "./names.js";
 import { isTeamPhoto, personHref } from "./people.js";
 import { publicUrl } from "./public-url.js";
+import { thumbPath } from "./thumb-path.js";
 import { escapeHtml } from "./html.js";
 
 function personLink(name) {
@@ -14,7 +15,7 @@ function renderPersonDetails(item, contributor, uploads) {
       (upload) => `
       <li>
         <a class="lightbox__thumb" href="#/i/${upload.id}" title="${escapeHtml(upload.title)}">
-          <img src="${publicUrl(upload.image)}" alt="${escapeHtml(upload.title)}" draggable="false" />
+          <img src="${publicUrl(thumbPath(upload.image))}" alt="${escapeHtml(upload.title)}" draggable="false" />
         </a>
       </li>`
     )
@@ -60,7 +61,7 @@ export function renderItemDetails(item, contributor, uploads = []) {
 
 export function renderContributorPage(contributor, items, backLabel) {
   const avatar = contributor.avatar
-    ? `<img class="contributor__avatar" src="${publicUrl(contributor.avatar)}" alt="" />`
+    ? `<img class="contributor__avatar" src="${publicUrl(thumbPath(contributor.avatar))}" alt="" />`
     : `<div class="contributor__avatar contributor__avatar--placeholder" aria-hidden="true">${escapeHtml(contributor.name.charAt(0))}</div>`;
 
   const works = items.length
@@ -69,7 +70,7 @@ export function renderContributorPage(contributor, items, backLabel) {
           (item) => `
         <li>
           <a class="contributor__work" href="#/i/${item.id}">
-            <img src="${publicUrl(item.image)}" alt="" />
+            <img src="${publicUrl(thumbPath(item.image))}" alt="" />
             <span>
               <span class="contributor__work-title">${escapeHtml(item.title)}</span>
               <span class="contributor__work-meta">${escapeHtml(item.code ?? "")}</span>

@@ -1,0 +1,48 @@
+.community {
+  position: absolute;
+  z-index: 40;
+  inset: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 1px 1px, rgba(0, 0, 0, 0.045) 1px, transparent 0) 0 0 / 22px 22px,
+    var(--color-white);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.community[hidden] {
+  display: none;
+}
+
+.community.is-panning,
+.community.is-panning * {
+  cursor: grabbing;
+}
+
+.community__world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  will-change: transform;
+}
+
+.community__piece {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: var(--piece-z, 1);
+  background: var(--color-gray);
+  transform-origin: center center;
+}
+
+@media (hover: hover) {
+  .community:not(.is-panning) .community__piece:hover {
+    z-index: 40;
+  }
+}

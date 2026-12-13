@@ -5,6 +5,9 @@ import "../css/canvas.css";
 import "../css/views.css";
 import "../css/gallery.css";
 import "../css/lightbox.css";
+import "../css/thoughts.css";
+import "../css/playground.css";
+import "../css/community.css";
 import site from "../content/site.json";
 import team from "../content/team.json";
 import { slugify } from "./slug.js";
@@ -25,10 +28,13 @@ import { initPanelDotmotion } from "./panel-dotmotion.js";
 import { initPanelGlyph } from "./panel-glyph.js";
 import { initPanelHalftone } from "./panel-halftone.js";
 import { initPanelTimeline } from "./panel-timeline.js";
-import { createGalleryCanvas } from "./canvas.js";
+import { createCanvasStages } from "./canvas-stages.js";
 import { initAgentation } from "./agentation.js";
 import { initPanelMusic } from "./panel-music.js";
 import { motionTo, prefersReducedMotion } from "./motion-ui.js";
+import { initThoughts } from "./thoughts.js";
+import { initPlayground } from "./playground.js";
+import { initCommunity } from "./community.js";
 
 const LOADER_MIN_MS = 600;
 const loaderShownAt = performance.now();
@@ -308,7 +314,7 @@ function collectionOptions(category) {
   if (category === TEAM_SLUG) return { maxHeight: 300, plain: true };
   const person = personSlugFor(category);
   if (!person) return {};
-  return { empty: { label: "No uploads yet" } };
+  return { organized: true, empty: { label: "No uploads yet" } };
 }
 
 function leavePersonFilter() {
@@ -331,7 +337,7 @@ const lightbox = createLightbox(document.querySelector("#lightbox"), {
   onClose: closeLightbox,
 });
 
-const canvas = createGalleryCanvas(document.querySelector("#canvas"), {
+const canvas = createCanvasStages(document.querySelector("#canvas-stages"), {
   onOpenItem(id) {
     const next = `#/i/${id}`;
     if ((location.hash || "#/work") === next) return;
@@ -375,7 +381,7 @@ function renderRoute() {
   syncModeNav();
 
   if (shownCategory !== wallCategory) {
-    collectionShown = canvas.setCollection(gridForCategory(wallCategory), collectionOptions(wallCategory));
+    collectionShown = canvas.show(wallCategory, gridForCategory(wallCategory), collectionOptions(wallCategory));
     shownCategory = wallCategory;
   }
 
@@ -444,7 +450,63 @@ panelRoute?.addEventListener("click", (event) => {
   goBack();
 });
 
+const thoughts = initThoughts({
+  app,
+  section: document.querySelector("#thoughts"),
+  drawer: document.querySelector("#article-drawer"),
+});
+const sections = {
+  thoughts,
+  playground: initPlayground({ section: document.querySelector("#playground") }),
+  community: initCommunity({ section: document.querySelector("#community") }),
+};
+
+function openSection(name) {
+  const next = sections[name];
+  if (!next) return;
+  closeSection();
+  setPanelClosed(true);
+  app.dataset.section = name;
+  next.open();
+  const chip = document.querySelector("#canvas-section-chip");
+  const label = document.querySelector(`[data-more="${name}"]`)?.textContent ?? name;
+  document.querySelector("#canvas-section-chip-label").textContent = label;
+  chip.setAttribute("aria-label", `Close ${label}`);
+  chip.hidden = false;
+}
+
+function closeSection() {
+  const current = sections[app.dataset.section];
+  if (!current) return;
+  current.close();
+  delete app.dataset.section;
+  document.querySelector("#canvas-section-chip").hidden = true;
+}
+
+function leaveSection() {
+  closeSection();
+  setPanelClosed(false);
+  clearWallFilter();
+}
+
+document.querySelector("#canvas-section-chip").addEventListener("click", (event) => {
+  event.stopPropagation();
+  leaveSection();
+});
+
+function isSectionOpen() {
+  return Boolean(sections[app.dataset.section]);
+}
+
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || !isSectionOpen()) return;
+  event.stopImmediatePropagation();
+  if (thoughts.isArticleOpen()) thoughts.closeArticle();
+  else leaveSection();
+});
+
 window.addEventListener("hashchange", () => {
+  closeSection();
   syncStackFromBrowser();
   renderRoute();
 });
@@ -458,11 +520,37 @@ window.addEventListener("keydown", (event) => {
     event.preventDefault();
     panelRoot.classList.toggle("is-grid");
   }
+
+  if (event.code === "KeyO") {
+    event.preventDefault();
+    document.documentElement.classList.toggle("is-outlines");
+  }
+
+  if (event.code === "Digit2") {
+    event.preventDefault();
+    moreRevealed = !moreRevealed;
+    syncCanvasFilterUi();
+  }
+
+  if (event.code === "KeyA" && !lightbox.isVisible()) {
+    event.preventDefault();
+    canvas.toggleOrganized();
+  }
+
+  if (event.key === "?" && !lightbox.isVisible()) {
+    event.preventDefault();
+    setKeysOpen(!isKeysOpen());
+  }
 });
 
 window.addEventListener("keydown", (event) => {
   if (event.metaKey || event.ctrlKey || event.altKey) return;
   if (event.target.closest("input, textarea, select, [data-glyph], [data-wireframe]")) return;
+  if (event.key === "Escape" && isKeysOpen()) {
+    event.preventDefault();
+    setKeysOpen(false);
+    return;
+  }
   const route = parseRoute();
   if (event.key === "Escape" && route.name !== "work" && !lightbox.isClosing()) {
     event.preventDefault();
@@ -476,18 +564,20 @@ window.addEventListener("keydown", (event) => {
     return;
   }
   if (lightbox.isVisible()) return;
+  const target = isSectionOpen() ? sections[app.dataset.section] : canvas;
+  if (!target.nudge) return;
   const step = event.shiftKey ? 140 : 64;
   if (event.key === "ArrowLeft") {
-    canvas.nudge(step, 0);
+    target.nudge(step, 0);
     event.preventDefault();
   } else if (event.key === "ArrowRight") {
-    canvas.nudge(-step, 0);
+    target.nudge(-step, 0);
     event.preventDefault();
   } else if (event.key === "ArrowUp") {
-    canvas.nudge(0, step);
+    target.nudge(0, step);
     event.preventDefault();
   } else if (event.key === "ArrowDown") {
-    canvas.nudge(0, -step);
+    target.nudge(0, -step);
     event.preventDefault();
   }
 });
@@ -522,6 +612,14 @@ function syncCanvasFilterUi() {
   const personChipLabel = document.querySelector("#canvas-person-chip-label");
   for (const link of document.querySelectorAll(".canvas__mode-btn[data-mode]")) {
     link.hidden = Boolean(person);
+  }
+  const more = document.querySelector("#canvas-more");
+  if (more) {
+    more.hidden = !moreRevealed || Boolean(person);
+    if (more.hidden) {
+      setMoreMenuOpen(false);
+      closeSection();
+    }
   }
   if (personChip && personChipLabel) {
     personChip.hidden = !person;
@@ -626,12 +724,88 @@ function initCanvasFilter() {
   syncCanvasFilterUi();
 }
 
+let moreRevealed = false;
+
+function setMoreMenuOpen(open) {
+  const menu = document.querySelector("#canvas-more-menu");
+  const toggle = document.querySelector("#canvas-more-toggle");
+  const icon = document.querySelector("#canvas-more-icon");
+  if (!menu || !toggle) return;
+  menu.hidden = !open;
+  toggle.setAttribute("aria-expanded", open ? "true" : "false");
+  if (icon) icon.textContent = open ? "−" : "+";
+}
+
+function initCanvasMore() {
+  const wrap = document.querySelector("#canvas-more");
+  const menu = document.querySelector("#canvas-more-menu");
+  const toggle = document.querySelector("#canvas-more-toggle");
+  if (!wrap || !menu || !toggle) return;
+
+  toggle.addEventListener("click", (event) => {
+    event.stopPropagation();
+    setMoreMenuOpen(menu.hidden);
+  });
+
+  menu.addEventListener("click", (event) => {
+    const item = event.target.closest("[data-more]");
+    if (!item) return;
+    setMoreMenuOpen(false);
+    openSection(item.dataset.more);
+  });
+
+  for (const link of document.querySelectorAll(".canvas__mode-btn[data-mode]")) {
+    link.addEventListener("click", closeSection);
+  }
+
+  document.addEventListener("click", (event) => {
+    if (!menu.hidden && !wrap.contains(event.target)) setMoreMenuOpen(false);
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !menu.hidden) setMoreMenuOpen(false);
+  });
+}
+
+function isKeysOpen() {
+  return document.querySelector("#canvas-keys-list")?.hidden === false;
+}
+
+function setKeysOpen(open) {
+  const list = document.querySelector("#canvas-keys-list");
+  const toggle = document.querySelector("#canvas-keys-toggle");
+  if (!list || !toggle) return;
+  list.hidden = !open;
+  toggle.setAttribute("aria-expanded", open ? "true" : "false");
+}
+
+function initCanvasKeys() {
+  const wrap = document.querySelector(".canvas__keys");
+  const toggle = document.querySelector("#canvas-keys-toggle");
+  if (!wrap || !toggle) return;
+
+  toggle.addEventListener("click", (event) => {
+    event.stopPropagation();
+    setKeysOpen(!isKeysOpen());
+  });
+
+  document.addEventListener(
+    "pointerdown",
+    (event) => {
+      if (isKeysOpen() && !wrap.contains(event.target)) setKeysOpen(false);
+    },
+    true
+  );
+}
+
 renderRoute();
 collectionShown.finally(() => {
   hideLoader();
   app.classList.remove("is-intro");
 });
 initCanvasFilter();
+initCanvasMore();
+initCanvasKeys();
 initPanelHistoryWireframe(panelRoot);
 initPanelMusic(panelRoot);
 initPanelDotmotion(panelRoot);

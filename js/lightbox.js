@@ -10,7 +10,7 @@ const landingClears = new WeakMap();
 
 function sourceImage(id) {
   return document.querySelector(
-    `.piece[data-item-id="${CSS.escape(id)}"] .piece__media img`
+    `.canvas__stage.is-active .piece[data-item-id="${CSS.escape(id)}"] .piece__media img`
   );
 }
 
@@ -71,7 +71,7 @@ function slotPose(piece, img) {
   const elementW = media.offsetWidth;
   const elementH = media.offsetHeight;
   if (elementW < 8 || elementH < 8 || rect.width < 8 || rect.height < 8) return null;
-  const organized = Boolean(piece.closest(".canvas.is-organized"));
+  const organized = Boolean(piece.closest(".canvas__stage.is-organized"));
   let width = elementW;
   let height = elementH;
   if (organized && img.naturalWidth > 0 && img.naturalHeight > 0) {
@@ -213,8 +213,9 @@ export function createLightbox(root, { onClose }) {
 
   function restoreParked() {
     if (!parked) return;
-    const { img, media, hold, piece, fallback } = parked;
+    const { img, media, hold, piece, thumbSrc, fallback } = parked;
     parked = null;
+    if (thumbSrc && img.src !== thumbSrc) img.src = thumbSrc;
     stopMotion(img);
     for (const anim of img.getAnimations()) anim.cancel();
     if (fallback || !media?.isConnected || !hold?.isConnected) {
@@ -240,14 +241,29 @@ export function createLightbox(root, { onClose }) {
     restoreParked();
   }
 
-  function park(img, aspect) {
+  // The canvas shows a small thumbnail; swap in the original once it is decoded.
+  function showFullSize(img, fullSrc) {
+    const full = new URL(fullSrc, location.href).href;
+    if (img.src === full) return;
+    const loader = new Image();
+    loader.src = full;
+    loader
+      .decode()
+      .then(() => {
+        if (parked?.img === img) img.src = full;
+      })
+      .catch(() => {});
+  }
+
+  function park(img, aspect, fullSrc) {
+    const thumbSrc = img.src;
     const media = img.parentElement;
     const piece = img.closest(".piece");
     disarmLanding(piece);
     stopMotion(img);
     piece.classList.add("is-zoomed");
     const background = getComputedStyle(img).backgroundColor;
-    const organized = Boolean(piece.closest(".canvas.is-organized"));
+    const organized = Boolean(piece.closest(".canvas__stage.is-organized"));
     const hold = document.createElement("div");
     hold.className = "piece__hold";
     hold.setAttribute("aria-hidden", "true");
@@ -257,7 +273,8 @@ export function createLightbox(root, { onClose }) {
     img.classList.add("lightbox__image");
     img.style.backgroundColor = background;
     root.insertBefore(img, details);
-    parked = { img, media, hold, piece, aspect, fallback: false };
+    parked = { img, media, hold, piece, aspect, thumbSrc, fallback: false };
+    showFullSize(img, fullSrc);
     return img;
   }
 
@@ -307,7 +324,7 @@ export function createLightbox(root, { onClose }) {
     setBackgroundInactive(false);
     if (restoreFocus && !followedLink && id) {
       document
-        .querySelector(`.piece[data-item-id="${CSS.escape(id)}"]`)
+        .querySelector(`.canvas__stage.is-active .piece[data-item-id="${CSS.escape(id)}"]`)
         ?.focus({ preventScroll: true });
     }
   }
@@ -333,7 +350,7 @@ export function createLightbox(root, { onClose }) {
 
     let img;
     if (source) {
-      img = park(source, aspect);
+      img = park(source, aspect, publicUrl(item.image));
     } else {
       img = document.createElement("img");
       img.className = "lightbox__image";
