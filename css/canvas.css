@@ -389,6 +389,7 @@ body:has(.lightbox:not([hidden])) .canvas__keys {
   height: 18px;
   padding: 0 4px;
   border: 1px solid var(--color-black);
+  border-radius: 2px;
   font: inherit;
   line-height: 1;
 }
@@ -399,12 +400,8 @@ body:has(.lightbox:not([hidden])) .canvas__keys {
   height: 10px;
 }
 
-.canvas__key--icon {
-  padding: 0;
-}
-
-.canvas__key--icon img {
-  display: block;
+.canvas__key-plus {
+  line-height: 1;
 }
 
 @media (max-width: 760px) {
