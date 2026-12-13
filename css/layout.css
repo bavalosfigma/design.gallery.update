@@ -19,6 +19,8 @@ body {
 }
 
 :root {
+  --panel-min-width: 400px;
+  --panel-max-width: 480px;
   --panel-share: calc((100vw - (2 * var(--page-pad)) - var(--column-gap)) * 2 / 8);
 }
 
@@ -61,8 +63,11 @@ button:focus-visible,
   top: 0;
   right: 0;
   bottom: 0;
-  width: calc(var(--panel-share) + var(--page-pad));
-  max-width: 480px;
+  width: clamp(
+    var(--panel-min-width),
+    calc(var(--panel-share) + var(--page-pad)),
+    var(--panel-max-width)
+  );
   transform: translateX(0);
   transition: transform var(--transition-panel-slide);
 }
@@ -337,7 +342,7 @@ button:focus-visible,
 
   .panel-shell {
     right: 0;
-    width: min(480px, calc(100vw - 28px));
+    width: clamp(var(--panel-min-width), calc(100vw - 28px), var(--panel-max-width));
   }
 
   .panel {

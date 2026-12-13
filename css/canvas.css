@@ -40,7 +40,11 @@
 }
 
 .app:not(.panel-closed) .canvas__empty {
-  right: min(calc(var(--panel-share) + var(--page-pad)), 480px);
+  right: clamp(
+    var(--panel-min-width),
+    calc(var(--panel-share) + var(--page-pad)),
+    var(--panel-max-width)
+  );
 }
 
 @media (max-width: 760px) {
