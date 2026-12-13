@@ -498,3 +498,16 @@ body:has(.lightbox:not([hidden])) .canvas__organize {
 .piece.is-related {
   z-index: 20;
 }
+
+/* Bottom controls sit above the sheet's 72px peek bar, and hide while the sheet covers them. */
+@media (max-width: 768px) {
+  .canvas__filter-wrap,
+  .canvas__person-info,
+  .canvas__organize {
+    bottom: calc(72px + var(--page-bottom-pad));
+  }
+
+  .app:not(.panel-closed) :is(.canvas__filter-wrap, .canvas__person-info, .canvas__organize) {
+    visibility: hidden;
+  }
+}
