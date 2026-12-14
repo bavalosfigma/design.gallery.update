@@ -517,7 +517,7 @@ export function createGalleryCanvas(
       const mediaHeight = organized ? "" : ` style="min-height:${piece.h}px"`;
       el.innerHTML = `
         <div class="piece__media"${mediaHeight}>
-          <img src="${publicUrl(thumbPath(item.image))}" alt="${escapeHtml(item.title)}" draggable="false" decoding="async" />
+          <img src="${publicUrl(thumbPath(item.image))}" alt="${escapeHtml(item.alt || item.title)}" draggable="false" decoding="async" />
         </div>
         <div class="piece__caption">
           <p class="piece__title">${escapeHtml(item.title)}</p>

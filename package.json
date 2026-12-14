@@ -11,7 +11,13 @@
     "prebuild": "npm run thumbs",
     "build": "vite build",
     "build:pages": "GITHUB_PAGES=true npm run build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "setup:cms": "npm --prefix cms ci",
+    "gallery:cms": "npm run thumbs && vite build --mode cms --outDir cms/public",
+    "dev:cms": "npm run gallery:cms && npm --prefix cms run dev",
+    "build:cms": "npm run gallery:cms && npm --prefix cms run build",
+    "start:cms": "npm --prefix cms start",
+    "deploy:staging": "FIGMA_EXTRACT_SCHEDULES=true npm run build:cms && npm --prefix cms run deploy"
   },
   "devDependencies": {
     "agentation": "^3.1.2",

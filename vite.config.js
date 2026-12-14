@@ -14,11 +14,16 @@ export default defineConfig(({ mode }) => {
     publicDir: "public",
     base: forGithubPages ? `/${repoName}/` : "/",
     build: {
+      ...(mode === "cms" && { target: "es2022" }),
       outDir: "dist",
     },
     server: {
       port: 5174,
+      watch: { ignored: ["**/cms/**"] },
+      proxy: mode === "cms" ? { "/api/": "http://127.0.0.1:3100" } : undefined,
       fs: {
+        // The CMS has its own server. Keep its database, build and credentials private.
+        deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/**", "**/cms/**"],
         allow: [root, path.resolve(root, "../design.archive")],
       },
     },

@@ -1,0 +1,40 @@
+{
+  "name": "design-gallery-cms",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --webpack --hostname 127.0.0.1 --port 3100",
+    "build": "npm run generate && next build --webpack",
+    "start": "next start --hostname 127.0.0.1 --port 3100",
+    "generate": "payload generate:types && payload generate:importmap",
+    "typecheck": "tsc --noEmit",
+    "seed": "node --env-file=.env --import tsx src/seed.ts",
+    "test": "node --import tsx --test src/*.test.ts",
+    "deploy": "payloadcms-figma deploy --yes --skip-build --adapter nextjs --output .next --infra-env staging",
+    "lambda:buildzip": "npm run build && npx payloadcms-figma build-lambda-zip",
+    "predeploy": "node scripts/check-staging.mjs"
+  },
+  "dependencies": {
+    "@payloadcms/figma": "1.0.0-beta.2",
+    "@payloadcms/next": "4.0.0-beta.12",
+    "@payloadcms/plugin-cloud-storage": "4.0.0-beta.12",
+    "@payloadcms/richtext-lexical": "4.0.0-beta.12",
+    "@payloadcms/translations": "4.0.0-beta.12",
+    "@payloadcms/ui": "4.0.0-beta.12",
+    "graphql": "16.15.0",
+    "next": "16.5.0",
+    "payload": "4.0.0-beta.12",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.12.3",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": "^24.22.3 || >=26.13.1"
+  }
+}

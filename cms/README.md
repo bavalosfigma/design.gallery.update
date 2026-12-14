@@ -1,0 +1,50 @@
+# Figma Design Gallery Admin
+
+The optional CMS build serves the gallery and Payload together. On Figma Cloud staging, open `/admin` on the linked project’s domain.
+
+Figma Cloud checks Okta before serving the site. In Payload, use **Log in with Figma** with a Figma account that has access to the project. The Figma plugin manages authentication, sessions, database connections and uploads. No separate Okta client or local password is needed.
+
+## Edit the gallery
+
+- **Works** controls the image, title, category, description, code, submitter and credits. Lower position numbers come first.
+- **People** combines a team photo, profile and optional avatar. Renaming someone updates their page address and credits.
+- **Media** stores original images and alternative text. Replace references before deleting an image or a credited person.
+- **About panel** edits the introduction, studio description, history and hiring text.
+
+Save a change in Payload and refresh the gallery. The CMS build reads a snapshot from `/api/gallery`. The bundled catalog is a fallback if the API cannot load. The standalone Vite preview and GitHub Pages use the bundled catalog.
+
+## Develop against staging
+
+Use Node 24.22.3 or another version supported by [the CMS package](package.json). From the repository root, install both packages on a fresh checkout.
+
+```sh
+npm ci
+npm run setup:cms
+```
+
+The Figma CLI keeps the project link in the ignored `cms/.env`. If this checkout is already linked, skip initialization. On another machine, sign in to Figma staging and link the target project using its resource ID from Figma Cloud. Replace `<project-id>` with that ID.
+
+```sh
+cd cms
+npx payloadcms-figma login --infra-env staging
+npx payloadcms-figma init --infra-env staging --no-agent --id <project-id>
+cd ..
+```
+
+Run `npm run dev:cms` from the repository root. The [local admin](http://127.0.0.1:3100/admin) and [local gallery](http://127.0.0.1:3100/) use the same Cloud data as staging. Edits persist on staging. For live frontend changes, run `npm run dev -- --mode cms` in a second terminal.
+
+## Verify
+
+```sh
+npm --prefix cms test
+npm --prefix cms run typecheck
+npm run build:cms
+```
+
+The tests use an isolated catalog. The build prepares the Vite gallery, generates Payload types and the admin import map, then builds Next.js standalone with webpack so it can import the shared gallery files above this package. Run `npm run start:cms` to preview the build.
+
+## Deploy to staging
+
+Confirm the project linked in `cms/.env` before running `npm run deploy:staging` from the root. This rebuilds the app and uploads the server and static assets to that project. It replaces the gallery and admin on that staging domain.
+
+For an empty staging project, run `npm --prefix cms run seed` to import the bundled gallery. The import skips existing IDs, including edited records. Rerunning it can restore intentionally deleted entries. The seed requires a linked staging environment. Never commit credentials or the CLI link file.

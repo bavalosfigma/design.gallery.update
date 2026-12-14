@@ -372,7 +372,7 @@ export function createLightbox(root, { onClose }) {
     } else {
       img = document.createElement("img");
       img.className = "lightbox__image";
-      img.alt = item.title;
+      img.alt = item.alt || item.title;
       img.draggable = false;
       img.src = publicUrl(item.image);
       root.insertBefore(img, details);
