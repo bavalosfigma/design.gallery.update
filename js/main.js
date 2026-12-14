@@ -360,13 +360,13 @@ const canvas = createCanvasStages(document.querySelector("#canvas-stages"), {
 
 function renderRoute() {
   const route = parseRoute();
+  const previousCategory = wallCategory;
   if (route.name === "work") {
     const person = personSlugFor(route.category);
     if (person && !contributorForSlug(person)) {
       location.hash = "#/team";
       return;
     }
-    const previousCategory = wallCategory;
     wallCategory = route.category || "all";
     const inTeam = (slug) => slug === TEAM_SLUG || Boolean(personSlugFor(slug));
     if (wallCategory === TEAM_SLUG && !inTeam(previousCategory)) setPanelClosed(true);
@@ -391,7 +391,7 @@ function renderRoute() {
   if (route.name === "work") {
     document.title = wallCategory === "all" ? "Figma.Design — Gallery" : `Figma.Design — ${catLabel}`;
     canvas.setFocus({ selectedId: null, relatedIds: [] });
-    lightbox.hide({ fade: Boolean(person) });
+    lightbox.hide({ fade: wallCategory !== previousCategory });
     showAbout();
     syncCanvasFilterUi();
     return;
@@ -407,7 +407,6 @@ function renderRoute() {
     document.title = `${item.title} — Figma.Design`;
     if (panelRoot.dataset.mode === "about") aboutScroll = panelRoot.scrollTop;
     canvas.setFocus({ selectedId: item.id, relatedIds: [], ensureVisible: false });
-    setPanelClosed(true);
     setPanelClosed(true);
     const uploads = isTeamPhoto(item) ? itemsForContributor(slugify(item.by)).uploads : [];
     lightbox.show(item, contributor, uploads);
@@ -428,7 +427,7 @@ function renderRoute() {
       relatedIds: [...uploads, ...teamPhotos].map((item) => item.id),
       ensureVisible: true,
     });
-    lightbox.hide({ fade: true });
+    lightbox.hide();
     showRoute(renderContributorPage(contributor, uploads, backLabel()), contributor.name);
     setPanelClosed(false);
   }
@@ -627,8 +626,8 @@ function syncCanvasFilterUi() {
   const person = personSlugFor(wallCategory);
   const personChip = document.querySelector("#canvas-person-chip");
   const personChipLabel = document.querySelector("#canvas-person-chip-label");
-  if (person) app.dataset.person = person;
-  else delete app.dataset.person;
+  if (person) app.dataset.personPage = person;
+  else delete app.dataset.personPage;
   syncPersonCanvasBackground();
   for (const link of document.querySelectorAll(".canvas__mode-btn[data-mode]")) {
     link.hidden = Boolean(person);

@@ -42,7 +42,7 @@ export function desktopBackgroundForSlug(slug) {
 export function syncPersonCanvasBackground() {
   const canvas = document.querySelector("#canvas");
   if (!canvas) return;
-  const person = document.querySelector("#app")?.dataset.person;
+  const person = document.querySelector("#app")?.dataset.personPage;
   const enabled = document.documentElement.classList.contains("is-custom-bg");
   if (!person || !enabled) {
     canvas.style.background = "";

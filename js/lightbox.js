@@ -65,7 +65,9 @@ function sourcePose(img) {
   };
 }
 
-function slotPose(piece, img) {
+// Grid cells pad the picture and never upscale the thumbnail, so the landing
+// size has to come from the padded box and the thumbnail's own pixels.
+function slotPose(piece, img, thumb) {
   const media = piece.querySelector(".piece__media");
   if (!media) return null;
   const rect = media.getBoundingClientRect();
@@ -75,10 +77,15 @@ function slotPose(piece, img) {
   const organized = Boolean(piece.closest(".canvas__stage.is-organized"));
   let width = elementW;
   let height = elementH;
-  if (organized && img.naturalWidth > 0 && img.naturalHeight > 0) {
-    const scale = Math.min(elementW / img.naturalWidth, elementH / img.naturalHeight);
-    width = img.naturalWidth * scale;
-    height = img.naturalHeight * scale;
+  const naturalW = thumb?.width || img.naturalWidth;
+  const naturalH = thumb?.height || img.naturalHeight;
+  if (organized && naturalW > 0 && naturalH > 0) {
+    const style = getComputedStyle(media);
+    const boxW = media.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const boxH = media.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+    const scale = Math.min(1, boxW / naturalW, boxH / naturalH);
+    width = naturalW * scale;
+    height = naturalH * scale;
   }
   return {
     cx: rect.left + rect.width / 2,
@@ -232,6 +239,7 @@ export function createLightbox(root, { onClose }) {
     requestAnimationFrame(() => {
       if (!restored.isConnected || restored.classList.contains("lightbox__image")) return;
       restored.style.transform = "";
+      restored.style.opacity = "";
     });
     armLanding(piece);
   }
@@ -258,6 +266,7 @@ export function createLightbox(root, { onClose }) {
 
   function park(img, aspect, fullSrc) {
     const thumbSrc = img.src;
+    const thumb = { width: img.naturalWidth, height: img.naturalHeight };
     const media = img.parentElement;
     const piece = img.closest(".piece");
     disarmLanding(piece);
@@ -274,7 +283,7 @@ export function createLightbox(root, { onClose }) {
     img.classList.add("lightbox__image");
     img.style.backgroundColor = background;
     root.insertBefore(img, details);
-    parked = { img, media, hold, piece, aspect, thumbSrc, fallback: false };
+    parked = { img, media, hold, piece, aspect, thumbSrc, thumb, fallback: false };
     showFullSize(img, fullSrc);
     return img;
   }
@@ -442,7 +451,7 @@ export function createLightbox(root, { onClose }) {
 
     const piece = parked.piece;
     const dest = layoutBox(img);
-    const slot = piece ? slotPose(piece, img) : null;
+    const slot = piece ? slotPose(piece, img, parked.thumb) : null;
     const shouldFly =
       !prefersReducedMotion() &&
       slot &&
