@@ -1,3 +1,4 @@
+import { playCloseClick } from "./click.js";
 import { motionTo, prefersReducedMotion, stopMotion } from "./motion-ui.js";
 import { publicUrl } from "./public-url.js";
 import { renderItemDetails } from "./views.js";
@@ -459,6 +460,7 @@ export function createLightbox(root, { onClose }) {
 
   function requestClose() {
     if (phase === "closing" || phase === "closed") return;
+    playCloseClick();
     onClose();
   }
 

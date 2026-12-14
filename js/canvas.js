@@ -6,6 +6,7 @@ import { slugify } from "./slug.js";
 import { thumbPath } from "./thumb-path.js";
 import { GRID_COLS, PIECE_GAP, layoutGrid, layoutPieces, relaxMeasured } from "./canvas-layout.js";
 import { animate } from "motion";
+import { playClick } from "./click.js";
 import { EASE, motionTo, prefersReducedMotion, stopMotion } from "./motion-ui.js";
 
 const DRAG_THRESHOLD = 6;
@@ -710,6 +711,7 @@ export function createGalleryCanvas(
     }
     const piece = target.closest("[data-item-id]");
     if (piece) {
+      playClick();
       openPiece(piece.dataset.itemId);
       return;
     }

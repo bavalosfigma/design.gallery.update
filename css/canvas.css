@@ -348,21 +348,30 @@ body:has(.lightbox:not([hidden])) .canvas__keys {
 
 .canvas__keys-toggle {
   box-sizing: border-box;
-  width: 24px;
-  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
   margin: 0;
   padding: 0;
   border: 1px solid var(--color-black);
-  background: var(--color-white);
-  color: var(--color-black);
-  font: inherit;
-  line-height: 1;
+  border-radius: 50%;
+  background: var(--color-black);
+  color: var(--color-white);
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: var(--font-size-canvas-menu);
+  font-variation-settings: "wdth" 100;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
   cursor: pointer;
 }
 
 .canvas__keys-toggle:hover,
 .canvas__keys-toggle[aria-expanded="true"] {
-  background: var(--color-yellow);
+  background: var(--color-black);
+  color: var(--color-white);
 }
 
 .canvas__keys-list {

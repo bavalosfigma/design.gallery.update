@@ -35,6 +35,7 @@ import { motionTo, prefersReducedMotion } from "./motion-ui.js";
 import { initThoughts } from "./thoughts.js";
 import { initPlayground } from "./playground.js";
 import { initCommunity } from "./community.js";
+import { listenForClicks, playClick, playCloseClick } from "./click.js";
 
 const LOADER_MIN_MS = 600;
 const loaderShownAt = performance.now();
@@ -318,6 +319,7 @@ function collectionOptions(category) {
 }
 
 function leavePersonFilter() {
+  playCloseClick();
   const index = stack.findLastIndex(isWallHash);
   const target = index >= 0 ? stack[index] : "#/team";
   stack = index >= 0 ? stack.slice(0, index + 1) : [target];
@@ -447,6 +449,7 @@ panelClose?.addEventListener("click", () => {
 panelRoute?.addEventListener("click", (event) => {
   if (!event.target.closest("[data-back-link]")) return;
   event.preventDefault();
+  if (parseRoute().name === "contributor") playCloseClick();
   goBack();
 });
 
@@ -484,9 +487,10 @@ function closeSection() {
 }
 
 function leaveSection() {
+  playCloseClick();
   closeSection();
   setPanelClosed(false);
-  clearWallFilter();
+  clearWallFilter({ sound: false });
 }
 
 document.querySelector("#canvas-section-chip").addEventListener("click", (event) => {
@@ -559,8 +563,13 @@ window.addEventListener("keydown", (event) => {
   const route = parseRoute();
   if (event.key === "Escape" && route.name !== "work" && !lightbox.isClosing()) {
     event.preventDefault();
-    if (lightbox.isVisible()) closeLightbox();
-    else goBack();
+    if (lightbox.isVisible()) {
+      playCloseClick();
+      closeLightbox();
+    } else {
+      if (route.name === "contributor") playCloseClick();
+      goBack();
+    }
     return;
   }
   if (event.key === "Escape" && personSlugFor(route.category) && !lightbox.isVisible() && !lightbox.isClosing()) {
@@ -596,8 +605,9 @@ if (!location.hash) {
   stack = ["#/work", location.hash];
 }
 
-function clearWallFilter() {
-  setFilterMenuOpen(false);
+function clearWallFilter({ sound = true } = {}) {
+  if (sound) playCloseClick();
+  setFilterMenuOpen(false, { sound: false });
   const hash = "#/work";
   if ((location.hash || "#/work") !== hash) location.hash = hash;
   else renderRoute();
@@ -667,7 +677,7 @@ function syncCanvasFilterUi() {
   const filtered = FILTER_TAGS.has(wallCategory);
   chip.hidden = !filtered;
   toggle.hidden = filtered;
-  if (person && !menu.hidden) setFilterMenuOpen(false);
+  if (person && !menu.hidden) setFilterMenuOpen(false, { sound: false });
   if (filtered) {
     const label = filterLabelForSlug(wallCategory);
     chipLabel.textContent = label;
@@ -675,11 +685,13 @@ function syncCanvasFilterUi() {
   }
 }
 
-function setFilterMenuOpen(open) {
+function setFilterMenuOpen(open, { sound = true } = {}) {
   const menu = document.querySelector("#canvas-filter-menu");
   const toggle = document.querySelector("#canvas-filter-toggle");
   const icon = document.querySelector("#canvas-filter-icon");
   if (!menu || !toggle) return;
+  const wasOpen = !menu.hidden;
+  if (wasOpen && !open && sound) playCloseClick();
   menu.hidden = !open;
   toggle.setAttribute("aria-expanded", open ? "true" : "false");
   if (icon) icon.textContent = open ? "−" : "+";
@@ -694,7 +706,10 @@ function initCanvasFilter() {
 
   toggle.addEventListener("click", (event) => {
     event.stopPropagation();
-    setFilterMenuOpen(menu.hidden);
+    const opening = menu.hidden;
+    setFilterMenuOpen(opening, { sound: false });
+    if (opening) playClick();
+    else playCloseClick();
   });
 
   menu.addEventListener("click", (event) => {
@@ -705,7 +720,7 @@ function initCanvasFilter() {
     const hash = `#/work/${slug}`;
     if ((location.hash || "#/work") !== hash) location.hash = hash;
     else renderRoute();
-    setFilterMenuOpen(false);
+    setFilterMenuOpen(false, { sound: false });
   });
 
   chip.addEventListener("click", (event) => {
@@ -778,10 +793,12 @@ function isKeysOpen() {
   return document.querySelector("#canvas-keys-list")?.hidden === false;
 }
 
-function setKeysOpen(open) {
+function setKeysOpen(open, { sound = true } = {}) {
   const list = document.querySelector("#canvas-keys-list");
   const toggle = document.querySelector("#canvas-keys-toggle");
   if (!list || !toggle) return;
+  const wasOpen = !list.hidden;
+  if (wasOpen && !open && sound) playCloseClick();
   list.hidden = !open;
   toggle.setAttribute("aria-expanded", open ? "true" : "false");
 }
@@ -793,7 +810,10 @@ function initCanvasKeys() {
 
   toggle.addEventListener("click", (event) => {
     event.stopPropagation();
-    setKeysOpen(!isKeysOpen());
+    const opening = !isKeysOpen();
+    setKeysOpen(opening, { sound: false });
+    if (opening) playClick();
+    else playCloseClick();
   });
 
   document.addEventListener(
@@ -822,3 +842,4 @@ initPanelTimeline(panelRoot);
 const releaseGlyph = initPanelGlyph(panelRoot);
 window.addEventListener("pagehide", releaseGlyph);
 initAgentation();
+listenForClicks();
