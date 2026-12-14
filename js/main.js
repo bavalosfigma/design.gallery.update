@@ -36,6 +36,7 @@ import { initThoughts } from "./thoughts.js";
 import { initPlayground } from "./playground.js";
 import { initCommunity } from "./community.js";
 import { listenForClicks, playClick, playCloseClick } from "./click.js";
+import { syncPersonCanvasBackground } from "./person-backgrounds.js";
 
 const LOADER_MIN_MS = 600;
 const loaderShownAt = performance.now();
@@ -539,6 +540,7 @@ window.addEventListener("keydown", (event) => {
   if (event.code === "Digit3") {
     event.preventDefault();
     document.documentElement.classList.toggle("is-custom-bg");
+    syncPersonCanvasBackground();
   }
 
   if (event.code === "KeyA" && !lightbox.isVisible()) {
@@ -627,6 +629,7 @@ function syncCanvasFilterUi() {
   const personChipLabel = document.querySelector("#canvas-person-chip-label");
   if (person) app.dataset.person = person;
   else delete app.dataset.person;
+  syncPersonCanvasBackground();
   for (const link of document.querySelectorAll(".canvas__mode-btn[data-mode]")) {
     link.hidden = Boolean(person);
   }

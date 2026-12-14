@@ -14,18 +14,6 @@
     var(--color-white);
 }
 
-.is-custom-bg .app[data-person="lucas"] .canvas {
-  background: url("../assets/backgrounds/lucas-sky.jpg") center / cover no-repeat;
-}
-
-.is-custom-bg .app[data-person="chloe"] .canvas {
-  background: url("../assets/backgrounds/chloe-waterfall.jpg") center / cover no-repeat;
-}
-
-.is-custom-bg .app[data-person="taryn-cowart"] .canvas {
-  background: url("../assets/backgrounds/taryn-sunset.jpg") center / cover no-repeat;
-}
-
 .canvas__stage.is-panning,
 .canvas__stage.is-panning * {
   cursor: grabbing;
@@ -399,6 +387,24 @@ body:has(.lightbox:not([hidden])) .canvas__keys {
 .canvas__keys-label {
   margin-right: auto;
   padding-right: 10px;
+}
+
+.canvas__keys-list > li.canvas__keys-divider {
+  display: block;
+  height: 1px;
+  margin: 4px 0;
+  padding: 0;
+  background: var(--color-black);
+}
+
+.canvas__keys-list > li.canvas__keys-section {
+  display: block;
+  padding-top: 2px;
+}
+
+.canvas__keys-section-label {
+  display: block;
+  opacity: 0.55;
 }
 
 .canvas__key {
