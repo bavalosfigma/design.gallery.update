@@ -91,7 +91,7 @@ function ensureAudio(src) {
   audio = new Audio(src);
   audio.loop = true;
   audio.preload = "none";
-  audio.volume = 0.45;
+  audio.volume = 0.35;
   audio.addEventListener("play", syncPlayers);
   audio.addEventListener("pause", syncPlayers);
   audio.addEventListener("error", syncPlayers);
