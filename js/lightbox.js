@@ -244,6 +244,14 @@ export function createLightbox(root, { onClose }) {
     armLanding(piece);
   }
 
+  // Swapping back to an undecoded thumbnail paints one empty frame on landing.
+  function warmThumb() {
+    if (!parked?.thumbSrc || parked.thumbWarm) return;
+    const loader = new Image();
+    loader.src = parked.thumbSrc;
+    parked.thumbWarm = loader.decode().catch(() => {});
+  }
+
   function settleNow() {
     if (!parked) return;
     stopMotion(parked.img);
@@ -431,6 +439,7 @@ export function createLightbox(root, { onClose }) {
     phase = "closing";
     root.classList.remove("is-open");
     fadeChrome(false);
+    warmThumb();
 
     const img = parked.img;
     if (fade) {

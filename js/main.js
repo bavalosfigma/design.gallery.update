@@ -15,7 +15,6 @@ import { escapeHtml } from "./html.js";
 import { publicUrl } from "./public-url.js";
 import { renderContributorPage } from "./views.js";
 import { isTeamPhoto, personHrefForSlug } from "./people.js";
-import { firstName } from "./names.js";
 import { createLightbox } from "./lightbox.js";
 import { initPanelInfiniteScroll, syncPanelLoop } from "./panel-loop.js";
 import { clockWidgetHtml, initPanelClocks } from "./panel-clock.js";
@@ -644,7 +643,7 @@ function syncCanvasFilterUi() {
     personChip.hidden = !person;
     if (person) {
       const name = contributorForSlug(person)?.name ?? person;
-      personChipLabel.textContent = `${firstName(name)}'s Page`;
+      personChipLabel.textContent = name;
       personChip.setAttribute("aria-label", `Remove ${name} filter`);
     }
   }
