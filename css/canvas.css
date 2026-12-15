@@ -298,6 +298,53 @@ body:has(.lightbox:not([hidden])) .canvas__mode {
   background: var(--color-white);
   color: var(--color-black);
   cursor: pointer;
+  animation: canvas-filter-tag-in 320ms var(--ease-out-cubic) both;
+}
+
+.canvas__filter-tag:nth-child(2) {
+  animation-delay: 40ms;
+}
+
+.canvas__filter-tag:nth-child(3) {
+  animation-delay: 80ms;
+}
+
+.canvas__filter-menu.is-closing {
+  pointer-events: none;
+}
+
+.canvas__filter-menu.is-closing .canvas__filter-tag {
+  animation: canvas-filter-tag-out 320ms var(--ease-in-cubic) both;
+  animation-delay: 80ms;
+}
+
+.canvas__filter-menu.is-closing .canvas__filter-tag:nth-child(2) {
+  animation-delay: 40ms;
+}
+
+.canvas__filter-menu.is-closing .canvas__filter-tag:nth-child(3) {
+  animation-delay: 0ms;
+}
+
+@keyframes canvas-filter-tag-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes canvas-filter-tag-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas__filter-tag,
+  .canvas__filter-menu.is-closing .canvas__filter-tag {
+    animation: none;
+  }
 }
 
 .canvas__filter-tag:hover {

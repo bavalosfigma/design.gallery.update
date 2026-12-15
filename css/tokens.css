@@ -69,6 +69,8 @@
   --grid-cols-split: 6;
   --grid-cols-full: 8;
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-cubic: cubic-bezier(0.33, 1, 0.68, 1);
+  --ease-in-cubic: cubic-bezier(0.32, 0, 0.67, 0);
   --transition-layout: 320ms cubic-bezier(0.4, 0, 0.2, 1);
   --transition-archive-shift: 800ms cubic-bezier(0.45, 0, 0.55, 1);
   --transition-grid-image: 520ms cubic-bezier(0.45, 0, 0.55, 1);

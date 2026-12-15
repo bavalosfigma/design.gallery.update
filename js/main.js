@@ -694,7 +694,7 @@ function syncCanvasFilterUi() {
   const filtered = FILTER_TAGS.has(wallCategory);
   chip.hidden = !filtered;
   toggle.hidden = filtered;
-  if (person && !menu.hidden) setFilterMenuOpen(false, { sound: false });
+  if (person && isFilterMenuOpen(menu)) setFilterMenuOpen(false, { sound: false });
   if (filtered) {
     const label = filterLabelForSlug(wallCategory);
     chipLabel.textContent = label;
@@ -702,14 +702,34 @@ function syncCanvasFilterUi() {
   }
 }
 
+const FILTER_MENU_CLOSE_MS = 400;
+let filterMenuCloseTimer = 0;
+
+function isFilterMenuOpen(menu) {
+  return !menu.hidden && !menu.classList.contains("is-closing");
+}
+
 function setFilterMenuOpen(open, { sound = true } = {}) {
   const menu = document.querySelector("#canvas-filter-menu");
   const toggle = document.querySelector("#canvas-filter-toggle");
   const icon = document.querySelector("#canvas-filter-icon");
   if (!menu || !toggle) return;
-  const wasOpen = !menu.hidden;
+  const wasOpen = isFilterMenuOpen(menu);
   if (wasOpen && !open && sound) playCloseClick();
-  menu.hidden = !open;
+  clearTimeout(filterMenuCloseTimer);
+  if (open) {
+    menu.classList.remove("is-closing");
+    menu.hidden = false;
+  } else if (wasOpen && !prefersReducedMotion()) {
+    menu.classList.add("is-closing");
+    filterMenuCloseTimer = setTimeout(() => {
+      menu.hidden = true;
+      menu.classList.remove("is-closing");
+    }, FILTER_MENU_CLOSE_MS);
+  } else {
+    menu.hidden = true;
+    menu.classList.remove("is-closing");
+  }
   toggle.setAttribute("aria-expanded", open ? "true" : "false");
   if (icon) icon.textContent = open ? "−" : "+";
 }
@@ -723,7 +743,7 @@ function initCanvasFilter() {
 
   toggle.addEventListener("click", (event) => {
     event.stopPropagation();
-    const opening = menu.hidden;
+    const opening = !isFilterMenuOpen(menu);
     setFilterMenuOpen(opening, { sound: false });
     if (opening) playClick();
     else playCloseClick();
@@ -751,13 +771,13 @@ function initCanvasFilter() {
   });
 
   document.addEventListener("click", (event) => {
-    if (menu.hidden) return;
+    if (!isFilterMenuOpen(menu)) return;
     if (wrap.contains(event.target)) return;
     setFilterMenuOpen(false);
   });
 
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !menu.hidden) setFilterMenuOpen(false);
+    if (event.key === "Escape" && isFilterMenuOpen(menu)) setFilterMenuOpen(false);
   });
 
   syncCanvasFilterUi();
