@@ -8,6 +8,7 @@ import "../css/lightbox.css";
 import "../css/thoughts.css";
 import "../css/playground.css";
 import "../css/community.css";
+import "../css/team-list.css";
 import site from "../content/site.json";
 import team from "../content/team.json";
 import { slugify } from "./slug.js";
@@ -38,6 +39,7 @@ import { initPlayground } from "./playground.js";
 import { initCommunity } from "./community.js";
 import { listenForClicks, playClick, playCloseClick } from "./click.js";
 import { syncPersonCanvasBackground } from "./person-backgrounds.js";
+import { initTeamList } from "./team-list.js";
 
 const LOADER_MIN_MS = 600;
 const loaderShownAt = performance.now();
@@ -364,7 +366,32 @@ const canvas = createCanvasStages(document.querySelector("#canvas-stages"), {
 const canvasRoot = document.querySelector("#canvas");
 const timelineToggle = document.querySelector("#canvas-timeline-toggle");
 const showCursors = initCanvasStudio(canvasRoot, canvas, itemsById, team);
+const teamList = initTeamList({
+  section: document.querySelector("#team-list"),
+  people: team,
+  contributorForSlug,
+});
+let teamListOpen = false;
 window.addEventListener("blur", () => canvas.current?.cancelInteraction());
+
+function syncTeamListUi({ coverTransition = false } = {}) {
+  const onTeamWall =
+    parseRoute().name === "work" && wallCategory === TEAM_SLUG && !personSlugFor(wallCategory);
+  if (!onTeamWall && !coverTransition) teamListOpen = false;
+  teamList.setVisible(teamListOpen && (onTeamWall || coverTransition));
+  syncTeamLayoutKeybind();
+}
+
+function hideTeamListAfterCollectionReady() {
+  teamListOpen = false;
+  teamList.setVisible(false);
+}
+
+function toggleTeamList() {
+  if (wallCategory !== TEAM_SLUG || personSlugFor(wallCategory)) return;
+  teamListOpen = !teamListOpen;
+  syncTeamListUi();
+}
 
 function renderRoute() {
   const route = parseRoute();
@@ -391,9 +418,19 @@ function renderRoute() {
   renderNav(wallCategory);
   syncModeNav();
 
+  const coverTeamListExit =
+    teamListOpen && route.name === "work" && Boolean(personSlugFor(wallCategory));
+
   if (shownCategory !== wallCategory) {
     collectionShown = canvas.show(wallCategory, gridForCategory(wallCategory), collectionOptions(wallCategory));
     shownCategory = wallCategory;
+  }
+
+  if (coverTeamListExit) {
+    syncTeamListUi({ coverTransition: true });
+    collectionShown.finally(hideTeamListAfterCollectionReady);
+  } else {
+    syncTeamListUi();
   }
   const room = wallCategory === TEAM_SLUG ? TEAM_SLUG : category?.slug ?? "all";
   showCursors(route.name === "work" && !person ? room : null);
@@ -573,6 +610,14 @@ window.addEventListener("keydown", (event) => {
 window.addEventListener("keydown", (event) => {
   if (event.metaKey || event.ctrlKey || event.altKey) return;
   if (event.target.closest("input, textarea, select, [data-glyph], [data-wireframe]")) return;
+  if (event.code === "Digit2" && !event.shiftKey && !lightbox.isVisible()) {
+    const route = parseRoute();
+    if (route.name === "work" && wallCategory === TEAM_SLUG && !personSlugFor(wallCategory) && !isSectionOpen()) {
+      event.preventDefault();
+      toggleTeamList();
+      return;
+    }
+  }
   if (event.key === "Escape" && isKeysOpen()) {
     event.preventDefault();
     setKeysOpen(false);
@@ -846,6 +891,13 @@ function setKeysOpen(open, { sound = true } = {}) {
 function syncTimelineToggle() {
   timelineToggle.parentElement.hidden = wallCategory === TEAM_SLUG || Boolean(personSlugFor(wallCategory));
   timelineToggle.setAttribute("aria-pressed", String(Boolean(canvas.current?.isTimeline())));
+}
+
+function syncTeamLayoutKeybind() {
+  const row = document.querySelector("#canvas-team-layout-key");
+  if (!row) return;
+  const onTeamWall = wallCategory === TEAM_SLUG && !personSlugFor(wallCategory);
+  row.hidden = !onTeamWall;
 }
 
 function canToggleTimeline() {

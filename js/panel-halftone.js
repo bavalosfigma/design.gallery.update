@@ -130,6 +130,7 @@ export function mountHalftoneImage(img) {
   let texture;
   let uPitch;
   let ready = false;
+  let released = false;
   const pitchPx = 2.25;
   let releaseRender = () => {};
 
@@ -176,7 +177,7 @@ export function mountHalftoneImage(img) {
     } catch {
       /* image may still paint */
     }
-    if (!img.naturalWidth) return;
+    if (released || ready || !img.naturalWidth) return;
 
     gl = canvas.getContext("webgl2", {
       alpha: true,
@@ -232,12 +233,14 @@ export function mountHalftoneImage(img) {
   boot();
 
   return () => {
+    released = true;
     timelineRenderers.delete(wrap);
     whenVisible.disconnect();
     roSize.disconnect();
     releaseRender();
     if (gl && texture) gl.deleteTexture(texture);
     if (gl && program) gl.deleteProgram(program);
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
     img.classList.remove("panel-halftone__img");
     img.removeAttribute("data-halftone-ready");
     wrap.replaceWith(img);
