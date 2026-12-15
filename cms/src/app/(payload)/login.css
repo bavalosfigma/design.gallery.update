@@ -1,4 +1,13 @@
 /* The gallery's white canvas and yellow drawer share one screen. */
+.fd-standalone { font-family: var(--font-sans); color: #111; background: white; }
+.fd-standalone .template-minimal { display: grid; place-items: center; }
+.fd-standalone .template-minimal__wrap { width: 100%; }
+.fd-standalone .fd-login-copy { margin-bottom: 30px; }
+.fd-standalone .oauth-login__btn { display: flex; align-items: center; cursor: pointer; text-align: left; }
+.fd-standalone .oauth-login__btn img { filter: brightness(0) invert(1); }
+.fd-standalone .oauth-login__btn:hover img { filter: brightness(0); }
+.fd-standalone .oauth-login__btn:disabled { opacity: .75; cursor: progress; }
+.fd-standalone [role=alert], .fd-standalone noscript { display: block; margin-block: 16px; font: 500 16px/1.35 var(--font-sans); }
 .fd-wall-tools {
   position: absolute;
   inset: 20px 20px auto;

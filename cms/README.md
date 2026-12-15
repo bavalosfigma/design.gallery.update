@@ -61,6 +61,8 @@ npm --prefix cms run typecheck
 npm run build:cms
 ```
 
+With the production server running locally on port 3100, run `node cms/scripts/check-login.mjs` from the root to check the first HTML response. This catches an empty login page even when a browser could eventually fill it in.
+
 The tests use an isolated catalog and simulated profile requests. The build prepares the Vite gallery, generates Payload types and the admin import map, then builds Next.js standalone with webpack so it can import the shared gallery files above this package. Run `npm run start:cms` to preview the build.
 
 ## Deploy to staging

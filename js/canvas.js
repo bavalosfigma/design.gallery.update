@@ -16,7 +16,8 @@ const SWAP_SHIFT = 24;
 const SWAP_STAGGER = 0.025;
 const SWAP_STAGGER_MAX = 0.3;
 // A stalled request shouldn't leave the loader up forever.
-const INTRO_LOAD_TIMEOUT = 20000;
+// Cloud media can arrive gradually. A single slow image shouldn't hide the gallery.
+const INTRO_LOAD_TIMEOUT = import.meta.env.MODE === "cms" ? 1200 : 20000;
 
 export function createGalleryCanvas(
   root,

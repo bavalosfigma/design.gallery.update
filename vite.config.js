@@ -12,6 +12,16 @@ export default defineConfig(({ mode }) => {
   return {
     root: ".",
     publicDir: "public",
+    plugins: mode === "cms" ? [{
+      name: "gallery-loading-status",
+      transformIndexHtml(html) {
+        // The CMS fetch starts before the app module executes.
+        return html.replace(
+          'id="app-loader" role="status" aria-label="Loading"></div>',
+          'id="app-loader" role="status"><span style="font:500 16px system-ui">Loading gallery…</span></div>',
+        );
+      },
+    }] : [],
     base: forGithubPages ? `/${repoName}/` : "/",
     build: {
       ...(mode === "cms" && { target: "es2022" }),
