@@ -75,6 +75,14 @@ async function directory(payload: Payload, user: User) {
                   aria-label={'Open profile for ' + person.name}>Open profile →</Link>
                 <Link href={'/admin/collections/people/' + id} prefetch={false}
                   aria-label={'Title and team for ' + person.name}>Title &amp; team</Link>
+                <a className="fd-directory-preview" href={'/admin/profile?preview=designer&from=people&person=' + id}
+                  aria-label={'View as designer, ' + person.name}>
+                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
+                    <path d="M1 10s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6Z" />
+                    <circle cx="10" cy="10" r="3" />
+                  </svg>
+                  View as designer
+                </a>
               </div>
             </li>
           )

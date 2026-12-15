@@ -42,10 +42,12 @@ export default async function Page(props: Props) {
   if (!editor) return <ProfileHelp />
   if (page === 'profile' && segments.length === 1) {
     const person = typeof query?.person === 'string' ? query.person : undefined
-    if (!editor.admin && person) redirect('/admin/profile')
-    const data = await profileData(payload, editor, person)
+    if (!editor.admin && (person || query?.preview)) redirect('/admin/profile')
+    const preview = query?.preview === 'designer' ? (query.from === 'people' ? 'people' : 'profile') : undefined
+    if (preview && !person && !editor.personID) redirect('/admin?view=people')
+    const data = await profileData(payload, editor, person, preview)
     if (!data) return <ProfileHelp admin={editor.admin} />
-    return <Profile key={data.person.id} data={data} />
+    return <Profile key={JSON.stringify([data.person.id, preview])} data={data} />
   }
   if (!editor.admin || (!page && !query?.view && editor.personID)) redirect('/admin/profile')
   return nativePage()

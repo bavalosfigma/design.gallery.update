@@ -40,11 +40,11 @@
 .studio-sheet { display: grid; grid-template-columns: 39% minmax(0, 1fr); }
 .studio-wall {
   position: sticky;
-  top: 0;
+  top: var(--preview-height, 0px);
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 12px;
-  block-size: max(580px, 100dvh - var(--studio-bar));
+  block-size: max(580px, 100dvh - var(--studio-bar) - var(--preview-height, 0px));
   background: radial-gradient(1px 1px at 1px 1px,#0002 95%,transparent) 0 0/22px 22px var(--color-yellow);
   padding: clamp(24px, 2.6vw, 46px);
   border-right: 1px solid;
@@ -218,7 +218,7 @@ body:has(.studio-dialog[open]) { overflow: hidden; }
   .studio-welcome { order: 1; padding: 25px 20px 0; }
   .studio-welcome p { margin-top: 7px; }
   .studio-guide { order: 2; padding: 0 20px 22px; }
-  .studio-wall { order: 3; border: solid black; border-width: 1px 0; block-size: 345px; position: relative; padding: 12px 18px; gap: 4px; }
+  .studio-wall { top: auto; order: 3; border: solid black; border-width: 1px 0; block-size: 345px; position: relative; padding: 12px 18px; gap: 4px; }
   .studio-cutout img { height: 98%; }
   .studio-caption { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 0; }
   .studio-caption p { margin: 0; text-align: left; font-size: 19px; }
@@ -245,6 +245,63 @@ body:has(.studio-dialog[open]) { overflow: hidden; }
   .studio-header .studio-brand::after { content: none; }
   .studio-section { flex-wrap: wrap; gap: 10px; }
   .studio-info { flex-wrap: wrap; }
+}
+/* This bar lives outside the designer header so the normal navigation stays identical. */
+.studio-header .studio-preview-link {
+  background: var(--color-periwinkle);
+  border: 1px solid;
+  padding: 8px 12px;
+}
+.studio-header .studio-preview-link:hover { background: var(--color-yellow); text-decoration: none; }
+.studio:has(.studio-preview) { --preview-height: 48px; }
+.studio-preview, .studio-preview :is(div,strong,a) { display: flex; align-items: center; gap: 8px; }
+.studio-preview {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  min-height: var(--preview-height);
+  justify-content: space-between;
+  padding: 6px clamp(22px, 3vw, 54px);
+  background: #151515;
+  color: white;
+  font-size: 15px;
+}
+.studio-preview strong { font-weight: 560; }
+.studio-preview strong svg { color: var(--color-yellow); }
+.studio-preview span { margin-left: 10px; color: #ccc; font-size: 14px; }
+.studio-preview a, .studio-preview button { padding: 7px 11px; font-weight: 540; }
+.studio-preview a { background: white; color: black; }
+.studio-preview a:hover { background: var(--color-yellow); text-decoration: none; }
+.studio-preview button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.studio-preview :focus-visible { outline-color: var(--color-yellow); }
+@media (max-width: 680px) {
+  .studio-header:has(.studio-preview-link) {
+    height: auto;
+    padding-block: 12px;
+    flex-wrap: wrap;
+  }
+  .studio-header:has(.studio-preview-link) nav {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    flex: 1;
+    gap: 8px 14px;
+  }
+  .studio-header .studio-preview-link { font-size: 14px; padding: 6px 9px; }
+  .studio-preview { padding: 7px 14px; font-size: 14px; }
+  .studio-preview div:first-child { align-items: start; flex-direction: column; gap: 2px; }
+  .studio-preview span { margin: 0; font-size: 12px; }
+  .studio-preview div:last-child { gap: 4px; flex-shrink: 0; }
+  .studio-preview a, .studio-preview button { padding: 9px 7px; gap: 3px; }
+}
+@media (max-width: 545px) {
+  .studio-header:has(.studio-preview-link) { position: relative; padding-top: 13px; }
+  .studio-header:has(.studio-preview-link) nav { padding-top: 42px; justify-content: space-between; }
+  .studio-header:has(.studio-preview-link) .studio-brand { position: absolute; top: 17px; left: 16px; }
+  .studio-header .studio-preview-link { position: absolute; top: 12px; right: 16px; }
+}
+@media (max-width: 370px) {
+  .studio-preview { padding-inline: 9px; font-size: 13px; }
+  .studio-preview a svg { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .studio *, .studio *::before, .studio *::after { transition: none !important; animation: none !important; }

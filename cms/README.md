@@ -10,6 +10,8 @@ After signing in, linked designers land on `/admin/profile`. They can choose a f
 
 Gallery administrators can open **Admin → People** to visit any profile or change its job title and team. Administrators without a personal profile land on the dashboard. Unlinked accounts see instructions to request a link.
 
+To test a designer’s experience, choose **View as designer** on your own profile or next to anyone in **People**. The preview uses the same post-login editor with that person’s sticker, details and objects. Changes and selected files stay in memory in the preview tab. **Reset** restores the original profile. **Exit preview** returns to the profile or directory. In preview, **Sign out** exits the preview and keeps your admin session active. The preview doesn't sign in as another account or test their access to Figma Cloud.
+
 Provision access separately from the public catalog. In a trusted server script, use `identityKey` from `src/access.ts` with the account’s verified work email and the existing People document ID. The hidden `gallery-access` collection denies direct API and admin edits.
 
 ```ts

@@ -11,7 +11,6 @@
   border-bottom: 1px solid;
 }
 .fd-directory > li {
-  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(262px, .85fr) auto;
   align-items: center;
@@ -51,7 +50,12 @@
   object-fit: contain;
 }
 
-.fd-directory-links { display: grid; justify-items: end; }
+.fd-directory-links {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-items: end;
+  column-gap: 20px;
+}
 .fd-directory-links a {
   display: inline-flex;
   align-items: center;
@@ -60,12 +64,25 @@
   letter-spacing: -.02em;
   text-decoration: none;
 }
-/* The whole row opens the sticker and objects. The record link sits above it. */
-.fd-directory-links a:first-child::after { content: ""; position: absolute; inset: 0; }
-.fd-directory-links a:last-child { position: relative; font-size: 15px; font-weight: 450; }
-.fd-directory-links a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.fd-directory-links a:nth-child(2) { font-size: 15px; font-weight: 450; }
+.fd-directory-links a:not(.fd-directory-preview):hover { text-decoration: underline; text-underline-offset: 3px; }
 .fd-directory-links a:focus-visible { outline: 2px solid; outline-offset: 2px; }
+.fd-directory-links .fd-directory-preview {
+  grid-area: 1 / 2 / 3 / 3;
+  align-self: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 11px;
+  background: white;
+  border: 1px solid;
+  font-size: 15px;
+}
+.fd-directory-links .fd-directory-preview:is(:hover, :focus-visible) { background: var(--color-periwinkle); }
 
+@container (max-width: 960px) {
+  .fd-directory-links { grid-template-columns: auto; }
+  .fd-directory-links .fd-directory-preview { grid-area: auto; margin-top: 4px; }
+}
 @container (max-width: 760px) {
   .fd-dashboard-links .fd-button { font-size: 16px; }
   .fd-directory > li { grid-template-columns: minmax(0, 1fr) auto; padding: 12px 4px; }
@@ -75,12 +92,9 @@
   .fd-directory-links a { min-height: 42px; }
 }
 @container (max-width: 510px) {
-  .fd-directory > li { grid-template-columns: minmax(0, 1fr); gap: 8px; padding-bottom: 4px; }
-  .fd-directory-links {
-    grid-area: auto;
-    display: flex;
-    justify-content: space-between;
-    flex-wrap: wrap;
-  }
+  .fd-directory > li { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .fd-directory-links { grid-area: auto; grid-template-columns: auto auto; gap: 4px 12px; }
+  .fd-directory-links a:first-child { justify-self: start; }
+  .fd-directory-links .fd-directory-preview { grid-column: 1 / -1; justify-self: stretch; margin: 0; }
   .fd-directory .fd-objects { flex-wrap: wrap; }
 }

@@ -15,6 +15,8 @@ export type ProfileData = {
   },
   objects: ProfileObject[],
   stickers: Picture[],
+  /** Present only in an admin's non-persistent designer preview. */
+  preview?: 'people' | 'profile',
   admin: boolean,
   own: boolean,
   writable: boolean,

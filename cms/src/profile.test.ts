@@ -4,6 +4,7 @@ import { isDeepStrictEqual } from 'node:util'
 import type { PayloadRequest } from 'payload'
 import team from '../../content/team.json'
 import { editProfile, profileData } from './profile'
+import { saveProfile } from './admin/saveProfile'
 
 const owner = { personID: 'mine', admin: false, writable: true }
 const sticker = { id: 'cutout', filename: 'cutout.png', alt: 'Portrait', sourcePath: team[0].image }
@@ -61,6 +62,74 @@ test('the designer sees their own objects and approved cutouts, and saves profil
   const res = await editProfile(req)
   assert.equal(res.status, 200)
   assert.deepEqual(updates, [{ collection: 'people', target: owner.personID, data: details }])
+})
+
+test('admin previews match the designer view without changing the admin session', async () => {
+  const { payload } = fixture().request({})
+  const designer = await profileData(payload, owner)
+  assert(designer)
+  for (const personID of ['another-profile', null]) {
+    for (const writable of [true, false]) {
+      const admin = { admin: true, personID, writable }
+      for (const preview of ['people', 'profile'] as const) {
+        const data = await profileData(payload, admin, owner.personID, preview)
+        assert.deepEqual(data, { ...designer, admin: false, own: true, writable, preview })
+        assert.deepEqual(admin, { admin: true, personID, writable })
+      }
+      const normal = await profileData(payload, admin, owner.personID)
+      assert.partialDeepStrictEqual(normal, { admin: true, own: false, writable })
+      assert.equal(normal?.preview, undefined)
+    }
+  }
+})
+
+test('designers cannot request preview data or submit a preview flag', async () => {
+  const { request, updates } = fixture()
+  const unreadable = new Proxy(request({}).payload, { get: () => assert.fail('Unexpected Payload read') })
+  for (const preview of ['people', 'profile'] as const) {
+    assert.equal(await profileData(unreadable, owner, owner.personID, preview), null)
+    const res = await editProfile(request({ action: 'details', listening: 'Disco', preview }))
+    assert.equal(res.status, 403)
+  }
+  assert.deepEqual(updates, [])
+})
+
+test('preview changes are local drafts, while a live edit posts only as the signed-in user', async t => {
+  const { payload } = fixture().request({})
+  const live = await profileData(payload, owner)
+  assert(live)
+  const initial = { ...live, preview: 'people' as const }
+  const original = structuredClone(initial)
+  const submit = t.mock.method(globalThis, 'fetch', async () => Response.json({ saved: true }))
+  function form(action: string, fields: Record<string, string>) {
+    const result = new FormData()
+    for (const [key, value] of Object.entries({ action, ...fields })) result.set(key, value)
+    return result
+  }
+  const details = form('details', { livesIn: '  Taipei ', role: 'Changed', teamName: 'Changed' })
+  const first = await saveProfile(initial, details)
+  assert(first)
+  assert.equal(first.person.livesIn, 'Taipei')
+  assert.equal(first.person.role, live.person.role)
+  assert.equal(first.person.team, live.person.team)
+  const second = await saveProfile(first, form('sticker', { stickerID: sticker.id, photoTitle: 'A pose' }))
+  assert(second)
+  assert.equal(second.person.photoTitle, 'A pose')
+  const third = await saveProfile(second, form('object', { objectID: work.id, folder: 'images_play', title: 'A toy' }))
+  assert(third)
+  assert.equal(third.objects[0].title, 'A toy')
+  assert.equal(third.person.livesIn, 'Taipei')
+  assert.equal(third.preview, 'people')
+  assert.deepEqual(initial, original)
+  await assert.rejects(saveProfile(initial, form('object', { folder: 'images_work', title: 'No file' })), /image/)
+  await assert.rejects(saveProfile({ ...initial, writable: false }, details), /view-only/)
+  assert.equal(submit.mock.callCount(), 0)
+
+  const realForm = form('details', { livesIn: 'Taipei' })
+  assert.equal(await saveProfile(live, realForm), null)
+  assert.equal(submit.mock.callCount(), 1)
+  assert.equal(submit.mock.calls[0].arguments[0], '/api/profile-editor')
+  assert.equal(realForm.get('personID'), owner.personID)
 })
 
 test('edits require a writable session, ownership and allowed fields', async () => {

@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto'
 import type { Payload, PayloadRequest, Where } from 'payload'
 import originalTeam from '../../content/team.json'
 import { editorFor, targetPerson, type Editor } from './access'
-import { categories, type Category, type ProfileData } from './admin/profileTypes'
+import type { ProfileData } from './admin/profileTypes'
+import { field, InvalidEdit, readDetails, readObject, readSticker } from './profileForm'
 import { readAllPages } from './gallery'
 import type { Media } from './payload-types'
 
@@ -24,7 +25,10 @@ async function cutouts(payload: Payload) {
 
 // Only this projection is serialized to the client. Identity records and the rest
 // of the media library are never part of the designer workspace.
-export async function profileData(payload: Payload, editor: Editor, requested?: string): Promise<ProfileData | null> {
+export async function profileData(
+  payload: Payload, editor: Editor, requested?: string, preview?: ProfileData['preview'],
+): Promise<ProfileData | null> {
+  if (preview && !editor.admin) return null
   const id = targetPerson(editor, requested)
   if (!id) return null
   const p = await payload.findByID({ collection: 'people', id, depth: 1, overrideAccess: true, disableErrors: true })
@@ -37,7 +41,9 @@ export async function profileData(payload: Payload, editor: Editor, requested?: 
     })),
   ])
   return {
-    admin: editor.admin, own: editor.personID === id, writable: editor.writable,
+    // Only change presentation. The signed-in user and their permissions stay intact.
+    ...(preview ? { preview, admin: false, own: true } : { admin: editor.admin, own: editor.personID === id }),
+    writable: editor.writable,
     person: {
       id: p.id, name: p.name, slug: p.slug || '', role: p.role || '', team: p.teamName || '',
       livesIn: p.livesIn || '', listening: p.listening || '', favoriteMovie: p.favoriteMovie || '',
@@ -51,15 +57,6 @@ export async function profileData(payload: Payload, editor: Editor, requested?: 
   }
 }
 
-class InvalidEdit extends Error {}
-function field(form: FormData, key: string, limit = 120, required = false) {
-  const value = form.get(key) ?? ''
-  if (typeof value !== 'string' || value.length > limit || (required && !value.trim())) {
-    throw new InvalidEdit('Check the highlighted fields and try again.')
-  }
-  return value.trim()
-}
-
 const allowed = {
   details: ['livesIn', 'listening', 'favoriteMovie'],
   sticker: ['stickerID', 'photoTitle'],
@@ -70,34 +67,25 @@ function problem(message: string, status = 400) {
 }
 const denied = () => problem('You can only edit your own gallery.', 403)
 
-const types = new Map([['image/jpeg', 'jpg'], ['image/png', 'png'], ['image/webp', 'webp'], ['image/gif', 'gif'], ['image/avif', 'avif']])
-
 async function saveObject(req: PayloadRequest, personID: string, form: FormData) {
   const { payload } = req
-  const objectID = field(form, 'objectID')
-  const title = field(form, 'title', 160, true)
-  const description = field(form, 'description', 1500)
-  const folder = field(form, 'folder') as Category
-  if (!Object.hasOwn(categories, folder)) return problem('Choose a category.')
+  const { objectID, details, upload } = readObject(form)
   const where: Where = { and: [{ id: { equals: objectID } }, { by: { equals: personID } }] }
   if (objectID) {
     const result = await payload.count({ collection: 'works', where, overrideAccess: true, req })
     if (result.totalDocs !== 1) return denied()
   }
-  const file = form.get('picture')
   let image: string | undefined
-  if (file && typeof file !== 'string' && file.size) {
-    const ext = types.get(file.type)
-    if (!ext || file.size > 4 * 1024 * 1024) return problem('Choose a JPG, PNG, WebP, GIF or AVIF up to 4 MB.')
+  if (upload) {
+    const { file, ext, alt } = upload
     // Always create a new asset. Replacing an image must not alter another person's work.
     const media = await payload.create({
       collection: 'media', req, depth: 0, overrideAccess: true,
-      data: { alt: field(form, 'alt', 220) || title },
+      data: { alt },
       file: { data: Buffer.from(await file.arrayBuffer()), name: randomUUID() + '.' + ext, mimetype: file.type, size: file.size },
     })
     image = media.id
   }
-  const details = { title, description, folder }
   if (objectID) {
     const result = await payload.update({
       collection: 'works', where, req, depth: 0, overrideAccess: true,
@@ -140,13 +128,11 @@ export async function editProfile(req: PayloadRequest) {
     } else {
       const options = { collection: 'people' as const, id: personID, depth: 0, req, overrideAccess: true }
       if (action === 'details') {
-        await payload.update({ ...options, data: {
-          listening: field(form, 'listening'), favoriteMovie: field(form, 'favoriteMovie'), livesIn: field(form, 'livesIn'),
-        } })
+        await payload.update({ ...options, data: readDetails(form) })
       } else {
-        const photo = field(form, 'stickerID', 120, true)
+        const { photo, photoTitle } = readSticker(form)
         if (!(await cutouts(payload)).some(sticker => sticker.id === photo)) return denied()
-        await payload.update({ ...options, data: { photo, photoTitle: field(form, 'photoTitle', 120, true) } })
+        await payload.update({ ...options, data: { photo, photoTitle } })
       }
     }
     return Response.json({ saved: true }, { headers: privateHeaders })

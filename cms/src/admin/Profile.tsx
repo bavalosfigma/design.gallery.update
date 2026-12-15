@@ -2,9 +2,12 @@
 
 import { useRouter } from 'next/navigation'
 import { type FormEvent, useEffect, useRef, useState, useTransition } from 'react'
+import { InvalidEdit } from '../profileForm'
+import { saveProfile } from './saveProfile'
 import { categories, type ProfileData, type ProfileObject } from './profileTypes'
 
 const icons = {
+  eye: 'M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12ZM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0',
   edit: 'm4 16 12-12 4 4L8 20H4z M13 7l4 4',
   add: 'M5 12h14M12 5v14',
   shuffle: 'M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3.5-1.5 5-4m4-4c1-2 2-4 4-4h3m-3-3 3 3-3 3',
@@ -33,14 +36,19 @@ function Sun() {
   )
 }
 
-function Header({ admin, slug }: { admin?: boolean, slug?: string }) {
+function Header({ admin, slug, previewHref, exitHref }: {
+  admin?: boolean, slug?: string, previewHref?: string, exitHref?: string,
+}) {
   return (
     <header className="studio-header">
       <a className="studio-brand" href="/" aria-label="Figma Design"><img src="/panel/Figma%20Icon.svg" width="20" height="29" alt="" />Figma Design</a>
       <nav aria-label="Gallery links">
+        {previewHref && <a className="studio-preview-link" href={previewHref}>
+          <Icon name="eye" />View as designer
+        </a>}
         {admin && <a href="/admin?view=people">Admin</a>}
         {slug && <a href={'/#/team/' + slug} target="_blank" rel="noopener">View gallery <Icon name="arrow" /></a>}
-        <a href="/admin/logout">Sign out</a>
+        <a href={exitHref || '/admin/logout'} title={exitHref ? 'Exit preview and stay signed in as admin' : undefined}>Sign out</a>
       </nav>
     </header>
   )
@@ -58,8 +66,13 @@ export function ProfileHelp({ admin = false }: { admin?: boolean }) {
 type Edit = { kind: 'details' } | { kind: 'sticker' } | { kind: 'object', item?: ProfileObject }
 const facts = [['pin', 'Lives in', 'livesIn'], ['music', 'Listening to', 'listening'], ['film', 'Favorite movie', 'favoriteMovie']] as const
 
-export function Profile({ data }: { data: ProfileData }) {
-  const { person, objects, admin, own, writable } = data
+export function Profile({ data: original }: { data: ProfileData }) {
+  const [draft, setDraft] = useState<ProfileData | null>(null)
+  const data = original.preview && draft ? draft : original
+  const { person, objects, admin, own, writable, preview } = data
+  const profileQuery = 'person=' + encodeURIComponent(person.id)
+  const previewHref = admin ? '/admin/profile?preview=designer' + (own ? '' : '&' + profileQuery) : undefined
+  const exitHref = preview === 'people' ? '/admin?view=people' : preview ? '/admin/profile?' + profileQuery : undefined
   const stickerNumber = data.stickers.findIndex(s => s.id === person.sticker.id) + 1
   const [edit, setEdit] = useState<Edit | null>(null)
   const [notice, setNotice] = useState('')
@@ -73,7 +86,20 @@ export function Profile({ data }: { data: ProfileData }) {
 
   return (
     <main className="studio">
-      <Header admin={admin} slug={person.slug} />
+      {preview && <aside className="studio-preview" aria-label="Designer preview">
+        <div>
+          <strong><Icon name="eye" />Designer preview</strong>
+          <span>Changes stay in this tab</span>
+        </div>
+        <div>
+          {draft && <button type="button" onClick={() => {
+            setDraft(null)
+            setNotice('Preview reset')
+          }}>Reset</button>}
+          <a href={exitHref}>Exit preview <Icon name="close" /></a>
+        </div>
+      </aside>}
+      <Header admin={admin} slug={person.slug} previewHref={previewHref} exitHref={exitHref} />
       <div className="studio-sheet">
         <section className="studio-wall" aria-label="Full-body sticker">
           <div className="studio-stamp"><span className="studio-label">{person.team || 'Team sticker'}</span>
@@ -138,8 +164,13 @@ export function Profile({ data }: { data: ProfileData }) {
         </section>
       </div>
       <div role="status">{notice && <div className="studio-toast"><Icon name="check" />{pending ? 'Updating gallery…' : notice}</div>}</div>
-      {edit && <EditDialog data={data} edit={edit} close={() => setEdit(null)} saved={() => {
+      {edit && <EditDialog data={data} edit={edit} close={() => setEdit(null)} saved={next => {
         setEdit(null)
+        if (next) {
+          setDraft(next)
+          setNotice('Updated in preview only')
+          return
+        }
         startTransition(() => router.refresh())
         setNotice('Saved to the gallery')
       }} />}
@@ -202,7 +233,7 @@ function ObjectFields({ item }: { item?: ProfileObject }) {
   </>
 }
 
-function EditDialog({ data, edit, close, saved }: { data: ProfileData, edit: Edit, close: () => void, saved: () => void }) {
+function EditDialog({ data, edit, close, saved }: { data: ProfileData, edit: Edit, close: () => void, saved: (draft: ProfileData | null) => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -218,17 +249,12 @@ function EditDialog({ data, edit, close, saved }: { data: ProfileData, edit: Edi
     if (busy) return
     setError('')
     const body = new FormData(e.currentTarget)
-    body.set('personID', data.person.id)
     body.set('action', edit.kind)
     setBusy(true)
     try {
-      const res = await fetch('/api/profile-editor', { method: 'POST', headers: { 'x-gallery-edit': '1' }, body })
-      if (!res.headers.get('content-type')?.includes('application/json')) throw new Error()
-      const result = await res.json()
-      if (!res.ok || !result.saved) setError(result.error || 'Could not save. Please try again.')
-      else saved()
-    } catch {
-      setError('Could not save. Check your connection or sign in again.')
+      saved(await saveProfile(data, body))
+    } catch (err) {
+      setError(err instanceof InvalidEdit ? err.message : 'Could not save. Check your connection or sign in again.')
     } finally {
       setBusy(false)
     }
