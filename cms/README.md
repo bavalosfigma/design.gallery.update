@@ -4,10 +4,28 @@ The optional CMS build serves the gallery and Payload together. On Figma Cloud s
 
 Figma Cloud checks Okta before serving the site. In Payload, use **Log in with Figma** with a Figma account that has access to the project. The Figma plugin manages authentication, sessions, database connections and uploads. No separate Okta client or local password is needed.
 
+## Profile access
+
+After signing in, linked designers land on `/admin/profile`. They can choose a full-body sticker, edit its caption and personal details, and add or edit objects they submitted. The profile endpoint checks ownership and accepts only these fields. Job title and team are read-only here. A project viewer cannot save edits.
+
+Gallery administrators can open **Admin → People** to visit any profile or change its job title and team. Administrators without a personal profile land on the dashboard. Unlinked accounts see instructions to request a link.
+
+Provision access separately from the public catalog. In a trusted server script, use `identityKey` from `src/access.ts` with the account’s verified work email and the existing People document ID. The hidden `gallery-access` collection denies direct API and admin edits.
+
+```ts
+await payload.create({
+  collection: 'gallery-access',
+  overrideAccess: true,
+  data: { identity: identityKey(email), personID: person.id, administrator: false },
+})
+```
+
+Set `administrator` only for approved administrators. Remove the mapping to revoke gallery access. Keep rosters, work emails and mappings out of source control. The gallery seed does not assign permissions.
+
 ## Edit the gallery
 
 - **Works** controls the image, title, category, description, code, submitter and credits. Lower position numbers come first.
-- **People** combines a team photo, profile and optional avatar. Renaming someone updates their page address and credits.
+- **People** combines a full-body sticker, job title, team and personal details. Renaming someone updates their page address and credits.
 - **Media** stores original images and alternative text. Replace references before deleting an image or a credited person.
 - **About panel** edits the introduction, studio description, history and hiring text.
 
@@ -41,7 +59,7 @@ npm --prefix cms run typecheck
 npm run build:cms
 ```
 
-The tests use an isolated catalog. The build prepares the Vite gallery, generates Payload types and the admin import map, then builds Next.js standalone with webpack so it can import the shared gallery files above this package. Run `npm run start:cms` to preview the build.
+The tests use an isolated catalog and simulated profile requests. The build prepares the Vite gallery, generates Payload types and the admin import map, then builds Next.js standalone with webpack so it can import the shared gallery files above this package. Run `npm run start:cms` to preview the build.
 
 ## Deploy to staging
 

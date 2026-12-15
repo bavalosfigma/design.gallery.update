@@ -5,6 +5,9 @@ import type { ServerFunctionClient } from 'payload'
 import type { ReactNode } from 'react'
 import { importMap } from './admin/importMap.js'
 import './gallery.css'
+import './login.css'
+import './directory.css'
+import './profile.css'
 
 export const generateViewport = generatePayloadViewport
 

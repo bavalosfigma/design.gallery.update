@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { APIError, type CollectionConfig, type Field, type GlobalConfig } from 'payload'
 import { slugify } from '../../js/slug.js'
 import about from './about.json'
+import { adminOnly, adminWrite, manageGallery } from './access'
 
 const group = 'Gallery'
 const position: Field = {
@@ -25,6 +26,7 @@ export const Users: CollectionConfig = {
   versions: false,
   admin: { hidden: true, useAsTitle: 'email' },
   access: {
+    admin: adminOnly,
     read: ({ req }) => req.user ? { id: { equals: req.user.id } } : false,
     create: () => false,
     update: () => false,
@@ -36,7 +38,14 @@ export const Users: CollectionConfig = {
 export const Media: CollectionConfig = {
   slug: 'media', versions: false,
   admin: { group, useAsTitle: 'alt', defaultColumns: ['filename', 'alt', 'updatedAt'] },
-  access: { read: () => true },
+  access: {
+    ...manageGallery,
+    // A filename constraint makes Payload load the authorized document for
+    // Cloud storage. A blanket true triggers a second, library-level read.
+    read: args => args.isReadingStaticFile && typeof args.data?.filename === 'string'
+      ? { filename: { equals: args.data.filename } }
+      : adminOnly(args),
+  },
   upload: {
     mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'],
     pasteURL: false,
@@ -61,7 +70,7 @@ export const Media: CollectionConfig = {
 }
 
 export const People: CollectionConfig = {
-  slug: 'people', versions: false,
+  slug: 'people', versions: false, access: manageGallery,
   labels: { singular: 'Person', plural: 'People' },
   admin: { group, useAsTitle: 'name', defaultColumns: ['name', 'photo', 'role', 'livesIn'] },
   defaultSort: 'position',
@@ -84,7 +93,8 @@ export const People: CollectionConfig = {
       hooks: { beforeChange: [({ siblingData, value }) => siblingData.name ? slugify(siblingData.name) : value] },
     },
     { type: 'row', fields: [
-      { name: 'role', type: 'text' },
+      { name: 'role', label: 'Job title', type: 'text' },
+      { name: 'teamName', label: 'Team', type: 'text' },
       { name: 'livesIn', type: 'text', label: 'Lives in' },
     ] },
     { name: 'listening', type: 'text', label: 'Currently listening' },
@@ -98,7 +108,7 @@ export const People: CollectionConfig = {
 }
 
 export const Works: CollectionConfig = {
-  slug: 'works', versions: false,
+  slug: 'works', versions: false, access: manageGallery,
   admin: { group, useAsTitle: 'title', defaultColumns: ['title', 'image', 'by', 'folder', 'code'] },
   defaultSort: 'position',
   fields: [
@@ -123,7 +133,7 @@ export const Works: CollectionConfig = {
 }
 
 export const About: GlobalConfig = {
-  slug: 'about', versions: false,
+  slug: 'about', versions: false, access: { read: adminOnly, update: adminWrite },
   label: 'About panel',
   admin: { group },
   fields: [

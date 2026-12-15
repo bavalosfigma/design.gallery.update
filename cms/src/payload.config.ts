@@ -1,15 +1,17 @@
 import path from 'node:path'
 import { buildFigmaConfig } from '@payloadcms/figma'
+import { adminWrite, GalleryAccess } from './access'
+import { editProfile } from './profile'
 import { galleryData } from './gallery'
 import { About, Media, People, Users, Works } from './collections'
 
 const src = path.resolve(process.cwd(), 'src')
 export default buildFigmaConfig({
-  figma: {},
+  figma: { storage: { uploadInstructionsAccess: adminWrite } },
   graphQL: { disable: true },
-  collections: [Works, People, Media, Users],
+  collections: [Works, People, Media, Users, GalleryAccess],
   globals: [About],
-  endpoints: [{
+  endpoints: [{ path: '/profile-editor', method: 'post', handler: editProfile }, {
     path: '/gallery',
     method: 'get',
     handler: async ({ payload }) => Response.json(await galleryData(payload), {

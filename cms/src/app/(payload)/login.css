@@ -1,0 +1,113 @@
+/* The gallery's white canvas and yellow drawer share one screen. */
+.fd-wall-tools {
+  position: absolute;
+  inset: 20px 20px auto;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+}
+.fd-wall .fd-wall-tools .fd-button {
+  position: static;
+  cursor: pointer;
+  min-height: 40px;
+  font-family: var(--font-sans);
+}
+.fd-wall-tools button:hover { background: var(--color-periwinkle); }
+.fd-wall-tools button:active { background: black; color: white; }
+
+.fd-wall .fd-title { text-align: center; }
+.fd-wall .fd-piece { inset: auto; }
+.fd-wall .fd-piece--0 { left: 10%; top: 15%; width: 16%; height: 22%; }
+.fd-wall .fd-piece--1 { left: 35%; top: 4%; width: 24%; height: 12%; transform: rotate(5deg); }
+.fd-wall .fd-piece--2 {
+  right: 11%;
+  top: 14%;
+  width: min(18%, 18cqh);
+  height: auto;
+  aspect-ratio: 1;
+  clip-path: circle(45%);
+  transform: rotate(14deg);
+}
+.fd-wall .fd-piece--3 { left: 4%; bottom: 13%; width: 23%; height: 30%; transform: rotate(-6deg); }
+.fd-wall .fd-piece--4 {
+  right: 7%;
+  top: 34%;
+  width: 25%;
+  height: 32%;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+.fd-wall .fd-piece--5 { left: 27%; bottom: 4%; width: 17%; height: 15%; transform: rotate(9deg); }
+.fd-wall .fd-piece--6 { right: 8%; bottom: 5%; width: 22%; height: 26%; transform: rotate(8deg); }
+.fd-wall .fd-piece--7 { left: 21%; top: 36%; width: 12%; height: 20%; transform: rotate(9deg); }
+
+.fd-auth .template-minimal__wrap::before { content: none; }
+.fd-auth .template-minimal__wrap { max-width: 420px; }
+.fd-auth .login__brand { margin-bottom: 30px; }
+.fd-login-copy .fd-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: clamp(28px, 6vh, 64px);
+  font-size: 13px;
+}
+.fd-login-copy .fd-icon { width: 21px; height: auto; }
+.fd-auth .fd-login-copy h1 {
+  font-size: clamp(58px, 4.8vw, 76px);
+  line-height: .94;
+  letter-spacing: -.055em;
+}
+.fd-login-copy p {
+  margin: 22px 0 0;
+  max-width: 32ch;
+  font: 450 clamp(18px, 1.4vw, 21px)/1.22 var(--font-sans);
+  letter-spacing: -.02em;
+  text-wrap: pretty;
+}
+.fd-auth .oauth-login__btn { text-decoration: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .fd-wall .fd-piece {
+    animation: fd-place .65s var(--ease-out-quint) backwards;
+  }
+  .fd-wall .fd-piece--1, .fd-wall .fd-piece--6 { animation-delay: 65ms; }
+  .fd-wall .fd-piece--4, .fd-wall .fd-piece--7 { animation-delay: 130ms; }
+  .fd-wall .fd-piece--2, .fd-wall .fd-piece--5 { animation-delay: 195ms; }
+  .fd-wall .fd-piece--2 { --fd-turn: -125deg; }
+  .fd-wall .fd-piece:nth-child(even) { --fd-turn: 24deg; }
+  .fd-wall .fd-flower { animation: fd-bloom .9s var(--ease-out-quint) backwards; }
+  .fd-auth .template-minimal__wrap { animation: fd-arrive .55s var(--ease-out-quint) backwards; }
+  .fd-auth .oauth-login__btn::after { transition: transform .22s var(--ease-out-quint); }
+  .fd-auth .oauth-login__btn:hover::after { transform: translate(2px, -2px); }
+}
+@keyframes fd-place {
+  from { scale: .52; translate: 0 22px; rotate: var(--fd-turn, -18deg); opacity: 0; }
+  65% { scale: 1.05; opacity: 1; }
+}
+@keyframes fd-bloom { from { scale: .75; rotate: -70deg; } }
+@keyframes fd-arrive { from { translate: 0 18px; opacity: 0; } }
+
+@media (max-width: 820px) {
+  .fd-wall { height: clamp(240px, 41dvh, 430px); }
+  .fd-wall-tools { inset: 12px 12px auto; }
+  .fd-wall .fd-title { margin-top: 42px; font-size: min(13cqw, 17.5cqh); }
+  .fd-wall .fd-piece--0 { top: 25%; left: 8%; }
+  .fd-wall .fd-piece--2 { top: 25%; right: 8%; }
+  .fd-wall .fd-piece--3 { bottom: 7%; left: 4%; height: 37%; }
+  .fd-wall .fd-piece--5 { display: none; }
+  .fd-wall .fd-piece--6 { bottom: 8%; right: 5%; height: 37%; }
+  .fd-auth .template-minimal { padding: 30px 24px; }
+  .fd-auth .template-minimal::before {
+    display: block;
+    top: -7px;
+    left: calc(50% - 36px);
+    width: 72px;
+    height: 14px;
+    background-size: 38px 2px;
+  }
+  .fd-login-copy .fd-meta { margin-bottom: 22px; font-size: 12px; }
+  .fd-login-copy .fd-icon { width: 16px; }
+  .fd-auth .fd-login-copy h1 { font-size: clamp(44px, 12.5vw, 58px); }
+  .fd-login-copy p { margin-top: 16px; }
+  .fd-auth .login__brand { margin-bottom: 24px; }
+}

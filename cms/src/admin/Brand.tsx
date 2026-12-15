@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { LoginWall } from './LoginWall'
 import site from '../../../content/site.json'
 import team from '../../../content/team.json'
 import { thumbPath } from '../../../js/thumb-path.js'
@@ -29,24 +30,30 @@ export function NavBrand() {
 }
 
 export function Logo() {
-  return <h1>Gallery admin</h1>
+  return (
+    <div className="fd-login-copy">
+      <div className="fd-meta"><Icon />Team gallery</div>
+      <h1>Your spot<br />on the wall.</h1>
+      <p>Sign in with your Figma work account to update your sticker and add objects to the gallery.</p>
+    </div>
+  )
 }
 
-// The login wall uses bundled previews so it never needs a signed-in session.
-const pictures = [
-  'FD 061', 'team-314', 'FD 010', 'team-319', 'FD 005',
-  'FD 063', 'team-354', 'FD 084',
-].map(key => site.grid.find(item => item.code === key) || team.find(item => item.id === key))
+// Use public previews only. Names and credits stay out of the login component.
+const walls = [
+  ['FD 061', 'team-314', 'FD 005', 'team-354', 'team-319', 'FD 063', 'team-348', 'team-316'],
+  ['FD 016', 'team-325', 'FD 025', 'team-350', 'team-334', 'FD 062', 'team-328', 'team-311'],
+  ['FD 085', 'team-366', 'FD 005', 'team-353', 'team-345', 'FD 081', 'team-342', 'team-327'],
+].map(keys => keys.map(key => {
+  const item = site.grid.find(work => work.code === key) || team.find(photo => photo.id === key)
+  if (!item) throw new Error(`Missing gallery preview for ${key}`)
+  return '/' + thumbPath(item.image)
+}))
 
 export function GalleryWall() {
   return (
     <div className="fd-wall">
-      <a className="fd-button" href="/">Gallery <span aria-hidden="true">↗</span></a>
-      <div className="fd-art" aria-hidden="true">
-        {pictures.map((item, i) => item && (
-          <img key={item.id} className={`fd-piece fd-piece--${i}`} alt="" src={'/' + thumbPath(item.image)} />
-        ))}
-      </div>
+      <LoginWall walls={walls} />
       <div className="fd-title">
         Figma
         <Flower />

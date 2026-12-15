@@ -160,6 +160,7 @@ export interface Config {
     people: Person;
     media: Media;
     users: User;
+    'gallery-access': GalleryAccess;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -172,6 +173,7 @@ export interface Config {
     people: PeopleSelect<false> | PeopleSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
+    'gallery-access': GalleryAccessSelect<false> | GalleryAccessSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -327,6 +329,7 @@ export interface Person {
   name: string;
   slug?: string | null;
   role?: string | null;
+  teamName?: string | null;
   livesIn?: string | null;
   listening?: string | null;
   favoriteMovie?: string | null;
@@ -338,6 +341,26 @@ export interface Person {
    */
   position: number;
   photoKey: string;
+  createdBy?: {
+    relationTo: 'users';
+    value: string | User;
+  } | null;
+  updatedBy?: {
+    relationTo: 'users';
+    value: string | User;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "gallery-access".
+ */
+export interface GalleryAccess {
+  id: string;
+  identity: string;
+  personID?: string | null;
+  administrator?: boolean | null;
   createdBy?: {
     relationTo: 'users';
     value: string | User;
@@ -388,6 +411,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'users';
         value: string | User;
+      } | null)
+    | ({
+        relationTo: 'gallery-access';
+        value: string | GalleryAccess;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -480,6 +507,7 @@ export interface PeopleSelect<T extends boolean = true> {
   name?: T;
   slug?: T;
   role?: T;
+  teamName?: T;
   livesIn?: T;
   listening?: T;
   favoriteMovie?: T;
@@ -541,6 +569,19 @@ export interface UsersSelect<T extends boolean = true> {
   figmaImageUrl?: T;
   userGroups?: T;
   makePermission?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "gallery-access_select".
+ */
+export interface GalleryAccessSelect<T extends boolean = true> {
+  identity?: T;
+  personID?: T;
+  administrator?: T;
   createdBy?: T;
   updatedBy?: T;
   updatedAt?: T;
