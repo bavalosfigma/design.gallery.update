@@ -2,15 +2,17 @@ import { randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import { WebSocket, WebSocketServer } from "ws";
+import { locationLabel } from "../js/location-label.js";
+import { createObjectRelay } from "./objects.js";
 
 const LEASE_MS = 12_000;
 const TOOLS = new Set(["DEFAULT", "HAND", "HAND_CLOSED"]);
 
-// Only relay coordinates and the tool. Identity comes from the connection.
-function parseUpdate(data) {
-  const { room, point } = JSON.parse(data);
+// Identity comes from the connection, never from the point.
+function parseUpdate({ room, point }) {
   if (typeof room !== "string" || !/^[\w:-]{1,160}$/.test(room)) return;
   if (point === null) return { room, point };
+  if (typeof point !== "object") return;
 
   const { x, y, tool, work } = point;
   if (!Number.isFinite(x) || !Number.isFinite(y) || !TOOLS.has(tool)) return;
@@ -32,8 +34,10 @@ function send(socket, payload) {
 }
 
 export function attachCursors(httpServer, allowedOrigin) {
-  const relay = new WebSocketServer({ noServer: true, maxPayload: 1024 });
+  // Whole-gallery gestures can include every print in a single message.
+  const relay = new WebSocketServer({ noServer: true, maxPayload: 24 * 1024 });
   const clients = relay.clients;
+  const objects = createObjectRelay(send);
 
   function upgrade(req, socket, head) {
     // Vite's HMR socket shares this HTTP server.
@@ -44,11 +48,11 @@ export function attachCursors(httpServer, allowedOrigin) {
   }
 
   function publish(socket, point) {
-    const { id, room } = socket;
+    const { id, room, location } = socket;
     if (!point && !socket.point) return;
     socket.point = point;
     for (const peer of clients) {
-      if (peer !== socket && peer.room === room) send(peer, { id, room, point });
+      if (peer !== socket && peer.room === room) send(peer, { id, room, point, location });
     }
   }
 
@@ -58,35 +62,50 @@ export function attachCursors(httpServer, allowedOrigin) {
     send(socket, { self: socket.id });
     socket.on("pong", () => { socket.alive = true; });
     socket.on("error", () => socket.terminate());
-    socket.on("close", () => publish(socket, null));
+    socket.on("close", () => {
+      objects.leave(socket);
+      publish(socket, null);
+    });
 
     let windowStart = Date.now();
-    let count = 0;
+    let cursors = 0;
+    let actions = 0;
     socket.on("message", (data, binary) => {
+      if (socket.readyState !== WebSocket.OPEN) return;
+      if (binary) return socket.terminate();
       const now = Date.now();
       if (now - windowStart >= 1000) {
         windowStart = now;
-        count = 0;
+        cursors = 0;
+        actions = 0;
       }
-      if (binary || ++count > 40) return socket.terminate();
-      let update;
+      let message;
       try {
-        update = parseUpdate(data);
+        message = JSON.parse(data);
       } catch {
         return socket.terminate();
       }
+      if (!message || typeof message !== "object") return socket.terminate();
+      if (message.action !== undefined && message.point === undefined) {
+        if (++actions > 40 || !objects.receive(socket, message, now)) socket.terminate();
+        return;
+      }
+      if (++cursors > 40 || data.length > 1024) return socket.terminate();
+      const update = parseUpdate(message);
       if (!update) return socket.terminate();
 
       const { room, point } = update;
       if (room !== socket.room) {
+        objects.leave(socket);
         publish(socket, null);
         socket.room = room;
         for (const peer of clients) {
           if (peer !== socket && peer.room === room && peer.point) {
-            send(socket, { room, id: peer.id, point: peer.point });
+            send(socket, { room, id: peer.id, point: peer.point, location: peer.location });
           }
         }
       }
+      if (message.location !== undefined) socket.location = locationLabel(message.location);
       socket.updated = now;
       publish(socket, point);
     });
@@ -95,6 +114,7 @@ export function attachCursors(httpServer, allowedOrigin) {
   // A motionless pointer expires even if its owner is still watching.
   let ticks = 0;
   const sweep = setInterval(() => {
+    objects.sweep(Date.now());
     const ping = ++ticks % 10 === 0;
     for (const socket of clients) {
       if (socket.point && Date.now() - socket.updated >= LEASE_MS) publish(socket, null);

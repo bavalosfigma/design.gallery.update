@@ -1,44 +1,50 @@
 # Figma.Design gallery
 
-The same archive — intro, history, alumni, and every work — hung as a wall you move around, instead of a grid.
+The gallery opens on the original scattered canvas. Each work can be picked up, moved, stacked or turned over to read its contributor’s note.
 
-The about column sits on the **right** and is **2 of 8** columns. The wall uses the other six. Item pages and personal pages open in that same right-hand column, in place of the about text.
+## Handle the pieces
 
-## Move around
+- Press **G** or tap the magnet to enable magnetic stacking. Drag near another piece and watch for the yellow outline. Press **G** again for free placement, even mid-drag. Start a drag with **Option/Alt** held to bypass magnetism once.
+- Drag an exposed corner to pull one piece out. **Shift-drag** carries a whole pile. Hover a pile and press **S** to fan it out.
+- Press and hold a piece, click its flip icon or press **F** over it to turn it over. Click the note to turn it back or the name to see that person’s work.
+- Click the front to open the existing detail view. Escape closes it.
+- Drag a gap to pan, or hold Space to pan from a piece. Arrow keys and horizontal scrolling also pan. Pause near the edge while carrying a piece to move across the canvas.
+- From the keyboard, focus a work with Tab. Press **M** to pick it up, move with the arrows, and press **M** to drop. Escape cancels the move.
+- Zoom with a mouse wheel, a trackpad pinch or two fingers on the canvas. Zoom all the way out in the unfiltered Gallery and linger for a few seconds. Tap the canvas, zoom in or press Escape to return.
+- Use **⌘/Ctrl Z** to undo, **Shift ⌘/Ctrl Z** to redo, or **R** to reset works you last changed. Another guest's edit retires any undo steps that would overwrite it. The **?** menu includes controls for undo and reset.
+- **Shift A** switches between scattered and organized views. Switching back restores the camera and shows any changes to the piles while you were away.
 
-- Click and drag anywhere on the wall, including the works, to pan.
-- A trackpad or mouse wheel pans as well.
-- Click a work to open it on the right. Click a name to open that person’s page.
-- Click the empty wall, or **← About**, to come back.
-- Arrow keys nudge the wall.
+The Team portraits and organized grid retain their original browsing gestures.
 
 ## Run locally
 
-Image and font files are shared with the sibling `design.archive` repo (symlinked `public/` and `fonts/`).
+The gallery images and fonts are included in this checkout.
 
 ```bash
 npm install
 npm run dev
 ```
 
-The dev server runs at http://localhost:5174/.
+The dev server defaults to [the gallery](http://localhost:5174/). Try [two canvases in one window](http://localhost:5174/together.html) to open two live sessions in the same room. Hover a pane to direct **G** to that canvas.
 
 ## Edit content
 
 Copy and entries live in `content/site.json`, same shape as the archive: `panel`, `categories`, `grid`, and `contributors`.
 
-## Canvas cursors
+## Shared canvas
 
-Run `npm run dev` or `npm run build && npm run preview`. Open the same collection in two side-by-side windows and move over the wall. Guests see one another’s cursors. Try panning or switching one window to Auto layout with **Shift+A**. Points on a work follow the image across layouts.
+Run `npm run dev` or `npm run build && npm run preview`. Each Gallery collection has a separate room. Visitors in the same room see live cursors, lifts, flips, drops and stack order. You can pan, zoom and switch layouts independently.
 
-- Up to two designer bots visit visible pieces when you’re alone. One other active cursor leaves room for one bot. With two or more other active cursors, the bots leave. The **Bot** label distinguishes simulated visits from guests. Reduced motion disables bots.
-- Designers come from the work’s `by` and `team` credits and the gallery’s team roster. Bots run locally and never count as visitors.
-- The relay shares a temporary guest ID, collection, tool and coordinates, plus a work ID or grid width for positioning. A cursor disappears on leave or after 12 seconds without activity. The relay stores nothing on disk.
+- The location shown to others defaults to the city in your browser's time zone. This may differ from your city. Open **?** and select the underlined location to change it for this session. Clear the field to restore the suggestion. Both panes can have different labels. The browser never requests precise coordinates.
+- Hover a changed piece or press **H** to see the last action, location and previous position. The trail retains the location at the time of the move. Only the latest change per piece is retained.
+- While someone carries a pile, its pieces are reserved together. Cancelling or disconnecting restores the last drop. A hold expires after six seconds without updates. Idle cursors disappear after 12 seconds.
+- The relay keeps temporary IDs, location labels, pointer positions and each room’s arrangement in memory. Reloading joins with a new identity and receives the current arrangement. Empty rooms expire after 30 minutes. Restarting the relay clears all rooms.
+- For a simulated cursor demo, add `?bots=1` before the URL hash. Labeled bots only move local cursors and never handle objects. Reduced motion disables them.
 
-Run `npm run test:cursors` to check the relay.
+Run `npm run test:cursors` to check the relay and stacking behavior.
 
 ### Hosting
 
 The dev and preview servers include the WebSocket relay at `/api/cursors`. For a production build, proxy that path to a single instance of `npm run cursors` with WebSocket upgrades enabled. Set `CURSOR_ORIGIN` to the exact public gallery origin, including the scheme and any nonstandard port, without a path or trailing slash. The relay uses `PORT` (default 8787) and keeps up to 64 connections in memory per process.
 
-GitHub Pages serves static files. To share cursors across devices, host the relay separately over TLS, set the repository Actions variable `VITE_CURSOR_URL` to its public WebSocket URL (for example, `wss://cursors.example.org/api/cursors`), then rebuild Pages. Without this setting, the Pages build shares cursors only between same-origin windows in the same browser using `BroadcastChannel`. Designer bots still work independently.
+GitHub Pages serves static files. To share stacks and cursors, host the relay separately over TLS, set the repository Actions variable `VITE_CURSOR_URL` to its public WebSocket URL (for example, `wss://cursors.example.org/api/cursors`), then rebuild Pages. Without this setting, pieces stay local and the Pages build shares only cursors between same-origin windows using `BroadcastChannel`.

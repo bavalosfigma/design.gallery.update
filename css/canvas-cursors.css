@@ -40,6 +40,9 @@
 
 .gallery-cursor__flag {
   position: absolute;
+  max-width: min(48vw, 260px);
+  overflow: hidden;
+  text-overflow: ellipsis;
   top: 14px;
   left: 10px;
   padding: 0 4px 1px;

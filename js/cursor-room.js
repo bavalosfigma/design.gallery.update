@@ -1,5 +1,7 @@
-// The relay assigns transient identities. No names or simulated cursors go on the wire.
-export function joinCursorRoom(room, { identify, receive, reset }) {
+import { visitorLocation, locationUpdates } from "./visitor-location.js";
+
+// The relay assigns transient identities. Only a display label goes on the wire.
+export function joinCursorRoom(room, { identify, receive, reset, objects }) {
   const endpoint = import.meta.env.CURSOR_ENDPOINT;
   if (!endpoint) return localRoom(room, identify, receive);
 
@@ -18,8 +20,14 @@ export function joinCursorRoom(room, { identify, receive, reset }) {
 
   function write(point) {
     if (socket?.readyState === WebSocket.OPEN && socket.bufferedAmount < 8192) {
-      socket.send(JSON.stringify({ room, point }));
+      socket.send(JSON.stringify({ room, point, location: visitorLocation }));
     }
+  }
+
+  function share(action, pieces) {
+    if (socket?.readyState !== WebSocket.OPEN) return;
+    if (action === "drag" && socket.bufferedAmount > 32768) return;
+    socket.send(JSON.stringify({ room, action, pieces }));
   }
 
   function connect() {
@@ -41,23 +49,33 @@ export function joinCursorRoom(room, { identify, receive, reset }) {
         delay = 1000;
         identify(message.self);
         write(Date.now() - lastMove < 12000 ? current : null);
+        if (objects) {
+          objects.connect(message.self, share);
+          share("sync");
+        }
       } else if (message?.room === room) {
-        receive(message.id, message.point);
+        if (message.action) objects?.receive(message);
+        else receive(message.id, message.point, message.location);
       }
     };
     socket.onclose = () => {
       if (closed) return;
+      objects?.disconnect();
       reset();
       retry = setTimeout(connect, delay);
       delay = Math.min(30000, delay * 2);
     };
   }
 
+  const relabel = () => write(Date.now() - lastMove < 12000 ? current : null);
+  locationUpdates.addEventListener("change", relabel);
   connect();
   return {
     send,
     close() {
       closed = true;
+      locationUpdates.removeEventListener("change", relabel);
+      objects?.disconnect();
       clearTimeout(retry);
       socket?.close();
     },
@@ -74,9 +92,9 @@ function localRoom(room, identify, receive) {
   } catch {
     // Some private browsing modes disallow same-origin channels.
   }
-  if (channel) channel.onmessage = ({ data }) => receive(data.id, data.point);
+  if (channel) channel.onmessage = ({ data }) => receive(data.id, data.point, data.location);
   function send(point) {
-    channel?.postMessage({ id, point });
+    channel?.postMessage({ id, point, location: visitorLocation });
   }
   return {
     send,

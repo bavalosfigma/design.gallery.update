@@ -47,11 +47,12 @@
   <body>
     <div class="app-loader" id="app-loader" role="status" aria-label="Loading"></div>
     <div class="app is-intro" id="app">
-      <main class="canvas" id="canvas">
+      <main class="canvas" id="canvas" aria-describedby="canvas-help">
         <h1 class="sr-only">Gallery</h1>
         <p class="sr-only" id="canvas-help">
-          Works are hung across the wall. Click and drag to move around. Click a work to zoom it open.
-          Click the white field or press Escape to close.
+          Drag the empty canvas to pan. Click a work to open it. Drag works onto one another to stack.
+          With a work focused, press F to turn it over, M to pick it up, the arrow keys to move it,
+          and M again to put it down. Escape cancels a move or closes the detail view.
         </p>
         <nav class="canvas__mode" aria-label="Site sections">
           <a class="canvas__mode-btn" href="#/work" data-mode="gallery">Gallery</a>
@@ -120,6 +121,42 @@
         <dl class="canvas__person-info" id="canvas-person-info" hidden></dl>
         <div class="canvas__keys">
           <ul class="canvas__keys-list" id="canvas-keys-list" hidden>
+            <li class="object-key" id="object-status">
+              <span id="object-connection" aria-live="polite">Local</span> ·
+              <button type="button" id="location-label" title="Edit shared location"></button>
+              <input id="location-edit" type="text" aria-label="Shared location" maxlength="48" autocomplete="off" hidden>
+            </li>
+            <li class="object-key">
+              <button type="button" data-object-edit="trails" aria-pressed="false">Show last moves</button><kbd class="canvas__key">H</kbd>
+            </li>
+            <li class="object-key">
+              <button type="button" data-object-edit="magnet" aria-pressed="false">Magnetism off</button><kbd class="canvas__key">G</kbd>
+            </li>
+            <li class="object-key">
+              <span class="canvas__keys-label">Fan out pile</span><kbd class="canvas__key">S</kbd>
+            </li>
+            <li class="object-key">
+              <span class="canvas__keys-label">Move or stack</span><kbd class="canvas__key">Drag</kbd>
+            </li>
+            <li class="object-key">
+              <span class="canvas__keys-label">Move pile</span><kbd class="canvas__key">Shift</kbd> + <kbd class="canvas__key">Drag</kbd>
+            </li>
+            <li class="object-key">
+              <span class="canvas__keys-label">Flip over</span><kbd class="canvas__key">F</kbd> or <kbd class="canvas__key">Hold</kbd>
+            </li>
+            <li class="object-key">
+              <span class="canvas__keys-label">Pick up / drop</span><kbd class="canvas__key">M</kbd> + <kbd class="canvas__key">Arrows</kbd>
+            </li>
+            <li class="object-key">
+              <span class="canvas__keys-label">Pan anywhere</span><kbd class="canvas__key">Space</kbd> + <kbd class="canvas__key">Drag</kbd>
+            </li>
+            <li class="object-key">
+              <button type="button" data-object-edit="undo">Undo</button><kbd class="canvas__key">⌘ / Ctrl</kbd> + <kbd class="canvas__key">Z</kbd>
+            </li>
+            <li class="object-key">
+              <button type="button" data-object-edit="reset">Reset my moves</button><kbd class="canvas__key">R</kbd>
+            </li>
+            <li class="object-key canvas__keys-divider" aria-hidden="true"></li>
             <li>
               <span class="canvas__keys-label">Auto layout</span>
               <kbd class="canvas__key">Shift</kbd>
@@ -149,14 +186,25 @@
               <kbd class="canvas__key">3</kbd>
             </li>
           </ul>
-          <button
-            type="button"
-            class="canvas__keys-toggle"
-            id="canvas-keys-toggle"
-            aria-label="Keyboard shortcuts"
-            aria-expanded="false"
-            aria-controls="canvas-keys-list"
-          >?</button>
+          <div class="canvas__tools">
+            <span class="object-key" id="magnet-feedback" role="status" hidden></span>
+            <button class="object-key" type="button" id="canvas-magnet" data-object-edit="magnet" aria-label="Magnetism" aria-pressed="false" aria-keyshortcuts="G" title="Turn magnetism on (G)">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true">
+                <g transform="rotate(40 10 10)">
+                  <path d="M3.5 3h4v8a2.5 2.5 0 0 0 5 0V3h4v8a6.5 6.5 0 0 1-13 0Z"/>
+                  <path d="M3.5 6.5h4m5 0h4"/>
+                </g>
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="canvas__keys-toggle"
+              id="canvas-keys-toggle"
+              aria-label="Keyboard shortcuts"
+              aria-expanded="false"
+              aria-controls="canvas-keys-list"
+            >?</button>
+          </div>
         </div>
         <div class="canvas__stages" id="canvas-stages"></div>
         <section class="thoughts" id="thoughts" aria-label="Thoughts" hidden>
