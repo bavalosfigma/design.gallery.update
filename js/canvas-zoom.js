@@ -1,7 +1,7 @@
 // All camera coordinates are in world units. Keep the point under the
 // cursor (or moving pinch midpoint) fixed as the scale changes.
 const ZOOM_DEFAULTS = {
-  inMax: 1.75,
+  inMax: 1.5,
   outMin: 0.5,
   outFit: 0.8,
   outCap: 0.16,

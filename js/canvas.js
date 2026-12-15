@@ -60,7 +60,7 @@ export function createGalleryCanvas(
     bounds: contentBounds,
     camera: () => ({ x: panX, y: panY, scale }),
     busy: () => tracking || root.closest(".app").matches("[inert], [data-section]"),
-    allowZoom: () => !timeline,
+    allowZoom: () => !timeline && !collection.plain,
     cancelPan,
     set(next, x, y) {
       stopInertia();
