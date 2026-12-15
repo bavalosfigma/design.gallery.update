@@ -27,10 +27,7 @@ import { initPanelDotmotion } from "./panel-dotmotion.js";
 import { initPanelGlyph } from "./panel-glyph.js";
 import { initPanelHalftone } from "./panel-halftone.js";
 import { initPanelTimeline } from "./panel-timeline.js";
-import cursorNotes from "../content/cursor-notes.json";
-import { initCanvasCursor, removeDesignerCursor } from "./canvas-cursor.js";
 import { initCanvasStudio } from "./canvas-studio.js";
-import { addAuthorGuide, createCollectionGuides } from "./gallery-guides.js";
 import { createCanvasStages } from "./canvas-stages.js";
 import { initAgentation } from "./agentation.js";
 import { initPanelMusic } from "./panel-music.js";
@@ -87,7 +84,7 @@ if (headerRoot) {
   new ResizeObserver(syncNavHeight).observe(headerRoot);
 }
 
-const works = site.grid.map((item) => ({ ...item, ...cursorNotes[item.id] }));
+const works = site.grid;
 const allItems = [...works, ...team];
 const itemsById = new Map(allItems.map((item) => [item.id, item]));
 let wallCategory = "all";
@@ -342,8 +339,6 @@ function closeLightbox() {
 
 const lightbox = createLightbox(document.querySelector("#lightbox"), {
   onClose: closeLightbox,
-  addGuide: addAuthorGuide,
-  removeGuide: removeDesignerCursor,
 });
 
 const canvas = createCanvasStages(document.querySelector("#canvas-stages"), {
@@ -365,9 +360,8 @@ const canvas = createCanvasStages(document.querySelector("#canvas-stages"), {
 });
 
 const canvasRoot = document.querySelector("#canvas");
-const wallGuides = createCollectionGuides(canvasRoot, itemsById, { wall: true });
-const cursor = initCanvasCursor(canvasRoot, { ensureGuideAt: wallGuides.ensureGuideAt });
-const showCursors = initCanvasStudio(canvasRoot, canvas, cursor, itemsById, team);
+const showCursors = initCanvasStudio(canvasRoot, canvas, itemsById, team);
+window.addEventListener("blur", () => canvas.current?.cancelInteraction());
 
 function renderRoute() {
   const route = parseRoute();
@@ -395,11 +389,11 @@ function renderRoute() {
   syncModeNav();
 
   if (shownCategory !== wallCategory) {
-    wallGuides.reset();
     collectionShown = canvas.show(wallCategory, gridForCategory(wallCategory), collectionOptions(wallCategory));
-    showCursors(person || wallCategory === TEAM_SLUG ? wallCategory : category?.slug ?? "all");
     shownCategory = wallCategory;
   }
+  const room = wallCategory === TEAM_SLUG ? TEAM_SLUG : category?.slug ?? "all";
+  showCursors(route.name === "work" && !person ? room : null);
 
   if (route.name === "work") {
     document.title = wallCategory === "all" ? "Figma.Design — Gallery" : `Figma.Design — ${catLabel}`;
@@ -422,7 +416,6 @@ function renderRoute() {
     canvas.setFocus({ selectedId: item.id, relatedIds: [], ensureVisible: false });
     setPanelClosed(true);
     const uploads = isTeamPhoto(item) ? itemsForContributor(slugify(item.by)).uploads : [];
-    wallGuides.reset();
     lightbox.show(item, contributor, uploads);
     syncCanvasFilterUi();
     return;
@@ -483,7 +476,6 @@ function openSection(name) {
   if (!next) return;
   closeSection();
   setPanelClosed(true);
-  wallGuides.reset();
   app.dataset.section = name;
   next.open();
   const chip = document.querySelector("#canvas-section-chip");
@@ -525,6 +517,7 @@ document.addEventListener("keydown", (event) => {
 });
 
 window.addEventListener("hashchange", () => {
+  canvas.current?.cancelInteraction();
   closeSection();
   syncStackFromBrowser();
   renderRoute();

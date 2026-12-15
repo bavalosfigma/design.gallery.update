@@ -32,6 +32,7 @@ export function createCanvasStages(root, { onOpenItem, onOpenPerson, onClear, on
   }
 
   function setActive(stage, on) {
+    if (!on && !stage.el.inert) stage.canvas.cancelInteraction();
     stage.el.classList.toggle("is-active", on);
     stage.el.inert = !on;
   }
