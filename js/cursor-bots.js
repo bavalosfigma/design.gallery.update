@@ -90,7 +90,7 @@ export function designerVisits({ world, itemsById, team, create, viewport }) {
     const end = translate(-side * reach, -reach * 0.4);
     const flight = motionTo(anchor, {
       transform: [start, focus, focus, detail, detail, end],
-      opacity: [0, 1, 1, 1, 1, 0],
+      opacity: [0, 1, 1, 1, 1, 1],
     }, {
       duration: 7 + Math.random() * 3,
       times: [0, 0.12, 0.38, 0.54, 0.85, 1],

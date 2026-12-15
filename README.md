@@ -8,6 +8,8 @@ The about column sits on the **right** and is **2 of 8** columns. The wall uses 
 
 - Click and drag anywhere on the wall, including the works, to pan.
 - Scroll vertically or pinch to zoom around the pointer or gesture midpoint on Gallery and Team. Horizontal scrolling pans. Zoom stops at the overview.
+- In Gallery, press **Shift+T** or choose **Timeline** under **? → Prototype**. Drag or scroll sideways to browse the current collection by date. Toggle again to return to your previous layout and zoom.
+- Timeline labels distinguish creation, publication, release and capture dates. “Sample date” marks fictional dates used for this prototype. Replace each sample with its date, kind and source in `content/chronology.json` when known.
 - Hold **H** or wiggle your mouse from side to side to raise a hand on Gallery or Team. Bring two raised hands together for a high-five. When you're alone, a simulated visitor can meet you.
 - **Shift+A** opens Auto layout, where the wheel scrolls the grid. Press it again to restore the previous view.
 - Click a work to open it on the right. Click a name to open that person’s page.

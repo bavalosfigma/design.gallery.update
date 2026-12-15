@@ -53,6 +53,7 @@
           Works are hung across the wall. Click and drag to move around. Click a work to zoom it open.
           Click the white field or press Escape to close.
           Scroll or pinch to zoom the canvas. Other visitors see your time zone’s city.
+          Press Shift and T to toggle the Gallery timeline. Drag sideways to browse.
           Hold H or wiggle the pointer from side to side to offer a high-five.
         </p>
         <nav class="canvas__mode" data-canvas-control aria-label="Site sections">
@@ -147,6 +148,14 @@
             <li>
               <span class="canvas__keys-label">High-five</span>
               <kbd class="canvas__key">Hold H</kbd>
+            </li>
+            <li>
+              <button type="button" class="canvas__keys-action" id="canvas-timeline-toggle" aria-pressed="false" aria-keyshortcuts="Shift+T">
+                <span class="canvas__keys-label">Timeline</span>
+                <kbd class="canvas__key">Shift</kbd>
+                <span class="canvas__key-plus" aria-hidden="true">+</span>
+                <kbd class="canvas__key">T</kbd>
+              </button>
             </li>
             <li>
               <span class="canvas__keys-label">V2 Expansion</span>

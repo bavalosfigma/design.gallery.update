@@ -360,6 +360,7 @@ const canvas = createCanvasStages(document.querySelector("#canvas-stages"), {
 });
 
 const canvasRoot = document.querySelector("#canvas");
+const timelineToggle = document.querySelector("#canvas-timeline-toggle");
 const showCursors = initCanvasStudio(canvasRoot, canvas, itemsById, team);
 window.addEventListener("blur", () => canvas.current?.cancelInteraction());
 
@@ -553,6 +554,12 @@ window.addEventListener("keydown", (event) => {
   if (event.code === "KeyA" && !lightbox.isVisible()) {
     event.preventDefault();
     canvas.toggleOrganized();
+    syncTimelineToggle();
+  }
+
+  if (event.code === "KeyT" && !event.defaultPrevented && canToggleTimeline()) {
+    event.preventDefault();
+    toggleTimeline();
   }
 
   if (event.key === "?" && !lightbox.isVisible()) {
@@ -631,6 +638,7 @@ function syncModeNav() {
 }
 
 function syncCanvasFilterUi() {
+  syncTimelineToggle();
   const person = personSlugFor(wallCategory);
   const personChip = document.querySelector("#canvas-person-chip");
   const personChipLabel = document.querySelector("#canvas-person-chip-label");
@@ -833,10 +841,32 @@ function setKeysOpen(open, { sound = true } = {}) {
   toggle.setAttribute("aria-expanded", open ? "true" : "false");
 }
 
+function syncTimelineToggle() {
+  timelineToggle.parentElement.hidden = wallCategory === TEAM_SLUG || Boolean(personSlugFor(wallCategory));
+  timelineToggle.setAttribute("aria-pressed", String(Boolean(canvas.current?.isTimeline())));
+}
+
+function canToggleTimeline() {
+  return !timelineToggle.parentElement.hidden && !isSectionOpen() && !lightbox.isVisible() &&
+    !app.classList.contains("is-intro") && !app.inert;
+}
+
+function toggleTimeline() {
+  canvas.current?.toggleTimeline();
+  syncTimelineToggle();
+  setKeysOpen(false, { sound: false });
+}
+
 function initCanvasKeys() {
   const wrap = document.querySelector(".canvas__keys");
   const toggle = document.querySelector("#canvas-keys-toggle");
   if (!wrap || !toggle) return;
+
+  timelineToggle.addEventListener("click", () => {
+    if (!canToggleTimeline()) return;
+    toggleTimeline();
+    toggle.focus({ preventScroll: true });
+  });
 
   toggle.addEventListener("click", (event) => {
     event.stopPropagation();
