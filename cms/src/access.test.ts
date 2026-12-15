@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import type { PayloadRequest } from 'payload'
+import { getDataLoader, type PayloadRequest } from 'payload'
 import { adminWrite, editorFor, GalleryAccess, identityKey, targetPerson } from './access'
 import { About, Media, People, Users, Works } from './collections'
 
@@ -37,6 +37,23 @@ test('only a unique exact sign-in email matches, ignoring case and surrounding s
     request(admin, 'edit', [...mappings, mappings[1]])]) {
     assert.equal(await editorFor(req), null)
   }
+})
+
+test('permission checks share one lookup per identity and request, with fresh write permissions', async t => {
+  const req = request(admin, 'edit')
+  const find = t.mock.method(req.payload, 'find')
+  req.payloadDataLoader = getDataLoader(req)
+  const clone = { ...req } as PayloadRequest
+  assert.deepEqual(await Promise.all([adminWrite({ req }), adminWrite({ req: clone })]), [true, true])
+  clone.user = request(admin, 'view').user
+  assert.equal(await adminWrite({ req: clone }), false)
+  assert.equal(find.mock.callCount(), 1)
+  clone.user = request(member, 'edit').user
+  assert.equal(await adminWrite({ req: clone }), false)
+  assert.equal(find.mock.callCount(), 2)
+  req.payloadDataLoader = getDataLoader(req)
+  await editorFor(req)
+  assert.equal(find.mock.callCount(), 3)
 })
 
 test('only mapped admins enter Payload, and a Figma viewer cannot write even as admin', async () => {

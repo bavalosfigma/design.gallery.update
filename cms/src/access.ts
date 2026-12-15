@@ -22,7 +22,7 @@ export function identityKey(email: string) {
 
 export type Editor = { admin: boolean, personID: string | null, writable: boolean }
 
-export async function resolveEditor(payload: Payload, user: User | null | undefined): Promise<Editor | null> {
+export async function resolveEditor(payload: Pick<Payload, 'find'>, user: User | null | undefined): Promise<Editor | null> {
   if (user?.collection !== 'users' || !user.email?.trim()) return null
   const result = await payload.find({
     collection: 'gallery-access',
@@ -36,16 +36,10 @@ export async function resolveEditor(payload: Payload, user: User | null | undefi
   return { admin: administrator === true, personID: personID || null, writable }
 }
 
-// Payload evaluates permissions for all collections in one request.
-const requestRoles = new WeakMap<PayloadRequest, Promise<Editor | null>>()
+// Payload clones the request for permission checks but shares the data loader.
+// Deduplicate the identity lookup within this request, never across sessions.
 export function editorFor(req: PayloadRequest) {
-  if (!req.user) return Promise.resolve(null)
-  let role = requestRoles.get(req)
-  if (!role) {
-    role = resolveEditor(req.payload, req.user)
-    requestRoles.set(req, role)
-  }
-  return role
+  return resolveEditor(req.payloadDataLoader ?? req.payload, req.user)
 }
 export async function adminOnly({ req }: { req: PayloadRequest }) {
   return (await editorFor(req))?.admin === true

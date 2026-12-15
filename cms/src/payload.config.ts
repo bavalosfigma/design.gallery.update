@@ -30,4 +30,10 @@ export default buildFigmaConfig({
     },
   },
   typescript: { outputFile: path.join(src, 'payload-types.ts') },
+}).then(config => {
+  // The Figma plugin has registered the server-side upload check and stored
+  // its settings in custom.figma. Its extra top-level copy would send the
+  // access function to React clients and break every signed-in page.
+  if ('figma' in config) delete config.figma
+  return config
 })
