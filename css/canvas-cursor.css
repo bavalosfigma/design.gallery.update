@@ -34,7 +34,7 @@
   background: var(--cursor-color);
   color: var(--cursor-ink);
   box-shadow: 1px 1px 2px 2px rgb(0 0 0 / 5%);
-  font: 500 13.75px/20px "UI3 Inter", var(--font-sans);
+  font: 500 17.1875px/25px "UI3 Inter", var(--font-sans);
   letter-spacing: .069px;
   text-align: left;
   white-space: nowrap;
@@ -43,8 +43,8 @@
 .ui3-cursor:not(.speaking) .cursor-flag:has(.cursor-location:empty) { display: none; }
 .viewer-pointer textarea.cursor-chat {
   field-sizing: content;
-  min-width: 90px;
-  max-width: min(210px, 54vw);
+  min-width: 112px;
+  max-width: min(262px, 67vw);
   color: inherit;
   font-family: inherit;
   border: 0;
@@ -56,7 +56,7 @@
   overflow: hidden;
 }
 @supports not (field-sizing: content) {
-  .viewer-pointer textarea.cursor-chat { width: min(210px, 54vw); }
+  .viewer-pointer textarea.cursor-chat { width: min(262px, 67vw); }
 }
 .viewer-pointer textarea.cursor-chat::placeholder { color: inherit; opacity: .85; }
 :is(.studio-peer,.viewer-pointer) .cursor-chat { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -64,7 +64,7 @@
 .ui3-cursor[data-above] .cursor-flag { top: auto; bottom: 3px; }
 .cursor-location { display: block; }
 .viewer-pointer { z-index: 6; }
-.studio-overlay .cursor-flag { font-size: 11px; line-height: 16px; padding: 0 4px 1px; border-radius: 2px; }
+.studio-overlay .cursor-flag { font-size: 13.75px; line-height: 20px; padding: 0 4px 1px; border-radius: 2px; }
 .studio-overlay .cursor-location { max-width: min(48vw, 260px); overflow: hidden; text-overflow: ellipsis; }
 .canvas[data-viewer] .canvas__stage.is-active,
 .canvas[data-viewer] .canvas__stage.is-active * { cursor: none !important; }
@@ -119,7 +119,7 @@ html[data-ui3-pointer], html[data-ui3-pointer] body, html[data-ui3-pointer] body
 .designer-note { position:fixed; z-index:10999; }
 .designer-note.speaking .cursor-flag { inset:0 auto auto 0; }
 :is(.designer-note,.artwork-visitor,.viewer-pointer,.studio-peer).speaking .cursor-flag {
-  width:max-content; max-width:min(240px,64vw);
+  width:max-content; max-width:min(300px,80vw);
   max-height:calc(100dvh - 16px); overflow:hidden; overflow-wrap:anywhere;
   padding:7px 16px 8px 12px; border:1px solid rgb(0 0 0 / 10%); border-radius:2px 20px 20px 20px;
   box-shadow:2px 4px 8px color-mix(in srgb, var(--cursor-color) 25%, transparent);
@@ -128,7 +128,7 @@ html[data-ui3-pointer], html[data-ui3-pointer] body, html[data-ui3-pointer] body
 :is(.designer-note[data-flip],.artwork-visitor[data-left],.viewer-pointer[data-left],.studio-peer[data-left]).speaking .cursor-flag { border-radius:20px 2px 20px 20px; }
 :is(.designer-note,.artwork-visitor,.viewer-pointer,.studio-peer)[data-above].speaking .cursor-flag { border-radius:20px 20px 20px 2px; }
 :is(.designer-note[data-flip],.artwork-visitor[data-left],.viewer-pointer[data-left],.studio-peer[data-left])[data-above].speaking .cursor-flag { border-radius:20px 20px 2px 20px; }
-:is(.designer-note,.artwork-visitor,.viewer-pointer,.studio-peer) .cursor-chat { display:block; font-size:14px; font-weight:500; line-height:20px; letter-spacing:normal; }
+:is(.designer-note,.artwork-visitor,.viewer-pointer,.studio-peer) .cursor-chat { display:block; font-size:17.5px; font-weight:500; line-height:25px; letter-spacing:normal; }
 @media (prefers-reduced-motion:no-preference) {
   :is(.designer-note,.artwork-visitor,.viewer-pointer,.studio-peer)[data-typing] .cursor-chat::after {
     content:""; display:inline-block; height:.93em; width:1.5px; margin-left:1px;

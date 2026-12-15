@@ -1,5 +1,5 @@
 import "../css/canvas-cursor.css";
-import { ui3Cursors } from "./ui3-cursors.js";
+import { cursorAsset, ui3Cursors } from "./ui3-cursors.js";
 import { locationLabel } from "./location-label.js";
 import { artworkFrame } from "./designer-note.js";
 import { joinCursorRoom } from "./cursor-room.js";
@@ -22,10 +22,13 @@ export function initCanvasStudio(root, camera, itemsById, team) {
   const viewer = ui3Cursors.create("viewer-pointer", "you", "000000", "DEFAULT");
   viewer.node.hidden = true;
   layer.append(viewer.node);
+  for (const path of ["ui3/HAND/000000.png", "ui3/HAND_CLOSED/000000.png", "cursor-click-ui3.svg"]) {
+    new Image().src = cursorAsset(path);
+  }
   const app = root.closest(".app");
   const mobile = matchMedia("(max-width: 760px)");
   const lightbox = document.querySelector("#lightbox");
-  const pointer = { x: 0, y: 0, active: false, mouse: false };
+  const pointer = { x: 0, y: 0, active: false, mouse: false, buttons: 0 };
   let collection, connection, shownRoom, visits;
   let frame, timer, last = 0;
   let away = false;
@@ -51,11 +54,19 @@ export function initCanvasStudio(root, camera, itemsById, team) {
 
   // Keep the local arrow at screen size. Only suppress the system pointer
   // once its replacement has loaded and is over an eligible canvas.
+  function viewerTool(target) {
+    if (target.closest(".is-panning") || pointer.buttons === 1) return "HAND_CLOSED";
+    if (target.closest("a[href]")) return "CLICK";
+    return target.closest(".piece, .is-organized") ? "DEFAULT" : "HAND";
+  }
+
   function paintViewer(view) {
-    const visible = pointer.mouse && viewer.icon.naturalWidth > 0 && !!targetAtPointer(view);
+    const target = targetAtPointer(view);
+    const visible = pointer.mouse && viewer.icon.naturalWidth > 0 && !!target;
     viewer.node.hidden = !visible;
     root.toggleAttribute("data-viewer", visible);
     if (!visible) return;
+    ui3Cursors.paint(viewer.node, "000000", viewerTool(target));
     const x = pointer.x - view.overlay.left, y = pointer.y - view.overlay.top;
     viewer.node.toggleAttribute("data-left", x > view.width - 58);
     viewer.node.toggleAttribute("data-above", y > view.height - 40);
@@ -205,6 +216,7 @@ export function initCanvasStudio(root, camera, itemsById, team) {
     pointer.y = event.clientY;
     pointer.active = true;
     pointer.mouse = event.pointerType === "mouse";
+    pointer.buttons = event.buttons;
     paintViewer(geometry());
     schedule();
   }
