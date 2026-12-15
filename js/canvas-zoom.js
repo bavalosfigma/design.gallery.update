@@ -30,9 +30,12 @@ export function zoomScaleLimits(root, screen, bounds) {
   return { minimum, maximum: inMax };
 }
 
-export function createZoom(root, { screen, bounds, camera, set, cancelPan, busy }) {
+export function createZoom(root, { screen, bounds, camera, set, cancelPan, busy, allowZoom = () => true }) {
   const app = root.closest(".app");
-  const enabled = () => root.classList.contains("is-active") && !root.classList.contains("is-organized");
+  const enabled = () =>
+    root.classList.contains("is-active") &&
+    !root.classList.contains("is-organized") &&
+    allowZoom();
   const touches = new Map();
   let pinch = null;
 

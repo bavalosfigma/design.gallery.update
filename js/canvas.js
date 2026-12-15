@@ -60,6 +60,7 @@ export function createGalleryCanvas(
     bounds: contentBounds,
     camera: () => ({ x: panX, y: panY, scale }),
     busy: () => tracking || root.closest(".app").matches("[inert], [data-section]"),
+    allowZoom: () => !timeline,
     cancelPan,
     set(next, x, y) {
       stopInertia();
@@ -68,6 +69,10 @@ export function createGalleryCanvas(
       setPan(x, y);
     },
   });
+
+  function syncTimelineMode() {
+    root.classList.toggle("is-timeline", Boolean(timeline));
+  }
 
   // The grid sizes to where the drawer will come to rest, not where it is mid-slide.
   // On mobile the open drawer covers the whole canvas, so the grid keeps its closed width.
@@ -180,16 +185,17 @@ export function createGalleryCanvas(
   }
 
   function startInertia() {
-    if (prefersReducedMotion() || Math.hypot(vx, vy) <= 0.8) return;
+    const speed = timeline ? Math.abs(vx) : Math.hypot(vx, vy);
+    if (prefersReducedMotion() || speed <= 0.8) return;
     stopPanFlight();
     const limits = panLimits();
-    const speed = 62.5;
+    const glideSpeed = 62.5;
     let x = panX;
     let y = panY;
     const glide = (origin, velocity, min, max, write) =>
       animate(origin, origin, {
         type: "inertia",
-        velocity: velocity * speed,
+        velocity: velocity * glideSpeed,
         power: 0.15,
         timeConstant: 150,
         restDelta: 0.4,
@@ -198,8 +204,12 @@ export function createGalleryCanvas(
       });
     const ax = glide(panX, vx, limits.minX, limits.maxX, (value) => {
       x = value;
-      setPan(x, y);
+      setPan(x, timeline ? panY : y);
     });
+    if (timeline) {
+      panFlight = { stop: () => ax.stop() };
+      return;
+    }
     const ay = glide(panY, vy, limits.minY, limits.maxY, (value) => {
       y = value;
       setPan(x, y);
@@ -733,6 +743,7 @@ export function createGalleryCanvas(
     if (timeline) {
       const { previous, line } = timeline;
       timeline = null;
+      syncTimelineMode();
       line.remove();
       organized = previous.organized;
       placeCollection({ animate, layout: previous });
@@ -748,6 +759,8 @@ export function createGalleryCanvas(
     timeline.previous = { organized, pieces, panX, panY, scale };
     timeline.line = drawTimeline(world, timeline);
     organized = false;
+    syncTimelineMode();
+    zoom.interrupt();
     const view = screenSize();
     const fit = Math.min(1.1, view.width / 410, Math.max(0.6, (view.height - 128) / 434));
     placeCollection({ animate, layout: { pieces: timeline.pieces, panX: 52, panY: 0, scale: fit } });
@@ -847,13 +860,14 @@ export function createGalleryCanvas(
     const now = performance.now();
     const dt = Math.max(8, now - lastT);
     vx = ((event.clientX - lastX) / dt) * 16 / scale;
-    vy = ((event.clientY - lastY) / dt) * 16 / scale;
+    vy = timeline ? 0 : ((event.clientY - lastY) / dt) * 16 / scale;
     vx = Math.max(-70, Math.min(70, vx));
-    vy = Math.max(-70, Math.min(70, vy));
+    if (!timeline) vy = Math.max(-70, Math.min(70, vy));
     lastX = event.clientX;
     lastY = event.clientY;
     lastT = now;
-    setPan(panStartX + dx / scale, panStartY + dy / scale);
+    if (timeline) setPan(panStartX + dx / scale, panY);
+    else setPan(panStartX + dx / scale, panStartY + dy / scale);
   });
 
   function endPointer(event) {
@@ -904,6 +918,15 @@ export function createGalleryCanvas(
   root.addEventListener(
     "wheel",
     (event) => {
+      if (timeline) {
+        event.preventDefault();
+        stopInertia();
+        userMoved = true;
+        const scroll = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? screenSize().width : 1;
+        const delta = (event.deltaX + event.deltaY) * scroll;
+        setPan(panX - delta / scale, panY);
+        return;
+      }
       if (zoom.wheel(event) || event.ctrlKey || event.metaKey) return;
       event.preventDefault();
       stopInertia();
@@ -960,7 +983,8 @@ export function createGalleryCanvas(
     nudge(dx, dy) {
       userMoved = true;
       stopInertia();
-      setPan(panX + dx / scale, panY + dy / scale);
+      if (timeline) setPan(panX + dx / scale, panY);
+      else setPan(panX + dx / scale, panY + dy / scale);
     },
     toggleOrganized() {
       setOrganized(!organized);
