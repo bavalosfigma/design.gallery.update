@@ -13,7 +13,7 @@
     "build:pages": "GITHUB_PAGES=true npm run build",
     "preview": "vite preview",
     "cursors": "node server/cursors.js",
-    "test:cursors": "node --test server/cursors.test.js"
+    "test:cursors": "node --test server/*.test.js"
   },
   "devDependencies": {
     "agentation": "^3.1.2",

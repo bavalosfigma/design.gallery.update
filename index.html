@@ -121,6 +121,19 @@
         <dl class="canvas__person-info" id="canvas-person-info" hidden></dl>
         <div class="canvas__keys">
           <ul class="canvas__keys-list" id="canvas-keys-list" hidden>
+            <li class="object-key" id="object-status" aria-live="polite">Local canvas</li>
+            <li class="object-key">
+              <button type="button" data-object-edit="trails" aria-pressed="false">Show last moves</button><kbd class="canvas__key">H</kbd>
+            </li>
+            <li class="object-key">
+              <button type="button" data-object-edit="magnet" aria-pressed="true">Magnetism on</button><kbd class="canvas__key">G</kbd>
+            </li>
+            <li class="object-key">
+              <span class="canvas__keys-label">Fan out pile</span><kbd class="canvas__key">S</kbd>
+            </li>
+            <li class="zoom-key">
+              <button type="button" data-zoom="fit">See everything</button><kbd class="canvas__key">−</kbd> / <kbd class="canvas__key">+</kbd>
+            </li>
             <li class="object-key">
               <span class="canvas__keys-label">Move or stack</span><kbd class="canvas__key">Drag</kbd>
             </li>
@@ -140,7 +153,7 @@
               <button type="button" data-object-edit="undo">Undo</button><kbd class="canvas__key">⌘ / Ctrl</kbd> + <kbd class="canvas__key">Z</kbd>
             </li>
             <li class="object-key">
-              <button type="button" data-object-edit="reset">Reset objects</button><kbd class="canvas__key">R</kbd>
+              <button type="button" data-object-edit="reset">Reset my moves</button><kbd class="canvas__key">R</kbd>
             </li>
             <li class="object-key canvas__keys-divider" aria-hidden="true"></li>
             <li>
@@ -172,14 +185,21 @@
               <kbd class="canvas__key">3</kbd>
             </li>
           </ul>
-          <button
-            type="button"
-            class="canvas__keys-toggle"
-            id="canvas-keys-toggle"
-            aria-label="Keyboard shortcuts"
-            aria-expanded="false"
-            aria-controls="canvas-keys-list"
-          >?</button>
+          <div class="canvas__tools">
+            <div class="canvas__zoom" role="group" aria-label="Canvas zoom">
+              <button type="button" data-zoom="out" title="Zoom out (−)" aria-label="Zoom out">−</button>
+              <button type="button" data-zoom="reset" title="Actual size (0)" aria-label="Reset zoom">100%</button>
+              <button type="button" data-zoom="in" title="Zoom in (+)" aria-label="Zoom in">+</button>
+            </div>
+            <button
+              type="button"
+              class="canvas__keys-toggle"
+              id="canvas-keys-toggle"
+              aria-label="Keyboard shortcuts"
+              aria-expanded="false"
+              aria-controls="canvas-keys-list"
+            >?</button>
+          </div>
         </div>
         <div class="canvas__stages" id="canvas-stages"></div>
         <section class="thoughts" id="thoughts" aria-label="Thoughts" hidden>

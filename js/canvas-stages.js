@@ -32,9 +32,13 @@ export function createCanvasStages(root, { onOpenItem, onOpenPerson, onClear, on
   }
 
   function setActive(stage, on) {
-    if (!on && !stage.el.inert) stage.canvas.cancelInteraction();
+    if (!on && !stage.el.inert) {
+      stage.canvas.cancelInteraction();
+      stage.canvas.zoom.interrupt();
+    }
     stage.el.classList.toggle("is-active", on);
     stage.el.inert = !on;
+    if (on) stage.canvas.zoom.update();
   }
 
   function prune() {
@@ -50,6 +54,7 @@ export function createCanvasStages(root, { onOpenItem, onOpenPerson, onClear, on
   }
 
   return {
+    get current() { return active?.canvas; },
     show(key, items, options = {}) {
       let stage = stages.get(key);
       const fresh = !stage;

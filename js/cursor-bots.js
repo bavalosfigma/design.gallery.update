@@ -45,11 +45,11 @@ export function designerVisits({ world, itemsById, team, create, viewport }) {
     node.dataset.bot = "";
     visit.node = node;
     visits.add(visit);
-    const origin = world.getBoundingClientRect();
+    const origin = node.parentElement.getBoundingClientRect();
     const homeX = x - origin.left;
     const homeY = y - origin.top;
     const edge = (x < view.right / 2 ? -100 : view.right + 30) - origin.left;
-    const reach = Math.min(42, piece.offsetWidth / 5, piece.offsetHeight / 5);
+    const reach = Math.min(42, visit.width / 5, piece.getBoundingClientRect().height / 5);
     const start = translate(edge, homeY + (Math.random() - 0.5) * 180);
     const focus = translate(homeX - reach, homeY + reach * 0.4);
     const detail = translate(homeX + reach, homeY - reach);

@@ -123,7 +123,7 @@
   overflow-y: auto;
 }
 
-.canvas__keys-list [data-object-edit] {
+.canvas__keys-list :is([data-object-edit], [data-zoom]) {
   background: none;
   border: none;
   color: inherit;
@@ -134,6 +134,70 @@
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+.canvas__tools, .canvas__zoom {
+  display: flex;
+  align-items: center;
+}
+.canvas__tools { gap: 10px; }
+@media (max-width: 1040px) {
+  .canvas:has(#canvas-filter-menu:not([hidden])) .canvas__keys { visibility: hidden; }
+}
+@media (max-width: 390px) {
+  .canvas__keys-list { max-width: calc(100vw - var(--panel-peek) - 2 * var(--page-pad)); }
+  .canvas__keys-list li { flex-wrap: wrap; }
+}
+@media (max-width: 360px) {
+  .canvas__filter-wrap { bottom: calc(var(--page-bottom-pad) + 42px); }
+}
+.canvas__zoom {
+  background: var(--color-white);
+  border: 1px solid var(--color-black);
+}
+.canvas__zoom button {
+  background: none;
+  border: none;
+  min-width: 32px;
+  height: 32px;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+  font: 500 18px var(--font-sans);
+}
+.canvas__zoom [data-zoom="reset"] {
+  min-width: 44px;
+  font: 12px var(--font-mono);
+}
+.canvas__zoom button:hover { background: var(--color-yellow); }
+.canvas:has(.is-active.is-organized) :is(.canvas__zoom, .zoom-key),
+.app[data-section] :is(.canvas__zoom, .zoom-key) { display: none; }
+.canvas__world { transform-origin: 0 0; }
+.canvas__stage.is-revealing { cursor: zoom-in; }
+.canvas__stage.is-revealing .canvas-cursors { display: none; }
+.canvas__stage.is-active.is-holding .piece,
+.canvas__stage.is-active.is-holding { cursor: var(--cursor-grip, grabbing); }
+
+.canvas__stage:not(.is-organized) {
+  .is-remote-held .piece__grip {
+    transform: translateY(-7px) scale(1.055);
+    box-shadow: 0 18px 24px -7px rgb(0 0 0 / 24%);
+  }
+  .piece.is-remote-held * { cursor: not-allowed; }
+  .piece.is-remote-held .piece__flip { display: none !important; }
+  .is-magnet .piece__grip {
+    outline: 2px solid var(--color-black);
+    outline-offset: 3px;
+    transform: scale(1.045);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .piece.is-remote-held { transition: transform 60ms linear; }
+  .is-magnet .piece__grip { animation: catch-print 240ms ease-out; }
+}
+@keyframes catch-print {
+  from { transform: scale(1); }
+  55% { transform: scale(1.09); }
 }
 
 .canvas:not(:has(.is-active:not(.is-organized) .piece.is-object)) .object-key {

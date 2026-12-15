@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Figma.Design — Two guests</title>
+    <style>
+      body {
+        margin: 0;
+        height: 100dvh;
+        display: grid;
+        grid-template: 100% / 1fr 1fr;
+        gap: 1px;
+        background: black;
+      }
+      iframe { width: 100%; height: 100%; border: none; background: white; }
+      @media (max-width: 760px) {
+        body { grid-template: 1fr 1fr / 100%; }
+      }
+    </style>
+  </head>
+  <body>
+    <iframe title="First guest" src="./?together=1#/work"></iframe>
+    <iframe title="Second guest" src="./?together=1#/work"></iframe>
+  </body>
+</html>

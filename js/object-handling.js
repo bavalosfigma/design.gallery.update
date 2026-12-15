@@ -1,3 +1,5 @@
+import { magneticOffset } from "./magnets.js";
+import { createTrails } from "./move-trails.js";
 import { playClick, playCloseClick } from "./click.js";
 import { prefersReducedMotion, stopMotion } from "./motion-ui.js";
 
@@ -57,28 +59,34 @@ export function prepareObject(el) {
   el.append(grip);
 }
 
-// One interaction history per scattered canvas. The gallery still owns the
-// layout and camera. Moving a piece updates the same geometry used by both.
-export function objectHandling(root, { pieces, camera, place }) {
-  let held = null;
-  let home = null;
+// Commit only the touched works. An undo on one desk must never restore a
+// whole-board snapshot over someone else's changes.
+export function objectHandling(root, { pieces, camera, place, onConflict }) {
+  const elements = new Map();
+  const base = new Map();
+  const committed = new Map();
+  const remote = new Map();
+  const mine = new Set();
   const history = [];
   const future = [];
-  const elements = new Map();
-  const element = (piece) => elements.get(piece.id);
-  const front = () => Math.max(...pieces().map((piece) => piece.z)) + 1;
-  const snapshot = () => pieces().map(({ x, y, z, back }) => ({ x, y, z, back }));
+  const trails = createTrails(root);
+  let ready = false;
+  let held = null;
+  let self = "local";
+  let send;
+  let magnets = true;
+  let showAll = false;
+  const code = piece => piece.item.code;
+  const element = piece => elements.get(piece.id);
+  const front = () => Math.max(...pieces().map(piece => piece.z)) + 1;
+  const pose = piece => ({ code: code(piece), x: piece.x, y: piece.y, z: piece.z, back: !!piece.back });
+  const locked = piece => element(piece).classList.contains("is-remote-held");
+  const lookup = key => pieces().find(piece => code(piece) === key);
+  const own = id => id === self || mine.has(id);
 
-  function checkpoint(state = snapshot()) {
-    home ??= state;
-    history.push(state);
-    if (history.length > 60) history.shift();
-    future.length = 0;
-  }
-
-  function syncSide(piece) {
+  function side(piece) {
     const el = element(piece);
-    const back = Boolean(piece.back);
+    const back = !!piece.back;
     el.classList.toggle("is-back", back);
     el.querySelector(".piece__caption").inert = !back;
     el.querySelector(".piece__flip").setAttribute("aria-pressed", String(back));
@@ -87,53 +95,216 @@ export function objectHandling(root, { pieces, camera, place }) {
   function contacts() {
     const all = pieces();
     for (const piece of all) {
-      const onTop = all.some((other) => piece.z > other.z && overlaps(piece, other));
+      const onTop = all.some(other => piece.z > other.z && overlaps(piece, other));
       element(piece).classList.toggle("is-stacked", onTop);
     }
   }
 
-  function restore(state) {
-    pieces().forEach((piece, i) => {
-      const moved = piece.x !== state[i].x || piece.y !== state[i].y;
-      Object.assign(piece, state[i]);
-      element(piece).style.setProperty("--piece-z", piece.z);
-      syncSide(piece);
-      if (moved) place(element(piece), piece, true);
-    });
+  function trace() {
+    if (!ready || !root.matches(".is-active:not(.is-organized)")) return trails.clear();
+    const records = [];
+    for (const item of committed.values()) {
+      const piece = lookup(item.code);
+      if (!piece || item.kind === "reset") continue;
+      const { id, w, h, rot } = piece;
+      records.push({ ...item, id, w, h, rot, by: own(item.by) ? self : item.by });
+    }
+    trails.render(records, self, showAll);
+  }
+
+  function controls() {
+    if (!root.matches(".is-active")) return;
+    for (const [name, enabled, label] of [
+      ["trails", showAll, showAll ? "Hide last moves" : "Show last moves"],
+      ["magnet", magnets, magnets ? "Magnetism on" : "Magnetism off"],
+    ]) {
+      const button = document.querySelector('[data-object-edit="' + name + '"]');
+      button.textContent = label;
+      button.setAttribute("aria-pressed", String(enabled));
+    }
+    const status = document.querySelector("#object-status");
+    status.textContent = send ? "Live · Guest " + self.slice(-4).toUpperCase() : "Local canvas";
+  }
+
+  function apply(piece, state, tween = false) {
+    const el = element(piece);
+    const moved = piece.x !== state.x || piece.y !== state.y;
+    const { x, y, z, back } = state;
+    Object.assign(piece, { x, y, z, back });
+    el.style.setProperty("--piece-z", z);
+    side(piece);
+    if (moved) place(el, piece, tween);
+  }
+
+  // Temporary drags are overlays on top of the last drop. On disconnect,
+  // cancellation or expiry the committed positions are still available.
+  function reconcile(tween = false) {
+    if (!ready) return;
+    const preview = new Map();
+    for (const group of remote.values()) {
+      for (const state of group) preview.set(state.code, state);
+    }
+    for (const piece of pieces()) {
+      if (held?.group.includes(piece)) continue;
+      const key = code(piece);
+      const moving = preview.get(key);
+      const el = element(piece);
+      const landing = !moving && locked(piece);
+      el.classList.toggle("is-remote-held", !!moving);
+      const state = moving || committed.get(key) || base.get(key);
+      if (state) apply(piece, state, tween && !moving && !landing);
+    }
     contacts();
+    trace();
+  }
+
+  function invalidate(keys) {
+    for (const list of [history, future]) {
+      for (let i = list.length - 1; i >= 0; i--) {
+        if (list[i].before.some(p => keys.has(p.code))) list.splice(i, 1);
+      }
+    }
+  }
+
+  function receive(event) {
+    const { id, action, pieces: changes } = event;
+    if (action === "sync" || action === "reject") {
+      if (action === "reject" && held) onConflict();
+      if (action === "sync") committed.clear();
+      remote.clear();
+      for (const drag of event.held) if (drag.id !== self) remote.set(drag.id, drag.pieces);
+      invalidate(new Set(changes.filter(p => !own(p.by)).map(p => p.code)));
+      for (const state of changes) committed.set(state.code, state);
+      reconcile();
+      return;
+    }
+    if (action === "drag") {
+      if (id === self) return;
+      if (held && changes.some(p => held.group.includes(lookup(p.code)))) onConflict();
+      remote.set(id, changes);
+      if (ready) {
+        for (const state of changes) {
+          const piece = lookup(state.code);
+          if (!piece) continue;
+          element(piece).classList.add("is-remote-held");
+          apply(piece, state);
+        }
+      }
+      return;
+    }
+    if (action === "cancel" || action === "drop") remote.delete(id);
+    if (id !== self) invalidate(new Set(changes.map(p => p.code)));
+    for (const state of changes) committed.set(state.code, state);
+    reconcile(id !== self);
+  }
+
+  function publish(action, after, before) {
+    const now = Date.now();
+    const updates = after.map((state, i) => ({ ...state, fromX: before[i].x, fromY: before[i].y }));
+    for (const state of updates) committed.set(state.code, { ...state, kind: action, at: now, by: self });
+    send?.(action, updates);
+    contacts();
+    trace();
+  }
+
+  function record(action, before, group) {
+    const after = group.map(pose);
+    history.push({ before, after });
+    if (history.length > 60) history.shift();
+    future.length = 0;
+    publish(action, after, before);
   }
 
   function edit(action) {
-    if (held || !home) return;
+    if (action === "trails" || action === "magnet") {
+      if (action === "trails") showAll = !showAll;
+      else magnets = !magnets;
+      controls();
+      trace();
+      return;
+    }
+    if (held || !ready) return;
     if (action === "reset") {
-      checkpoint();
-      restore(home);
+      const group = pieces().filter(p => {
+        const last = committed.get(code(p));
+        return last && own(last.by) && last.kind !== "reset" && !locked(p);
+      });
+      if (!group.length) return;
+      const before = group.map(pose);
+      for (const piece of group) apply(piece, base.get(code(piece)), true);
+      record(action, before, group);
       return;
     }
     const undo = action === "undo";
-    const state = (undo ? history : future).pop();
-    if (!state) return;
-    (undo ? future : history).push(snapshot());
-    restore(state);
+    const list = undo ? history : future;
+    const entry = list.at(-1);
+    if (!entry) return;
+    const states = undo ? entry.before : entry.after;
+    const group = states.map(p => lookup(p.code));
+    if (group.some(locked)) return;
+    (undo ? future : history).push(list.pop());
+    const before = group.map(pose);
+    group.forEach((piece, i) => apply(piece, states[i], true));
+    publish(action, states, before);
+  }
+
+  function fan(piece) {
+    if (held || !ready) return;
+    const group = pileAt(piece, pieces());
+    if (group.length < 2 || group.some(locked)) return;
+    const before = group.map(pose);
+    const cx = piece.x + piece.w / 2;
+    const cy = piece.y + piece.h / 2;
+    const stride = Math.min(108, 880 / group.length);
+    let z = front();
+    group.forEach((member, i) => {
+      const delta = i - (group.length - 1) / 2;
+      const bend = delta * 2 / (group.length - 1);
+      apply(member, { x: cx + stride * delta - member.w / 2, y: cy + 46 * bend ** 2 - member.h / 2, z: z++, back: member.back }, true);
+    });
+    record("fan", before, group);
+    playClick();
   }
 
   function flip(piece, sound = true) {
+    if (locked(piece)) return;
+    const before = pose(piece);
     if (!held) {
-      checkpoint();
       piece.z = front();
       element(piece).style.setProperty("--piece-z", piece.z);
-      contacts();
     }
     piece.back = !piece.back;
-    syncSide(piece);
+    side(piece);
+    if (!held) record("flip", [before], [piece]);
+    else shareDrag();
     if (sound) (piece.back ? playClick : playCloseClick)();
   }
 
-  function lift(piece, point, together, keyboard = false) {
+  function shareDrag() {
+    if (!held || !send) return;
+    clearTimeout(held.update);
+    const delay = held.lastSent + 50 - performance.now();
+    if (delay > 1) {
+      held.update = setTimeout(shareDrag, delay);
+      return;
+    }
+    held.lastSent = performance.now();
+    send("drag", held.group.map((piece, i) => ({
+      ...pose(piece), fromX: held.before[i].x, fromY: held.before[i].y,
+    })));
+    held.update = setTimeout(shareDrag, 2000);
+  }
+
+  function lift(piece, point, together, keyboard = false, bypass = false) {
     const group = together ? pileAt(piece, pieces()) : [piece];
+    if (group.some(locked)) return false;
     const start = camera();
     const origins = group.map(({ x, y }) => ({ x, y }));
-    held = { piece, group, start, point, origins, keyboard, before: snapshot(), lastX: point.x, time: performance.now() };
+    held = { piece, group, start, point, origins, keyboard, bypass, lastSent: -Infinity,
+      before: group.map(pose), lastX: point.x, time: performance.now(), ignored: new Set() };
+    for (const other of pieces()) {
+      if (group.includes(other) || overlaps(piece, other)) held.ignored.add(other);
+    }
     root.classList.add("is-holding");
     let z = front();
     for (const member of group) {
@@ -154,13 +325,35 @@ export function objectHandling(root, { pieces, camera, place }) {
       if (piece === member) held.tilt = clamp(-x / member.w * 9, -4, 4);
     }
     move(point);
+    return true;
   }
 
   function move(point) {
     if (!held) return;
     const view = camera();
-    const dx = point.x - held.point.x + held.start.x - view.x;
-    const dy = point.y - held.point.y + held.start.y - view.y;
+    let dx = point.x - held.point.x + held.start.x - view.x;
+    let dy = point.y - held.point.y + held.start.y - view.y;
+    if (!held.keyboard && (dx || dy)) {
+      const { piece, group, ignored } = held;
+      const origin = held.origins[group.indexOf(piece)];
+      const raw = { ...piece, x: origin.x + dx, y: origin.y + dy };
+      for (const old of ignored) {
+        if (!group.includes(old) && !overlaps(raw, old)) ignored.delete(old);
+      }
+      const snap = magnets && !held.bypass
+        ? magneticOffset(raw, pieces().filter(p => !ignored.has(p) && !locked(p)), held.target?.id)
+        : null;
+      if (snap?.id !== held.target?.id) {
+        if (held.target) element(held.target).classList.remove("is-magnet");
+        held.target = snap && pieces().find(p => p.id === snap.id);
+        if (held.target) {
+          element(held.target).classList.add("is-magnet");
+          playClick();
+        }
+      }
+      dx += snap?.dx ?? 0;
+      dy += snap?.dy ?? 0;
+    }
     const now = performance.now();
     const swing = clamp((point.x - held.lastX) * 2 / Math.max(12, now - held.time), -5, 5);
     held.lastX = point.x;
@@ -171,28 +364,30 @@ export function objectHandling(root, { pieces, camera, place }) {
       member.y = held.origins[index].y + dy;
       const el = element(member);
       place(el, member);
-      el.style.setProperty("--tilt", `${held.tilt + swing}deg`);
+      el.style.setProperty("--tilt", (held.tilt + swing) + "deg");
     });
-    // As the hand comes to rest the trailing edge catches up.
+    shareDrag();
     clearTimeout(held.settle);
     held.settle = setTimeout(() => {
-      for (const member of held.group) element(member).style.setProperty("--tilt", `${held.tilt}deg`);
+      for (const member of held.group) element(member).style.setProperty("--tilt", held.tilt + "deg");
     }, 70);
   }
 
   function release(cancel = false) {
     if (!held) return;
-    const { group, before, settle } = held;
+    const { group, before, settle, update, target } = held;
     clearTimeout(settle);
+    clearTimeout(update);
     held = null;
     root.classList.remove("is-holding");
+    if (target) element(target).classList.remove("is-magnet");
     for (const member of group) element(member).classList.remove("is-held");
     if (cancel) {
-      restore(before);
+      group.forEach((piece, i) => apply(piece, before[i], true));
+      send?.("cancel", []);
       return;
     }
-    checkpoint(before);
-    contacts();
+    record("drop", before, group);
     if (!prefersReducedMotion()) playCloseClick();
   }
 
@@ -201,8 +396,30 @@ export function objectHandling(root, { pieces, camera, place }) {
       elements.clear();
       for (const el of els) elements.set(el.dataset.itemId, el);
     },
+    activate() {
+      ready = !root.matches(".is-organized, .is-plain") && pieces().length > 0;
+      if (!ready) return trails.clear();
+      if (!base.size) for (const piece of pieces()) base.set(code(piece), pose(piece));
+      controls();
+      reconcile();
+    },
+    connect(id, write) {
+      self = id;
+      mine.add(self);
+      send = write;
+      controls();
+    },
+    disconnect() {
+      send = null;
+      remote.clear();
+      if (root.matches(".is-active")) {
+        controls();
+        reconcile();
+      }
+    },
     get held() { return held; },
-    get changed() { return Boolean(home); },
-    edit, flip, lift, move, release,
+    get changed() { return !!(history.length || future.length); },
+    edit, flip, lift, move, release, receive, fan, trace, locked,
+    destroy: () => trails.clear(),
   };
 }

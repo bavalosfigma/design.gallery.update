@@ -55,7 +55,7 @@ function gridWidth(world) {
 }
 
 function locate(world, target, x, y, tool) {
-  const piece = target.closest(".piece");
+  const piece = world.parentElement.classList.contains("is-holding") ? null : target.closest(".piece");
   const frame = imageFrame(piece);
   if (frame) {
     const { cx, cy, w, h, a, b } = frame;
@@ -66,11 +66,12 @@ function locate(world, target, x, y, tool) {
     }
   }
   const origin = world.getBoundingClientRect();
-  return { x: x - origin.left, y: y - origin.top, gridWidth: gridWidth(world), tool };
+  const scale = Number(world.style.getPropertyValue("--canvas-scale")) || 1;
+  return { x: (x - origin.left) / scale, y: (y - origin.top) / scale, gridWidth: gridWidth(world), tool };
 }
 
-function project(world, point, origin) {
-  if (!point.work) return point.gridWidth === gridWidth(world) ? point : null;
+function project(world, point, origin, scale) {
+  if (!point.work) return point.gridWidth === gridWidth(world) ? { x: point.x * scale, y: point.y * scale } : null;
   const piece = world.querySelector(`.piece[data-item-id="${CSS.escape(point.work)}"]`);
   const frame = imageFrame(piece);
   if (!frame) return null;
@@ -80,18 +81,19 @@ function project(world, point, origin) {
   return { x: cx - origin.left + dx * a - dy * b, y: cy - origin.top + dx * b + dy * a };
 }
 
-function watchStage(stage, roomName, itemsById, team) {
+function watchStage(stage, roomName, itemsById, team, objects) {
   const world = stage.querySelector(".canvas__world");
   const layer = document.createElement("div");
   layer.className = "canvas-cursors";
   layer.setAttribute("aria-hidden", "true");
-  world.append(layer);
+  // Keep the sprite and its flag at screen size, even at 5% zoom.
+  stage.append(layer);
   const peers = new Map();
   const panel = document.querySelector("#panel-shell");
   const viewport = () => ({ right: panel.getBoundingClientRect().left, bottom: innerHeight });
   let ownColor = palette[0];
   setLocalCursor(stage, ownColor);
-  const bots = designerVisits({
+  const bots = new URLSearchParams(location.search).has("bots") && designerVisits({
     world, itemsById, team, viewport,
     create(label, x, y) {
       const used = new Set([...layer.children].map((node) => node.dataset.color));
@@ -104,7 +106,8 @@ function watchStage(stage, roomName, itemsById, team) {
 
   function paint({ node, point }) {
     const origin = world.getBoundingClientRect();
-    const p = project(world, point, origin);
+    const scale = Number(world.style.getPropertyValue("--canvas-scale")) || 1;
+    const p = project(world, point, origin, scale);
     node.hidden = !p;
     if (!p) return;
     if (node.dataset.tool !== point.tool) {
@@ -112,7 +115,8 @@ function watchStage(stage, roomName, itemsById, team) {
       node.firstElementChild.src = sprite(point.tool, node.dataset.color);
     }
     orient(node, p.x + origin.left, p.y + origin.top, viewport());
-    node.style.transform = `translate(${p.x}px, ${p.y}px)`;
+    const box = stage.getBoundingClientRect();
+    node.style.transform = `translate(${p.x + origin.left - box.left}px, ${p.y + origin.top - box.top}px)`;
   }
 
   function receive(id, point) {
@@ -121,7 +125,7 @@ function watchStage(stage, roomName, itemsById, team) {
     if (!point) {
       peer?.node.remove();
       peers.delete(id);
-      bots.update(peers.size);
+      if (bots) bots.update(peers.size);
       return;
     }
     if (!peer) {
@@ -129,7 +133,7 @@ function watchStage(stage, roomName, itemsById, team) {
       node.dataset.live = "";
       peer = { node };
       peers.set(id, peer);
-      bots.update(peers.size);
+      if (bots) bots.update(peers.size);
     }
     peer.point = point;
     peer.expiry = setTimeout(() => receive(id, null), 12000);
@@ -137,6 +141,7 @@ function watchStage(stage, roomName, itemsById, team) {
   }
 
   const room = joinCursorRoom(roomName, {
+    objects,
     identify(id) {
       ownColor = colorFor(id);
       setLocalCursor(stage, ownColor);
@@ -162,8 +167,8 @@ function watchStage(stage, roomName, itemsById, team) {
     timer = null;
     const { x, y } = pointer;
     const hit = document.elementFromPoint(x, y);
-    if (!stage.contains(hit)) return hide();
-    const tool = stage.classList.contains("is-panning") ? "HAND_CLOSED"
+    if (!stage.contains(hit) || stage.classList.contains("is-revealing")) return hide();
+    const tool = stage.matches(".is-panning, .is-holding") ? "HAND_CLOSED"
       : hit.closest(".piece") || stage.classList.contains("is-organized") ? "DEFAULT" : "HAND";
     lastSent = performance.now();
     room.send(locate(world, hit, x, y, tool));
@@ -184,15 +189,14 @@ function watchStage(stage, roomName, itemsById, team) {
   for (const type of ["pointerleave", "pointercancel"]) stage.addEventListener(type, hide, options);
   window.addEventListener("blur", hide, options);
 
-  // The layer pans with the world. Also update the point under a stationary
-  // mouse during wheel/keyboard pans and after a responsive layout settles.
+  // Reproject world coordinates for the viewer's independent camera.
   let organized = stage.classList.contains("is-organized");
   let reflow;
   function reframe() {
     clearTimeout(reflow);
     reflow = setTimeout(() => {
       peers.forEach(paint);
-      bots.reframe();
+      if (bots) bots.reframe();
       schedule();
     }, 550); // The gallery animates tile widths for 520 ms.
   }
@@ -200,7 +204,11 @@ function watchStage(stage, roomName, itemsById, team) {
     const next = stage.classList.contains("is-organized");
     if (next !== organized || changes.some((change) => change.target !== stage)) reframe();
     organized = next;
-    if (changes.some((change) => change.target === world)) schedule();
+    if (changes.some((change) => change.target === world)) {
+      peers.forEach(paint);
+      schedule();
+    }
+    if (stage.classList.contains("is-revealing")) hide();
   });
   layout.observe(world, { attributes: true, attributeFilter: ["style"] });
   layout.observe(stage, { attributes: true, attributeFilter: ["class"] });
@@ -213,33 +221,31 @@ function watchStage(stage, roomName, itemsById, team) {
     clearTimeout(reflow);
     clearTimeout(timer);
     room.close();
-    bots.close();
+    if (bots) bots.close();
     peers.forEach((peer) => clearTimeout(peer.expiry));
     layer.remove();
   };
 }
 
-export function initCanvasCursors(root, itemsById, roster) {
+export function initCanvasCursors(root, itemsById, roster, canvas) {
   const app = root.closest(".app");
   const team = new Set(roster.map((person) => person.by));
-  const mobile = matchMedia("(max-width: 760px)");
   let current;
   let close;
   let roomName;
 
   function sync() {
-    const covered = app.inert || app.dataset.section || app.classList.contains("is-intro")
-      || (mobile.matches && !app.classList.contains("panel-closed"));
-    const stage = document.hidden || covered ? null : root.querySelector(".canvas__stage.is-active");
+    // Stay subscribed behind the lightbox and in inactive tabs. A returning
+    // viewer should see the pile where the other visitor just put it.
+    const stage = app.classList.contains("is-intro") ? null : root.querySelector(".canvas__stage.is-active");
     if (stage === current) return;
     close?.();
     current = stage;
-    close = stage && watchStage(stage, roomName, itemsById, team);
+    const objects = ["all", "inspiration", "work", "play"].includes(roomName) ? canvas.current.objects : null;
+    close = stage && watchStage(stage, roomName, itemsById, team, objects);
   }
 
   new MutationObserver(sync).observe(app, { attributes: true, attributeFilter: ["inert", "data-section", "class"] });
-  mobile.addEventListener("change", sync);
-  document.addEventListener("visibilitychange", sync);
   window.addEventListener("pagehide", () => {
     close?.();
     close = current = null;

@@ -1,5 +1,5 @@
 // The relay assigns transient identities. No names or simulated cursors go on the wire.
-export function joinCursorRoom(room, { identify, receive, reset }) {
+export function joinCursorRoom(room, { identify, receive, reset, objects }) {
   const endpoint = import.meta.env.CURSOR_ENDPOINT;
   if (!endpoint) return localRoom(room, identify, receive);
 
@@ -22,6 +22,12 @@ export function joinCursorRoom(room, { identify, receive, reset }) {
     }
   }
 
+  function share(action, pieces) {
+    if (socket?.readyState !== WebSocket.OPEN) return;
+    if (action === "drag" && socket.bufferedAmount > 32768) return;
+    socket.send(JSON.stringify({ room, action, pieces }));
+  }
+
   function connect() {
     try {
       socket = new WebSocket(endpoint);
@@ -41,12 +47,18 @@ export function joinCursorRoom(room, { identify, receive, reset }) {
         delay = 1000;
         identify(message.self);
         write(Date.now() - lastMove < 12000 ? current : null);
+        if (objects) {
+          objects.connect(message.self, share);
+          share("sync");
+        }
       } else if (message?.room === room) {
-        receive(message.id, message.point);
+        if (message.action) objects?.receive(message);
+        else receive(message.id, message.point);
       }
     };
     socket.onclose = () => {
       if (closed) return;
+      objects?.disconnect();
       reset();
       retry = setTimeout(connect, delay);
       delay = Math.min(30000, delay * 2);
@@ -58,6 +70,7 @@ export function joinCursorRoom(room, { identify, receive, reset }) {
     send,
     close() {
       closed = true;
+      objects?.disconnect();
       clearTimeout(retry);
       socket?.close();
     },

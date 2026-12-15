@@ -342,7 +342,6 @@ const lightbox = createLightbox(document.querySelector("#lightbox"), {
 });
 
 const stages = document.querySelector("#canvas-stages");
-const showCursors = initCanvasCursors(stages, itemsById, team);
 const canvas = createCanvasStages(stages, {
   onOpenItem(id) {
     const next = `#/i/${id}`;
@@ -360,6 +359,7 @@ const canvas = createCanvasStages(stages, {
   },
   onIntroReady: hideLoader,
 });
+const showCursors = initCanvasCursors(stages, itemsById, team, canvas);
 
 function renderRoute() {
   const route = parseRoute();
@@ -839,6 +839,12 @@ function initCanvasKeys() {
   if (!wrap || !toggle) return;
 
   wrap.addEventListener("click", (event) => {
+    const zoom = event.target.closest("[data-zoom]");
+    if (zoom) {
+      canvas.current.zoom.step(zoom.dataset.zoom);
+      setKeysOpen(false, { sound: false });
+      return;
+    }
     const button = event.target.closest("[data-object-edit]");
     if (!button) return;
     canvas.edit(button.dataset.objectEdit);
@@ -862,10 +868,18 @@ function initCanvasKeys() {
   );
 }
 
+// Open both real guest sessions on the canvas, including on narrow screens
+// where the introductory drawer would otherwise fill each pane.
+const together = window.self !== window.top && new URLSearchParams(location.search).has("together");
+if (together) setPanelClosed(true);
 renderRoute();
 collectionShown.finally(() => {
   hideLoader();
   app.classList.remove("is-intro");
+  if (together) {
+    canvas.current.zoom.step("out");
+    canvas.current.zoom.step("out");
+  }
 });
 initCanvasFilter();
 initCanvasMore();
