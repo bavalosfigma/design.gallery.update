@@ -64,7 +64,8 @@
 .ui3-cursor[data-above] .cursor-flag { top: auto; bottom: 3px; }
 .cursor-location { display: block; }
 .viewer-pointer { z-index: 6; }
-.studio-overlay .cursor-flag { font-size: 13.75px; line-height: 20px; padding: 0 4px 1px; border-radius: 2px; }
+.studio-visit-anchor { position: absolute; width: 0; height: 0; }
+.studio-overlay .cursor-flag, .studio-visitor .cursor-flag { font-size: 13.75px; line-height: 20px; padding: 0 4px 1px; border-radius: 2px; }
 .studio-overlay .cursor-location { max-width: min(48vw, 260px); overflow: hidden; text-overflow: ellipsis; }
 .canvas[data-viewer] .canvas__stage.is-active,
 .canvas[data-viewer] .canvas__stage.is-active * { cursor: none !important; }

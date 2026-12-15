@@ -8,6 +8,7 @@ The about column sits on the **right** and is **2 of 8** columns. The wall uses 
 
 - Click and drag anywhere on the wall, including the works, to pan.
 - Scroll vertically or pinch to zoom around the pointer or gesture midpoint on Gallery and Team. Horizontal scrolling pans. Zoom stops at the overview.
+- Hold **H** or wiggle your mouse from side to side to raise a hand on Gallery or Team. Bring two raised hands together for a high-five. When you're alone, a simulated visitor can meet you.
 - **Shift+A** opens Auto layout, where the wheel scrolls the grid. Press it again to restore the previous view.
 - Click a work to open it on the right. Click a name to open that person’s page.
 - Click the empty wall, or **← About**, to come back.

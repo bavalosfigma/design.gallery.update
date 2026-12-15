@@ -119,6 +119,30 @@ test("shares one impact across layouts, only for raised palms on the same work",
   assert.equal((await a.read()).point, null);
 });
 
+test("a high-five follows the smaller zoom level and both visitors see one impact", { timeout: 3000 }, async (t) => {
+  const connect = await start(t);
+  const a = await connect();
+  const b = await connect();
+  const room = "team";
+  const hand = { space: "scatter", tool: "DEFAULT", x: 0, y: 0, palm: { width: 0.5, height: 0.5 } };
+  a.send({ room, point: hand });
+  b.send({ room, point: null });
+  assert.equal((await b.read()).point.raised, true);
+
+  // At 50% zoom, 160 canvas units equal the 80px contact threshold.
+  for (const x of [160, 159]) {
+    b.send({ room, point: { ...hand, x, palm: { width: 2, height: 2 } } });
+    assert.equal((await a.read()).point.x, x);
+  }
+  const clap = await a.read();
+  assert.equal(clap.highFives.length, 1);
+  assert.deepEqual(await b.read(), clap);
+  b.send({ room, point: { ...hand, x: 152, palm: { width: 2, height: 2 } } });
+  b.send({ room, point: null });
+  assert.equal((await a.read()).point.x, 152);
+  assert.equal((await a.read()).point, null);
+});
+
 test("claps only inside the original 80px radius on an open artwork", { timeout: 3000 }, async (t) => {
   const connect = await start(t);
   const a = await connect();

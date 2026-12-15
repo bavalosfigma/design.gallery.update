@@ -1,4 +1,6 @@
 import "../css/canvas-cursor.css";
+import "../css/high-fives.css";
+import { createHighFives } from "./high-fives.js";
 import { cursorAsset, ui3Cursors } from "./ui3-cursors.js";
 import { locationLabel } from "./location-label.js";
 import { artworkFrame } from "./designer-note.js";
@@ -96,6 +98,14 @@ export function initCanvasStudio(root, camera, itemsById, team) {
         delete position.work;
       }
     }
+    // Relay contact distances are in screen pixels, including across layouts.
+    if (highFives.presence()) {
+      position.palm = { width: view.scale, height: view.scale };
+      if (position.work) {
+        position.palm.workWidth = art.width;
+        position.palm.workHeight = art.height;
+      }
+    }
     return { ...position, tool: "DEFAULT", city };
   }
 
@@ -125,6 +135,8 @@ export function initCanvasStudio(root, camera, itemsById, team) {
       const { node, raw, motion } = entry;
       const p = project(raw, view);
       node.hidden = !p;
+      entry.visitor = p ? { raised: raw.raised, x: p.x / view.width } : { raised: false };
+      highFives.updatePeer(node, entry.visitor);
       if (!p) { entry.motion = null; continue; }
       node.toggleAttribute("data-left", p.x > view.width - node.lastElementChild.offsetWidth - 18);
       node.toggleAttribute("data-above", p.y > view.height - 40);
@@ -166,6 +178,19 @@ export function initCanvasStudio(root, camera, itemsById, team) {
     renderPeers(view, false, [entry]);
   }
 
+  function impact(snapshot) {
+    const view = geometry();
+    if (!view || view.room !== snapshot.room) return;
+    // Follow the same point on the artwork in each visitor's own camera.
+    const highFiveEvents = [];
+    for (const event of snapshot.highFives) {
+      const [a, b] = event.points.map(point => project(point, view));
+      if (!a || !b) continue;
+      highFiveEvents.push({ ...event, x: (a.x + b.x) / (2 * view.width), y: (a.y + b.y) / (2 * view.height) });
+    }
+    highFives.receive({ ...snapshot, highFives: highFiveEvents }, 0);
+  }
+
   function reset() {
     for (const { node } of peers.values()) node.remove();
     peers.clear();
@@ -174,6 +199,7 @@ export function initCanvasStudio(root, camera, itemsById, team) {
 
   function enterView(view) {
     if (shownRoom === view?.room) return;
+    highFives.exit();
     connection?.close();
     visits?.close();
     visits = connection = null;
@@ -193,7 +219,7 @@ export function initCanvasStudio(root, camera, itemsById, team) {
         return node;
       },
     });
-    connection = joinCursorRoom(shownRoom, { receive, reset });
+    connection = joinCursorRoom(shownRoom, { receive, reset, impact });
   }
 
   function publish() {
@@ -202,7 +228,10 @@ export function initCanvasStudio(root, camera, itemsById, team) {
     enterView(view);
     if (!connection) return;
     last = performance.now();
-    connection.send(localPresence(view));
+    const point = localPresence(view);
+    connection.send(point);
+    // Keep a still hand visible until the visitor releases it.
+    if (point?.palm && !timer) timer = setTimeout(publish, 1000);
   }
 
   function schedule() {
@@ -234,6 +263,10 @@ export function initCanvasStudio(root, camera, itemsById, team) {
   document.addEventListener("pointerup", event => { if (event.pointerType === "touch") hidePointer(); }, tracking);
   document.addEventListener("pointercancel", hidePointer, tracking);
   window.addEventListener("blur", hidePointer);
+
+  const highFives = createHighFives(root, layer, peers, (x, y) => {
+    if (!peers.size) return visits?.nearest(x, y);
+  }, schedule);
 
   function reproject() {
     if (frame) return;
