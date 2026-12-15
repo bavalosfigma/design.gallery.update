@@ -49,6 +49,7 @@ export function createCanvasStages(root, { onOpenItem, onOpenPerson, onClear, on
   }
 
   return {
+    get current() { return active?.canvas; },
     show(key, items, options = {}) {
       let stage = stages.get(key);
       const fresh = !stage;
@@ -62,6 +63,9 @@ export function createCanvasStages(root, { onOpenItem, onOpenPerson, onClear, on
         return Promise.resolve();
       }
       return stage.canvas.setCollection(items, { ...options, organized: options.organized ?? preferOrganized });
+    },
+    getStudioSurface() {
+      return active?.canvas.getStudioSurface();
     },
     setFocus(focus) {
       active?.canvas.setFocus(focus);

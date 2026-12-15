@@ -1,6 +1,14 @@
 /* Edit colors, spacing, and typography here */
 
 @font-face {
+  font-family: "UI3 Inter";
+  src: url("../assets/fonts/Inter-UI3.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
   font-family: "Figma Sans";
   src: url("../fonts/Figma-Sans-VF.woff2") format("woff2");
   font-weight: 100 900;

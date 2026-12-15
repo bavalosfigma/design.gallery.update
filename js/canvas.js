@@ -127,8 +127,13 @@ export function createGalleryCanvas(
     };
   }
 
+  function notifyCamera() {
+    if (!root.inert) root.dispatchEvent(new Event("gallery-camera", { bubbles: true }));
+  }
+
   function paint() {
     world.style.transform = `translate3d(${panX}px, ${panY}px, 0)`;
+    notifyCamera();
   }
 
   function setPan(x, y) {
@@ -346,7 +351,7 @@ export function createGalleryCanvas(
   }
 
   function clearPieceHovers() {
-    for (const img of world.querySelectorAll(".piece__media img")) {
+    for (const img of world.querySelectorAll(".piece__media > img")) {
       stopMotion(img);
       img.style.transform = "";
     }
@@ -449,7 +454,10 @@ export function createGalleryCanvas(
     if (frame === "grid") frameOrganized();
     else if (frame === "scatter") frameAll();
     else setPan(panX, panY);
-    if (onScreen) tweenFromScreen(onScreen);
+    if (onScreen) {
+      tweenFromScreen(onScreen);
+      root.dispatchEvent(new CustomEvent("gallery-layout-motion", { bubbles: true, detail: { duration: 520 } }));
+    }
   }
 
   // The pan jumps to the new framing at once, so each piece starts from where it sat on screen
@@ -539,11 +547,11 @@ export function createGalleryCanvas(
         ) {
           return;
         }
-        motionTo(img, { scale: 1.05 }, { duration: 0.22, ease: "linear" });
+        motionTo(img, { scale: 1.05 }, { duration: 0.22, ease: [0.33, 1, 0.68, 1] });
       });
       el.addEventListener("pointerleave", () => {
         if (prefersReducedMotion() || el.classList.contains("is-zoomed") || !el.contains(img)) return;
-        motionTo(img, { scale: 1 }, { duration: 0.22, ease: "linear" });
+        motionTo(img, { scale: 1 }, { duration: 0.22, ease: [0.33, 1, 0.68, 1] });
       });
       fragment.appendChild(el);
     }
@@ -556,7 +564,7 @@ export function createGalleryCanvas(
     const token = ++refitToken;
     userMoved = false;
     if (organized) return;
-    const images = [...world.querySelectorAll(".piece img")];
+    const images = [...world.querySelectorAll(".piece__media > img")];
     let pending = images.length;
     const finish = () => {
       pending -= 1;
@@ -867,6 +875,14 @@ export function createGalleryCanvas(
     },
     setOrganized(next, { animate = true } = {}) {
       setOrganized(Boolean(next), animate);
+    },
+    getStudioSurface() {
+      if (!pieces.length) return null;
+      return {
+        panX, panY, scale: 1, space: organized ? "grid-" + pieces[0].w : "scatter",
+        holding: false,
+        revealing: root.classList.contains("is-revealing"),
+      };
     },
     isOrganized() {
       return organized;

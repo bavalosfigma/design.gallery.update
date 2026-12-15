@@ -6,7 +6,7 @@
   margin-left: calc(-1 * var(--page-pad));
   margin-right: calc(-1 * var(--page-pad));
   overflow: visible;
-  cursor: grab;
+  cursor: default;
   touch-action: none;
   user-select: none;
   background:
@@ -33,6 +33,7 @@
 .canvas__stage {
   position: absolute;
   inset: 0;
+  cursor: grab;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -550,7 +551,7 @@ body:has(.lightbox:not([hidden])) .canvas__organize {
   background: #f4f4f4;
 }
 
-.piece__media img {
+.piece__media > img {
   display: block;
   width: 100%;
   height: auto;
@@ -563,7 +564,7 @@ body:has(.lightbox:not([hidden])) .canvas__organize {
 }
 
 .canvas__stage.is-plain .piece__media,
-.canvas__stage.is-plain .piece__media img {
+.canvas__stage.is-plain .piece__media > img {
   background: var(--color-white);
 }
 
@@ -618,7 +619,7 @@ body:has(.lightbox:not([hidden])) .canvas__organize {
   background: transparent;
 }
 
-.canvas__stage.is-organized .piece__media img {
+.canvas__stage.is-organized .piece__media > img {
   display: block;
   width: auto;
   height: auto;
@@ -668,8 +669,8 @@ body:has(.lightbox:not([hidden])) .canvas__organize {
   visibility: hidden;
 }
 
-.piece.is-landing .piece__media img,
-.canvas__stage:not(.is-panning):not(.is-organized) .piece.is-landing:hover .piece__media img {
+.piece.is-landing .piece__media > img,
+.canvas__stage:not(.is-panning):not(.is-organized) .piece.is-landing:hover .piece__media > img {
   transform: none;
   transition: none;
 }

@@ -47,13 +47,15 @@
   <body>
     <div class="app-loader" id="app-loader" role="status" aria-label="Loading"></div>
     <div class="app is-intro" id="app">
-      <main class="canvas" id="canvas">
+      <main class="canvas" id="canvas" aria-describedby="canvas-help">
         <h1 class="sr-only">Gallery</h1>
         <p class="sr-only" id="canvas-help">
           Works are hung across the wall. Click and drag to move around. Click a work to zoom it open.
           Click the white field or press Escape to close.
+          Pause near a work or focus it with the keyboard to read its cursor chat.
+          Press backslash for live cursor chat. Others see you type. Hold H or wiggle the pointer to offer a high-five.
         </p>
-        <nav class="canvas__mode" aria-label="Site sections">
+        <nav class="canvas__mode" data-canvas-control aria-label="Site sections">
           <a class="canvas__mode-btn" href="#/work" data-mode="gallery">Gallery</a>
           <a class="canvas__mode-btn" href="#/team" data-mode="team">Team</a>
           <div class="canvas__more" id="canvas-more" hidden>
@@ -87,7 +89,7 @@
             <span class="canvas__filter-chip-x" aria-hidden="true">×</span>
           </button>
         </nav>
-        <div class="canvas__filter-wrap">
+        <div class="canvas__filter-wrap" data-canvas-control>
           <div class="canvas__filter-bar">
             <button
               type="button"
@@ -117,8 +119,8 @@
             </div>
           </div>
         </div>
-        <dl class="canvas__person-info" id="canvas-person-info" hidden></dl>
-        <div class="canvas__keys">
+        <dl class="canvas__person-info" data-canvas-control id="canvas-person-info" hidden></dl>
+        <div class="canvas__keys" data-canvas-control>
           <ul class="canvas__keys-list" id="canvas-keys-list" hidden>
             <li>
               <span class="canvas__keys-label">Auto layout</span>
@@ -127,10 +129,22 @@
               <kbd class="canvas__key">A</kbd>
             </li>
             <li>
+              <span class="canvas__keys-label">Live cursor chat</span>
+              <kbd class="canvas__key">\</kbd>
+            </li>
+            <li>
+              <span class="canvas__keys-label">High-five</span>
+              <kbd class="canvas__key">Hold H</kbd>
+            </li>
+            <li>
               <span class="canvas__keys-label">Show outlines</span>
               <kbd class="canvas__key">Shift</kbd>
               <span class="canvas__key-plus" aria-hidden="true">+</span>
               <kbd class="canvas__key">O</kbd>
+            </li>
+            <li id="cursor-city-setting" hidden>
+              <button type="button" id="cursor-city-toggle" aria-pressed="false">Share city on my cursor</button>
+              <span role="status" class="sr-only" id="cursor-city-status"></span>
             </li>
             <li class="canvas__keys-divider" aria-hidden="true"></li>
             <li class="canvas__keys-section" role="presentation">
@@ -159,13 +173,13 @@
           >?</button>
         </div>
         <div class="canvas__stages" id="canvas-stages"></div>
-        <section class="thoughts" id="thoughts" aria-label="Thoughts" hidden>
+        <section class="thoughts" data-canvas-control id="thoughts" aria-label="Thoughts" hidden>
           <ul class="thoughts__cards"></ul>
         </section>
-        <section class="community" id="community" aria-label="Community" hidden>
+        <section class="community" data-canvas-control id="community" aria-label="Community" hidden>
           <ul class="community__world"></ul>
         </section>
-        <section class="playground" id="playground" aria-label="Playground" hidden>
+        <section class="playground" data-canvas-control id="playground" aria-label="Playground" hidden>
           <canvas class="playground__surface" aria-label="Drawing canvas"></canvas>
           <button type="button" class="playground__clear">Clear</button>
         </section>
@@ -535,6 +549,7 @@
       tabindex="-1"
     >
       <div class="lightbox__scrim" data-lightbox-close></div>
+      <div class="lightbox__guide-host" aria-hidden="true" hidden></div>
       <div class="lightbox__details"></div>
     </div>
     <script type="module" src="/js/main.js"></script>

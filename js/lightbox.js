@@ -1,7 +1,10 @@
+import { onCursorChatStart, startScriptedChat } from "./scripted-chat.js";
 import { playCloseClick } from "./click.js";
 import { motionTo, prefersReducedMotion, stopMotion } from "./motion-ui.js";
 import { publicUrl } from "./public-url.js";
 import { renderItemDetails } from "./views.js";
+import { artworkProximity, NOTE_ENTER_RADIUS } from "./canvas-cursor.js";
+import { showArtworkVisitors, visitorReply } from "./artwork-visitors.js";
 
 const ZOOM_MS = 0.56;
 const EASE = [0.22, 1, 0.36, 1];
@@ -11,7 +14,7 @@ const landingClears = new WeakMap();
 
 function sourceImage(id) {
   return document.querySelector(
-    `.canvas__stage.is-active .piece[data-item-id="${CSS.escape(id)}"] .piece__media img`
+    `.canvas__stage.is-active .piece[data-item-id="${CSS.escape(id)}"] .piece__media > img`
   );
 }
 
@@ -56,11 +59,12 @@ function sourcePose(img) {
   const elementH = img.offsetHeight * scale.sy;
   if (elementW < 8 || elementH < 8 || rect.width < 8 || rect.height < 8) return null;
   const painted = paintedSize(img, elementW, elementH);
+  const zoom = Number(piece.closest(".canvas__world").style.getPropertyValue("--canvas-scale")) || 1;
   return {
     cx: rect.left + rect.width / 2,
     cy: rect.top + rect.height / 2,
-    width: painted.width,
-    height: painted.height,
+    width: painted.width * zoom,
+    height: painted.height * zoom,
     rotation: rotationOf(piece),
   };
 }
@@ -75,8 +79,9 @@ function slotPose(piece, img, thumb) {
   const elementH = media.offsetHeight;
   if (elementW < 8 || elementH < 8 || rect.width < 8 || rect.height < 8) return null;
   const organized = Boolean(piece.closest(".canvas__stage.is-organized"));
-  let width = elementW;
-  let height = elementH;
+  const zoom = Number(piece.closest(".canvas__world").style.getPropertyValue("--canvas-scale")) || 1;
+  let width = elementW * zoom;
+  let height = elementH * zoom;
   const naturalW = thumb?.width || img.naturalWidth;
   const naturalH = thumb?.height || img.naturalHeight;
   if (organized && naturalW > 0 && naturalH > 0) {
@@ -133,15 +138,61 @@ function armLanding(piece) {
   window.addEventListener("pointermove", clear, true);
 }
 
-export function createLightbox(root, { onClose }) {
+export function createLightbox(root, { onClose, addGuide, removeGuide }) {
   const details = root.querySelector(".lightbox__details");
+  const guideHost = root.querySelector(".lightbox__guide-host");
   const app = document.querySelector("#app");
   const header = document.querySelector("#site-header");
 
   let token = 0;
   let currentId = null;
+  let currentItem = null;
+  let removeVisitors = null;
   let phase = "closed";
   let parked = null;
+  let activationPoint = null;
+
+  function endVisit() {
+    removeVisitors?.();
+    removeVisitors = null;
+    removeGuide?.(root);
+    root.removeAttribute("aria-description");
+  }
+  onCursorChatStart(endVisit);
+
+  // A quiet artwork still answers an explicit high five.
+  document.addEventListener("studio-palm", () => {
+    if (phase !== "open" || root.designerCursor) return;
+    if (document.querySelector('.viewer-pointer[data-high-five-area="detail"][data-palm-raised]')) {
+      addGuide?.(guideHost, currentItem, root, "");
+    }
+  });
+
+  document.addEventListener("pointerdown", (event) => {
+    activationPoint = { x: event.clientX, y: event.clientY };
+  }, { capture: true, passive: true });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") activationPoint = null;
+  }, true);
+
+  function approach(point, pinned = false) {
+    const home = root.designerCursor;
+    if (phase !== "open" || !home || home.field.hasAttribute("data-visiting")) return;
+    const near = artworkProximity(guideHost, point)?.distance <= NOTE_ENTER_RADIUS;
+    if (pinned || near || home.field.hasAttribute("data-explaining")) home.explain(point, { pinned });
+  }
+  root.addEventListener("pointermove", (event) => {
+    if (!event.isPrimary || event.pointerType === "touch" || event.buttons) return;
+    const point = { x: event.clientX, y: event.clientY };
+    if (phase === "opening") { activationPoint = point; return; }
+    if (phase !== "open") return;
+    if (event.target.closest(".lightbox__details")) root.designerCursor?.dismiss();
+    else approach(point);
+  }, { passive: true });
+  root.addEventListener("pointerleave", () => root.designerCursor?.dismiss());
+  root.addEventListener("click", (event) => {
+    if (event.target.closest(".lightbox__image")) approach({ x: event.clientX, y: event.clientY }, true);
+  });
 
   function setBackgroundInactive(inactive) {
     for (const el of [app, header]) {
@@ -204,10 +255,12 @@ export function createLightbox(root, { onClose }) {
   }
 
   function applyBox(img, box) {
-    img.style.left = `${box.left}px`;
-    img.style.top = `${box.top}px`;
-    img.style.width = `${box.width}px`;
-    img.style.height = `${box.height}px`;
+    for (const el of [img, guideHost]) {
+      el.style.left = `${box.left}px`;
+      el.style.top = `${box.top}px`;
+      el.style.width = `${box.width}px`;
+      el.style.height = `${box.height}px`;
+    }
   }
 
   function layoutBox(img) {
@@ -333,11 +386,13 @@ export function createLightbox(root, { onClose }) {
     const restoreFocus = root.contains(document.activeElement);
     const followedLink = Boolean(document.activeElement?.closest?.("a[href]"));
     restoreParked();
+    guideHost.hidden = true;
     root.classList.remove("is-open", "is-fade");
     snapChrome();
     details.innerHTML = "";
     root.hidden = true;
     currentId = null;
+    currentItem = null;
     phase = "closed";
     setBackgroundInactive(false);
     if (restoreFocus && !followedLink && id) {
@@ -345,6 +400,24 @@ export function createLightbox(root, { onClose }) {
         .querySelector(`.canvas__stage.is-active .piece[data-item-id="${CSS.escape(id)}"]`)
         ?.focus({ preventScroll: true });
     }
+  }
+
+  function finishOpen() {
+    if (phase === "open") return;
+    phase = "open";
+    // Keep the live presence layer available on every artwork.
+    guideHost.hidden = false;
+    if (startScriptedChat(currentItem.clickInsight)) {
+      addGuide?.(guideHost, currentItem, root, currentItem.clickInsight);
+      const description = [currentItem.clickInsight, visitorReply(currentItem)].filter(Boolean).join(" ");
+      root.setAttribute("aria-description", description);
+      const box = guideHost.getBoundingClientRect();
+      const point = activationPoint ?? { x: box.left, y: box.top + box.height / 2 };
+      root.designerCursor?.enter(point);
+      approach(point, true);
+      removeVisitors = showArtworkVisitors(guideHost, currentItem);
+    }
+    root.dispatchEvent(new Event("gallery-detail-ready"));
   }
 
   function openFrom(item, my) {
@@ -372,7 +445,7 @@ export function createLightbox(root, { onClose }) {
     } else {
       img = document.createElement("img");
       img.className = "lightbox__image";
-      img.alt = item.title;
+      img.alt = item.alt || item.title;
       img.draggable = false;
       img.src = publicUrl(item.image);
       root.insertBefore(img, details);
@@ -387,14 +460,14 @@ export function createLightbox(root, { onClose }) {
     setBackgroundInactive(true);
 
     if (!shouldFly) {
-      phase = "open";
+      finishOpen();
       return;
     }
 
     phase = "opening";
     fly(img, from, REST, my, () => {
       if (my !== token) return;
-      phase = "open";
+      finishOpen();
     });
   }
 
@@ -412,14 +485,18 @@ export function createLightbox(root, { onClose }) {
       const from = getComputedStyle(parked.img).transform || REST;
       fly(parked.img, from, REST, my, () => {
         if (my !== token) return;
-        phase = "open";
+        finishOpen();
       });
       return;
     }
 
     settleNow();
+    endVisit();
     currentId = item.id;
+    currentItem = item;
+    guideHost.dataset.studioArtwork = item.id;
     phase = "opening";
+    guideHost.hidden = true;
     details.innerHTML = renderItemDetails(item, contributor, uploads);
     root.setAttribute("aria-label", item.title);
     root.classList.remove("is-fade");
@@ -429,6 +506,7 @@ export function createLightbox(root, { onClose }) {
 
   function hide({ fade = false } = {}) {
     if (phase === "closed" || phase === "closing") return;
+    endVisit();
     const my = ++token;
     const id = currentId;
     if (root.hidden || !parked?.img || !root.classList.contains("is-open")) {
@@ -437,6 +515,7 @@ export function createLightbox(root, { onClose }) {
     }
 
     phase = "closing";
+    guideHost.hidden = true;
     root.classList.remove("is-open");
     fadeChrome(false);
     warmThumb();
@@ -507,7 +586,7 @@ export function createLightbox(root, { onClose }) {
     for (const anim of parked.img.getAnimations()) anim.cancel();
     applyBox(parked.img, fit(parked.aspect));
     parked.img.style.transform = REST;
-    if (phase === "opening") phase = "open";
+    if (phase === "opening") finishOpen();
   });
 
   return {

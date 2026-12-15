@@ -1,0 +1,134 @@
+.ui3-cursor {
+  --flag-x: 10px;
+  --flag-y: 14px;
+  --cursor-ink: #fff;
+  display: block;
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  user-select: none;
+}
+.ui3-cursor[data-tool="PEN"] { --flag-x: 14px; --flag-y: 18px; }
+.ui3-cursor[data-color="FFCD29"] { --cursor-ink: rgb(0 0 0 / 90%); }
+.ui3-cursor > img {
+  position: absolute;
+  left: -17px;
+  top: -15px;
+  width: 36px;
+  height: 36px;
+  max-width: none;
+  pointer-events: none;
+}
+.ui3-cursor[data-tool="CLICK"] > img { width: 32px; height: 32px; left: -11px; top: -4px; }
+.ui3-cursor[data-tool="TEXT"] > img { width: 32px; height: 32px; left: -15px; top: -16px; }
+.cursor-flag {
+  display: block;
+  position: absolute;
+  top: var(--flag-y);
+  left: var(--flag-x);
+  width: max-content;
+  padding: 0 5px 1.25px;
+  border-radius: 2.5px;
+  background: var(--cursor-color);
+  color: var(--cursor-ink);
+  box-shadow: 1px 1px 2px 2px rgb(0 0 0 / 5%);
+  font: 500 13.75px/20px "UI3 Inter", var(--font-sans);
+  letter-spacing: .069px;
+  text-align: left;
+  white-space: nowrap;
+  -webkit-font-smoothing: antialiased;
+}
+.ui3-cursor:not(.speaking) .cursor-flag:has(.cursor-location:empty) { display: none; }
+.viewer-pointer textarea.cursor-chat {
+  field-sizing: content;
+  min-width: 90px;
+  max-width: min(210px, 54vw);
+  color: inherit;
+  font-family: inherit;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  outline: none;
+  resize: none;
+  background: transparent;
+  overflow: hidden;
+}
+@supports not (field-sizing: content) {
+  .viewer-pointer textarea.cursor-chat { width: min(210px, 54vw); }
+}
+.viewer-pointer textarea.cursor-chat::placeholder { color: inherit; opacity: .85; }
+:is(.studio-peer,.viewer-pointer) .cursor-chat { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ui3-cursor[data-left] .cursor-flag { left: auto; right: 5px; }
+.ui3-cursor[data-above] .cursor-flag { top: auto; bottom: 3px; }
+.cursor-location { display: block; }
+.viewer-pointer { position: fixed; z-index: 2147483646; }
+.studio-overlay { position: absolute; z-index: 5; inset: 0; pointer-events: none; user-select: none; overflow: hidden; }
+.studio-artwork-peers { position:absolute; inset:0; z-index:4; pointer-events:none; user-select:none; }
+.studio-overlay { right: var(--panel-peek); transition: right var(--transition-panel-slide); }
+.app:not(.panel-closed) .studio-overlay {
+  right: clamp(var(--panel-min-width), calc(var(--panel-share) + var(--page-pad)), var(--panel-max-width));
+}
+@media (max-width: 760px) {
+  .app:not(.panel-closed) .studio-overlay { right: 100%; }
+}
+body:has(.lightbox:not([hidden])) .studio-overlay { visibility: hidden; }
+.studio-peer { z-index: 5; transition: transform var(--peer-travel,0ms) var(--peer-ease,ease-out); }
+.ui3-cursor[hidden] { display: none; }
+html[data-ui3-pointer], html[data-ui3-pointer] body, html[data-ui3-pointer] body * { cursor: none !important; }
+@media (prefers-reduced-motion:reduce) { .studio-peer { transition: none; } }
+
+:where(.designer-cursor-host) { position: relative; }
+.designer-artwork-plane { position:absolute; inset:0 auto auto 0; width:100%; height:100%; pointer-events:none; }
+.designer-cursor-field {
+  position:absolute; inset:48% 13px 37px 14px; z-index:1; min-width:0;
+  pointer-events:none; user-select:none;
+}
+.designer-reading-point {
+  position:absolute; left:21%; top:45%; width:max-content; height:0; transform:translateX(-21%);
+}
+.designer-reading-point > .designer-guide { position:relative; width:max-content; }
+.piece .designer-reading-point > .designer-guide {
+  transform-origin: 0 0;
+  scale: calc(var(--cursor-inverse-zoom, 1) * var(--cursor-inverse-card-scale, 1));
+  rotate: var(--cursor-reading-rotation, var(--cursor-counter-rotation, 0deg));
+}
+.designer-cursor-field .cursor-flag { position:relative; }
+.designer-cursor-field .designer-guide > img {
+  position:absolute; top:-15px; left:-17px; width:36px; height:36px;
+  padding:0; max-width:none; object-fit:contain; border:0; border-radius:0; filter:none; transform:none;
+}
+.object-hero .designer-cursor-field { inset:28% 11% 42% 39%; }
+@media (prefers-reduced-motion:no-preference) {
+  .designer-reading-point { animation:designer-looks-around var(--guide-period) cubic-bezier(.3,.03,.24,1) infinite alternate; }
+  .designer-cursor-field:is([data-visiting], [data-entering], [data-explaining]) .designer-reading-point { animation-play-state:paused; }
+  @keyframes designer-looks-around {
+    0%,21% { left:21%; top:45%; transform:translateX(-21%); }
+    30%,47% { left:64%; top:8%; transform:translateX(-64%); }
+    51%,67% { left:59%; top:16%; transform:translateX(-59%); }
+    79%,100% { left:41%; top:78%; transform:translateX(-41%); }
+  }
+}
+
+.designer-guide[data-explaining] > .cursor-flag { visibility:hidden; }
+.designer-note { position:fixed; z-index:10999; }
+.designer-note.speaking .cursor-flag { inset:0 auto auto 0; }
+:is(.designer-note,.artwork-visitor,.viewer-pointer,.studio-peer).speaking .cursor-flag {
+  width:max-content; max-width:min(240px,64vw);
+  max-height:calc(100dvh - 16px); overflow:hidden; overflow-wrap:anywhere;
+  padding:7px 16px 8px 12px; border:1px solid rgb(0 0 0 / 10%); border-radius:2px 20px 20px 20px;
+  box-shadow:2px 4px 8px color-mix(in srgb, var(--cursor-color) 25%, transparent);
+  white-space:normal;
+}
+:is(.designer-note[data-flip],.artwork-visitor[data-left],.viewer-pointer[data-left],.studio-peer[data-left]).speaking .cursor-flag { border-radius:20px 2px 20px 20px; }
+:is(.designer-note,.artwork-visitor,.viewer-pointer,.studio-peer)[data-above].speaking .cursor-flag { border-radius:20px 20px 20px 2px; }
+:is(.designer-note[data-flip],.artwork-visitor[data-left],.viewer-pointer[data-left],.studio-peer[data-left])[data-above].speaking .cursor-flag { border-radius:20px 20px 2px 20px; }
+:is(.designer-note,.artwork-visitor,.viewer-pointer,.studio-peer) .cursor-chat { display:block; font-size:14px; font-weight:500; line-height:20px; letter-spacing:normal; }
+@media (prefers-reduced-motion:no-preference) {
+  :is(.designer-note,.artwork-visitor,.viewer-pointer,.studio-peer)[data-typing] .cursor-chat::after {
+    content:""; display:inline-block; height:.93em; width:1.5px; margin-left:1px;
+    background:currentColor; vertical-align:-.07em; animation:cursor-chat-caret .68s step-end infinite;
+  }
+  @keyframes cursor-chat-caret { 50% { opacity:0; } }
+}
