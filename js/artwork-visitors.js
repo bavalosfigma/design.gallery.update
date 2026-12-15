@@ -2,6 +2,7 @@ import { animate } from "motion";
 import { EASE, motionStyles, stopMotion } from "./motion-ui.js";
 import { keystrokes, NOTE_CHARACTER_LIMIT } from "./designer-note.js";
 import { ui3Cursors } from "./ui3-cursors.js";
+import { shortName } from "./names.js";
 
 const clamp = (value, low, high) => Math.min(Math.max(value, low), high);
 const percent = (value) => value + "%";
@@ -12,7 +13,8 @@ export function visitorReply(item) {
 }
 
 function visitors(host, item) {
-  const names = [...new Set([...(item.team ?? []), "Gallery guest", "Studio guest"].filter((name) => name && name !== item.by))];
+  const credited = (item.team ?? []).filter((name) => name && name !== item.by).map(shortName);
+  const names = [...new Set([...credited, "Gallery guest", "Studio guest"])];
   const used = new Set([host.querySelector(".designer-guide")?.dataset.color]);
   return names.slice(0, 2).map((name) => {
     let slot = [...name].reduce((sum, letter) => sum + letter.codePointAt(0), 0) % 7;

@@ -1,5 +1,6 @@
 import { motionTo, stopMotion } from "./motion-ui.js";
 import { contributors } from "../content/site.json";
+import { shortName } from "./names.js";
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const translate = (x, y) => `translate(${x}px, ${y}px)`;
@@ -62,7 +63,7 @@ export function designerVisits({ world, itemsById, team, create, viewport }) {
     const credited = available.filter(({ name }) => name === item?.by || item?.team?.includes(name));
     const { name, city } = pick(credited) ?? pick(available) ?? pick(designers);
     // Keep the first two visits city-only. Occasionally introduce a name.
-    const label = ++arrivals % 4 === 3 ? name : city;
+    const label = ++arrivals % 4 === 3 ? shortName(name) : city;
     previous = visit.piece;
     const node = create(label);
     node.dataset.bot = "";

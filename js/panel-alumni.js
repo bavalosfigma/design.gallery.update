@@ -1,4 +1,4 @@
-import { firstName } from "./names.js";
+import { shortName } from "./names.js";
 import { slugify } from "./slug.js";
 
 const RANGES = [
@@ -52,7 +52,7 @@ function lettersInRange(range) {
 
 function nameItemHtml(name, contributorSlugs) {
   const slug = slugify(name);
-  const label = firstName(name);
+  const label = shortName(name);
   if (contributorSlugs?.has(slug)) {
     return `<li><a href="#/c/${slug}">${label}</a></li>`;
   }

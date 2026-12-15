@@ -1,6 +1,6 @@
 import { publicUrl } from "./public-url.js";
 import { escapeHtml } from "./html.js";
-import { firstName } from "./names.js";
+import { shortName } from "./names.js";
 import { isTeamPhoto, personHrefForSlug } from "./people.js";
 import { slugify } from "./slug.js";
 import { thumbPath } from "./thumb-path.js";
@@ -545,8 +545,8 @@ export function createGalleryCanvas(
       el.setAttribute(
         "aria-label",
         teamPhoto
-          ? `${item.by}: ${item.title}. Activate to open.`
-          : `${item.title}, submitted by ${item.by}. Activate to open.`
+          ? `${shortName(item.by)}: ${item.title}. Activate to open.`
+          : `${item.title}, submitted by ${shortName(item.by)}. Activate to open.`
       );
       const description = item.description
         ? `<p class="piece__desc">${escapeHtml(item.description)}</p>`
@@ -559,7 +559,7 @@ export function createGalleryCanvas(
         <div class="piece__caption">
           <p class="piece__title">${escapeHtml(item.title)}</p>
           ${description}
-          <p class="piece__by">${teamPhoto ? "" : "Submitted by "}<a data-person="${personSlug}" href="${personHrefForSlug(personSlug)}" draggable="false">${escapeHtml(teamPhoto ? item.by : firstName(item.by))}</a></p>
+          <p class="piece__by">${teamPhoto ? "" : "Submitted by "}<a data-person="${personSlug}" href="${personHrefForSlug(personSlug)}" draggable="false">${escapeHtml(shortName(item.by))}</a></p>
         </div>
       `;
       applyPiece(el, piece);

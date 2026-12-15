@@ -3,11 +3,12 @@ import {
   addDesignerCursor, removeDesignerCursor, artworkProximity, NOTE_ENTER_RADIUS, NOTE_LEAVE_RADIUS,
 } from "./canvas-cursor.js";
 import { slugify } from "./slug.js";
+import { shortName } from "./names.js";
 
 export function addAuthorGuide(host, item, region = host, insight = item?.insight) {
   if (!host || !item) return;
   addDesignerCursor(host, {
-    id: slugify(item.by), name: item.by, insight,
+    id: slugify(item.by), name: shortName(item.by), insight,
   }, region, host.querySelector(":scope > img") || host);
   return region.designerCursor;
 }

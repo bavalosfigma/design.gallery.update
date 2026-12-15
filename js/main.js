@@ -11,6 +11,7 @@ import "../css/community.css";
 import site from "../content/site.json";
 import team from "../content/team.json";
 import { slugify } from "./slug.js";
+import { shortName } from "./names.js";
 import { escapeHtml } from "./html.js";
 import { publicUrl } from "./public-url.js";
 import { renderContributorPage } from "./views.js";
@@ -186,7 +187,8 @@ function backLabel() {
   const prev = stack[stack.length - 2] || "#/work";
   if (prev.startsWith("#/c/")) {
     const slug = prev.split("/")[2];
-    return `← ${contributorForSlug(slug)?.name ?? "Back"}`;
+    const name = contributorForSlug(slug)?.name;
+    return `← ${name ? shortName(name) : "Back"}`;
   }
   if (prev.startsWith("#/i/")) return "← Back";
   return "← About";
@@ -383,7 +385,7 @@ function renderRoute() {
     wallCategory === TEAM_SLUG
       ? "Team"
       : person
-        ? contributorForSlug(person)?.name ?? "Team"
+        ? shortName(contributorForSlug(person)?.name ?? "Team")
         : category?.label ?? "All";
   renderNav(wallCategory);
   syncModeNav();
@@ -428,14 +430,14 @@ function renderRoute() {
       return;
     }
     const { uploads, teamPhotos } = itemsForContributor(route.slug);
-    document.title = `${contributor.name} — Figma.Design`;
+    document.title = `${shortName(contributor.name)} — Figma.Design`;
     canvas.setFocus({
       selectedId: null,
       relatedIds: [...uploads, ...teamPhotos].map((item) => item.id),
       ensureVisible: true,
     });
     lightbox.hide();
-    showRoute(renderContributorPage(contributor, uploads, backLabel()), contributor.name);
+    showRoute(renderContributorPage(contributor, uploads, backLabel()), shortName(contributor.name));
     setPanelClosed(false);
   }
   syncCanvasFilterUi();
@@ -651,7 +653,7 @@ function syncCanvasFilterUi() {
   if (personChip && personChipLabel) {
     personChip.hidden = !person;
     if (person) {
-      const name = contributorForSlug(person)?.name ?? person;
+      const name = shortName(contributorForSlug(person)?.name ?? person);
       personChipLabel.textContent = name;
       personChip.setAttribute("aria-label", `Remove ${name} filter`);
     }

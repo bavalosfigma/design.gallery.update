@@ -19,7 +19,7 @@ export function initCanvasStudio(root, camera, itemsById, team) {
   // Use only the time-zone label, without requesting device coordinates.
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const city = locationLabel(zone?.split("/").pop().replaceAll("_", " "));
-  const viewer = ui3Cursors.create("viewer-pointer", "you", "000000", "DEFAULT");
+  const viewer = ui3Cursors.create("viewer-pointer", "", "000000", "DEFAULT");
   viewer.node.hidden = true;
   layer.append(viewer.node);
   for (const path of ["ui3/HAND/000000.png", "ui3/HAND_CLOSED/000000.png", "cursor-click-ui3.svg"]) {

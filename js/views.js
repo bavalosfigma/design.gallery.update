@@ -1,15 +1,15 @@
-import { firstName } from "./names.js";
+import { shortName } from "./names.js";
 import { isTeamPhoto, personHref } from "./people.js";
 import { publicUrl } from "./public-url.js";
 import { thumbPath } from "./thumb-path.js";
 import { escapeHtml } from "./html.js";
 
 function personLink(name) {
-  return `<a href="${personHref(name)}">${escapeHtml(firstName(name))}</a>`;
+  return `<a href="${personHref(name)}">${escapeHtml(shortName(name))}</a>`;
 }
 
 function renderPersonDetails(item, contributor, uploads) {
-  const name = contributor?.name ?? item.by;
+  const name = shortName(contributor?.name ?? item.by);
   const thumbs = uploads
     .map(
       (upload) => `
@@ -38,7 +38,7 @@ export function renderItemDetails(item, contributor, uploads = []) {
 
   const credits =
     item.team && item.team.length
-      ? `<p class="lightbox__line">Credits: ${item.team.map(escapeHtml).join(", ")}</p>`
+      ? `<p class="lightbox__line">Credits: ${item.team.map((name) => escapeHtml(shortName(name))).join(", ")}</p>`
       : "";
   const description = item.description
     ? `<p class="lightbox__line lightbox__description">“${escapeHtml(item.description)}”</p>`
@@ -88,7 +88,7 @@ export function renderContributorPage(contributor, items, backLabel) {
         <div class="contributor__profile">
           ${avatar}
           <div class="contributor__identity">
-            <p class="contributor__name">${escapeHtml(contributor.name)}</p>
+            <p class="contributor__name">${escapeHtml(shortName(contributor.name))}</p>
             <p class="contributor__role">${escapeHtml(contributor.role)}</p>
           </div>
         </div>
