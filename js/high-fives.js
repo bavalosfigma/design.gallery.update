@@ -165,6 +165,7 @@ export function createHighFives(root, layer, peers, ensureGuideAt, onChange) {
   let wiggle = null;
   let guide = null, invitedAt = 0, checkedAt = 0, returnAt = 0;
   let invitationAnswered = false, shaking = false;
+  let raisedAt = 0;
 
   function element(tag, className) {
     const node = document.createElement(tag);
@@ -210,6 +211,7 @@ export function createHighFives(root, layer, peers, ensureGuideAt, onChange) {
     viewer.removeAttribute('data-palm-idle');
     if (raised) return;
     raised = true;
+    raisedAt = now;
     show(viewer, true);
     onChange();
     wake();
@@ -386,7 +388,10 @@ export function createHighFives(root, layer, peers, ensureGuideAt, onChange) {
     const bounds = stage.layer.getBoundingClientRect();
     const point = {x:x - bounds.left, y:y - bounds.top};
     const realHandNearby = stage.networked && [...peers.values()].some(({visitor, node}) => {
-      if (!visitor?.raised || node.hidden) return false;
+      // Give a nearby visitor one round trip on the request-based relay
+      // before a scripted designer answers the invitation.
+      const waiting = import.meta.env.MODE === "cms" && now - raisedAt < 850;
+      if (node.hidden || (!visitor?.raised && !waiting)) return false;
       const tip = node.getBoundingClientRect();
       return Math.hypot(tip.x - x, tip.y - y) < 172;
     });

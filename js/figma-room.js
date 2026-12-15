@@ -42,13 +42,19 @@ export function joinFigmaRoom(room, { identify, receive, reset, impact }) {
         receive(id, null);
       }
     }
-    if (highFives.length) impact({ self, room, serverTime, highFives });
+    if (highFives.length) {
+      // Both clients need to sample the contact. Keep the meeting point
+      // published through the clap animation before sending the next move.
+      nextSend = Date.now() + 700;
+      impact({ self, room, serverTime, highFives });
+    }
   }
 
   function schedule() {
     if (closed || inFlight) return;
     clearTimeout(timer);
-    const idle = pending === undefined ? (peers.size || visible ? 260 : 1250) : 0;
+    const watchDelay = me.point?.palm ? 75 : peers.size || visible ? 260 : 1250;
+    const idle = pending === undefined ? watchDelay : 0;
     timer = setTimeout(sync, Math.max(idle, nextSend - Date.now(), retry));
   }
 
@@ -95,6 +101,7 @@ export function joinFigmaRoom(room, { identify, receive, reset, impact }) {
       if (closed || (!point && !visible && !pending)) return;
       lastUpdate = Date.now();
       pending = cursorPoint(room, point);
+      if (!point) nextSend = 0;
       schedule();
     },
     close() {
