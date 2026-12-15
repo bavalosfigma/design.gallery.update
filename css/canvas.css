@@ -384,6 +384,21 @@ body:has(.lightbox:not([hidden])) .canvas__keys {
   white-space: nowrap;
 }
 
+#cursor-city-setting[hidden] {
+  display: none;
+}
+
+#cursor-city-toggle {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  text-transform: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .canvas__keys-label {
   margin-right: auto;
   padding-right: 10px;
@@ -550,7 +565,7 @@ body:has(.lightbox:not([hidden])) .canvas__organize {
   background: #f4f4f4;
 }
 
-.piece__media img {
+.piece__media > img {
   display: block;
   width: 100%;
   height: auto;
@@ -563,7 +578,7 @@ body:has(.lightbox:not([hidden])) .canvas__organize {
 }
 
 .canvas__stage.is-plain .piece__media,
-.canvas__stage.is-plain .piece__media img {
+.canvas__stage.is-plain .piece__media > img {
   background: var(--color-white);
 }
 
@@ -618,7 +633,7 @@ body:has(.lightbox:not([hidden])) .canvas__organize {
   background: transparent;
 }
 
-.canvas__stage.is-organized .piece__media img {
+.canvas__stage.is-organized .piece__media > img {
   display: block;
   width: auto;
   height: auto;
@@ -668,8 +683,8 @@ body:has(.lightbox:not([hidden])) .canvas__organize {
   visibility: hidden;
 }
 
-.piece.is-landing .piece__media img,
-.canvas__stage:not(.is-panning):not(.is-organized) .piece.is-landing:hover .piece__media img {
+.piece.is-landing .piece__media > img,
+.canvas__stage:not(.is-panning):not(.is-organized) .piece.is-landing:hover .piece__media > img {
   transform: none;
   transition: none;
 }

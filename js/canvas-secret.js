@@ -68,7 +68,7 @@ function slots(count, size, index) {
 export function playSecret(root, { width, height }) {
   active.get(root)?.(true);
   const world = root.querySelector(".canvas__world");
-  const images = [...world.querySelectorAll(".piece.is-object .piece__media img")];
+  const images = [...world.querySelectorAll(".piece.is-object .piece__media > img")];
   if (images.length < 5 || !width || !height) return () => {};
 
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;

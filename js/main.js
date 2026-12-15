@@ -28,8 +28,11 @@ import { initPanelDotmotion } from "./panel-dotmotion.js";
 import { initPanelGlyph } from "./panel-glyph.js";
 import { initPanelHalftone } from "./panel-halftone.js";
 import { initPanelTimeline } from "./panel-timeline.js";
-import { initCanvasCursors } from "./canvas-cursors.js";
 import { initVisitorLocation } from "./visitor-location.js";
+import cursorNotes from "../content/cursor-notes.json";
+import { initCanvasCursor, removeDesignerCursor } from "./canvas-cursor.js";
+import { initCanvasStudio } from "./canvas-studio.js";
+import { addAuthorGuide, createCollectionGuides } from "./gallery-guides.js";
 import { createCanvasStages } from "./canvas-stages.js";
 import { initAgentation } from "./agentation.js";
 import { initPanelMusic } from "./panel-music.js";
@@ -86,7 +89,8 @@ if (headerRoot) {
   new ResizeObserver(syncNavHeight).observe(headerRoot);
 }
 
-const allItems = [...site.grid, ...team];
+const works = site.grid.map((item) => ({ ...item, ...cursorNotes[item.id] }));
+const allItems = [...works, ...team];
 const itemsById = new Map(allItems.map((item) => [item.id, item]));
 let wallCategory = "all";
 let shownCategory = "";
@@ -112,7 +116,7 @@ function contributorForSlug(slug) {
 
 function itemsForContributor(slug) {
   return {
-    uploads: site.grid.filter((item) => slugify(item.by) === slug),
+    uploads: works.filter((item) => slugify(item.by) === slug),
     teamPhotos: team.filter((item) => slugify(item.by) === slug),
   };
 }
@@ -169,10 +173,10 @@ function gridForCategory(categorySlug) {
   const person = personSlugFor(categorySlug);
   if (person) return itemsForContributor(person).uploads;
   const slug = normalizeCategorySlug(categorySlug);
-  if (slug === "all") return site.grid;
+  if (slug === "all") return works;
   const category = site.categories?.find((entry) => entry.slug === slug);
-  if (!category?.folder) return site.grid;
-  return site.grid.filter((item) => item.folder === category.folder);
+  if (!category?.folder) return works;
+  return works.filter((item) => item.folder === category.folder);
 }
 
 function syncStackFromBrowser() {
@@ -340,10 +344,11 @@ function closeLightbox() {
 
 const lightbox = createLightbox(document.querySelector("#lightbox"), {
   onClose: closeLightbox,
+  addGuide: addAuthorGuide,
+  removeGuide: removeDesignerCursor,
 });
 
-const stages = document.querySelector("#canvas-stages");
-const canvas = createCanvasStages(stages, {
+const canvas = createCanvasStages(document.querySelector("#canvas-stages"), {
   onOpenItem(id) {
     const next = `#/i/${id}`;
     if ((location.hash || "#/work") === next) return;
@@ -360,7 +365,11 @@ const canvas = createCanvasStages(stages, {
   },
   onIntroReady: hideLoader,
 });
-const showCursors = initCanvasCursors(stages, itemsById, team, canvas);
+
+const canvasRoot = document.querySelector("#canvas");
+const wallGuides = createCollectionGuides(canvasRoot, itemsById, { wall: true });
+const cursor = initCanvasCursor(canvasRoot, { ensureGuideAt: wallGuides.ensureGuideAt });
+const showCursors = initCanvasStudio(canvasRoot, canvas, cursor, itemsById, team);
 
 function renderRoute() {
   const route = parseRoute();
@@ -388,6 +397,7 @@ function renderRoute() {
   syncModeNav();
 
   if (shownCategory !== wallCategory) {
+    wallGuides.reset();
     collectionShown = canvas.show(wallCategory, gridForCategory(wallCategory), collectionOptions(wallCategory));
     showCursors(person || wallCategory === TEAM_SLUG ? wallCategory : category?.slug ?? "all");
     shownCategory = wallCategory;
@@ -414,6 +424,7 @@ function renderRoute() {
     canvas.setFocus({ selectedId: item.id, relatedIds: [], ensureVisible: false });
     setPanelClosed(true);
     const uploads = isTeamPhoto(item) ? itemsForContributor(slugify(item.by)).uploads : [];
+    wallGuides.reset();
     lightbox.show(item, contributor, uploads);
     syncCanvasFilterUi();
     return;
@@ -474,6 +485,7 @@ function openSection(name) {
   if (!next) return;
   closeSection();
   setPanelClosed(true);
+  wallGuides.reset();
   app.dataset.section = name;
   next.open();
   const chip = document.querySelector("#canvas-section-chip");

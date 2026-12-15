@@ -73,6 +73,7 @@ export function createGalleryCanvas(
       if (tween && !prefersReducedMotion()) {
         motionTo(el, { transform: [el.style.transform, to] }, { duration: 0.36, ease: EASE });
       } else el.style.transform = to;
+      notifyCamera();
     },
   });
   const zoom = createZoom(root, {
@@ -171,9 +172,15 @@ export function createGalleryCanvas(
     };
   }
 
+  function notifyCamera() {
+    if (!root.inert) root.dispatchEvent(new Event("gallery-camera", { bubbles: true }));
+  }
+
   function paint() {
     world.style.setProperty("--canvas-scale", scale);
+    world.style.setProperty("--cursor-inverse-zoom", 1 / scale);
     world.style.transform = `scale(${scale}) translate3d(${panX}px, ${panY}px, 0)`;
+    notifyCamera();
   }
 
   function setPan(x, y) {
@@ -317,7 +324,7 @@ export function createGalleryCanvas(
 
   function syncOrganizedPiece(el) {
     const media = el.querySelector(".piece__media");
-    const img = media?.querySelector("img");
+    const img = media?.querySelector(":scope > img");
     if (media) {
       media.style.minHeight = "";
       media.style.height = "";
@@ -335,6 +342,7 @@ export function createGalleryCanvas(
 
   function applyPiece(el, piece, tween = false) {
     el.style.setProperty("--piece-z", String(piece.z || 1));
+    el.style.setProperty("--cursor-counter-rotation", `${-(piece.rot || 0)}deg`);
     const transform = pieceTransform(piece);
     const width = `${Math.round(piece.w)}px`;
     if (organized) {
@@ -395,7 +403,7 @@ export function createGalleryCanvas(
   }
 
   function clearPieceHovers() {
-    for (const img of world.querySelectorAll(".piece__media img")) {
+    for (const img of world.querySelectorAll(".piece__media > img")) {
       stopMotion(img);
       img.style.transform = "";
     }
@@ -431,7 +439,7 @@ export function createGalleryCanvas(
   function fitScatterHeights() {
     let changed = false;
     for (const piece of pieces) {
-      const img = world.querySelector(`.piece[data-item-id="${CSS.escape(piece.id)}"] img`);
+      const img = world.querySelector(`.piece[data-item-id="${CSS.escape(piece.id)}"] .piece__media > img`);
       if (!img || !(img.naturalWidth > 0)) continue;
       const next = Math.max(1, Math.round(piece.w * (img.naturalHeight / img.naturalWidth)));
       if (Math.abs(next - piece.h) > 1) {
@@ -507,7 +515,10 @@ export function createGalleryCanvas(
     else if (frame === "grid") frameOrganized();
     else if (frame === "scatter") frameAll();
     else setPan(panX, panY);
-    if (onScreen) tweenFromScreen(onScreen);
+    if (onScreen) {
+      tweenFromScreen(onScreen);
+      root.dispatchEvent(new CustomEvent("gallery-layout-motion", { bubbles: true, detail: { duration: 520 } }));
+    }
   }
 
   // The pan jumps to the new framing at once, so each piece starts from where it sat on screen
@@ -561,6 +572,7 @@ export function createGalleryCanvas(
       const el = document.createElement("article");
       el.className = "piece";
       el.dataset.itemId = item.id;
+      if (item.insight) el.setAttribute("aria-description", item.insight);
       el.tabIndex = 0;
       const teamPhoto = isTeamPhoto(item);
       el.setAttribute(
@@ -585,7 +597,7 @@ export function createGalleryCanvas(
       `;
       if (!teamPhoto) prepareObject(el);
       applyPiece(el, piece);
-      const img = el.querySelector("img");
+      const img = el.querySelector(".piece__media > img");
       img.addEventListener("error", () => (img.src = publicUrl(item.image)), { once: true });
       el.addEventListener("pointerenter", () => {
         if (
@@ -618,7 +630,7 @@ export function createGalleryCanvas(
     const token = ++refitToken;
     userMoved = false;
     if (organized) return;
-    const images = [...world.querySelectorAll(".piece img")];
+    const images = [...world.querySelectorAll(".piece__media > img")];
     let pending = images.length;
     const finish = () => {
       pending -= 1;
@@ -703,7 +715,7 @@ export function createGalleryCanvas(
 
   function piecesLoaded(timeout) {
     const images = pieceElements()
-      .map((el) => el.querySelector("img"))
+      .map((el) => el.querySelector(".piece__media > img"))
       .filter(Boolean);
     let loaded = images.filter((img) => img.complete).length;
     onIntroProgress?.(loaded, images.length);
@@ -1052,13 +1064,13 @@ export function createGalleryCanvas(
       else return false;
       return true;
     }
+    if (!event.repeat && event.shiftKey && event.code === "KeyH") {
+      objects.edit("trails");
+      return true;
+    }
     if (event.repeat || event.shiftKey) return false;
     if (event.code === "KeyR" && !tracking && objects.changed) {
       objects.edit("reset");
-      return true;
-    }
-    if (event.code === "KeyH") {
-      objects.edit("trails");
       return true;
     }
     if (!["KeyF", "KeyM", "KeyS"].includes(event.code)) return false;
@@ -1088,6 +1100,10 @@ export function createGalleryCanvas(
     if (!userMoved) revealFromLeftEdge();
   });
   resize.observe(root);
+
+  // A long press or the zoom reveal can change presence without moving the pointer.
+  const stageState = new MutationObserver(notifyCamera);
+  stageState.observe(root, { attributes: true, attributeFilter: ["class"] });
 
   const drawer = new MutationObserver(() => {
     if (!organized || !items.length) return;
@@ -1129,6 +1145,14 @@ export function createGalleryCanvas(
     setOrganized(next, { animate = true } = {}) {
       setOrganized(Boolean(next), animate);
     },
+    getStudioSurface() {
+      if (!pieces.length) return null;
+      return {
+        panX, panY, scale, space: organized ? "grid-" + pieces[0].w : "scatter",
+        holding: Boolean(objects.held),
+        revealing: root.classList.contains("is-revealing"),
+      };
+    },
     isOrganized() {
       return organized;
     },
@@ -1140,6 +1164,7 @@ export function createGalleryCanvas(
       refitToken += 1;
       stopInertia();
       resize.disconnect();
+      stageState.disconnect();
       drawer.disconnect();
     },
   };
