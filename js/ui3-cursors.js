@@ -37,7 +37,7 @@ export const ui3Cursors = (() => {
     paint(node,color,tool);
     return {node,icon,flag,label};
   }
-  return {create,paint,colorFor};
+  return {create,paint,colorFor,palette};
 })();
 
 export function initViewerCursor(canvasRoot) {

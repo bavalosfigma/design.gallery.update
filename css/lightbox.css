@@ -33,25 +33,6 @@
   opacity: 0;
 }
 
-.lightbox .lightbox__guide-host {
-  position: absolute;
-  z-index: 2;
-  pointer-events: none;
-}
-
-.artwork-visitor-anchor {
-  position: absolute;
-  width: 0;
-  height: 0;
-  z-index: 2;
-  pointer-events: none;
-}
-
-.artwork-visitor-anchor:has(.speaking) { z-index: 3; }
-.artwork-visitor:not(.speaking) .cursor-chat { display: none; }
-.artwork-visitor { z-index: 2; }
-.artwork-visitor.speaking { z-index: 3; }
-
 .lightbox__details {
   position: absolute;
   z-index: 2;

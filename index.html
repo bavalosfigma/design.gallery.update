@@ -52,8 +52,7 @@
         <p class="sr-only" id="canvas-help">
           Works are hung across the wall. Click and drag to move around. Click a work to zoom it open.
           Click the white field or press Escape to close.
-          Pause near a work or focus it with the keyboard to read its cursor chat.
-          Press backslash for live cursor chat. Others see you type. Hold H or wiggle the pointer to offer a high-five.
+          Scroll or pinch to zoom the canvas. Other visitors see your time zone’s city.
         </p>
         <nav class="canvas__mode" data-canvas-control aria-label="Site sections">
           <a class="canvas__mode-btn" href="#/work" data-mode="gallery">Gallery</a>
@@ -129,26 +128,20 @@
               <kbd class="canvas__key">A</kbd>
             </li>
             <li>
-              <span class="canvas__keys-label">Live cursor chat</span>
-              <kbd class="canvas__key">\</kbd>
-            </li>
-            <li>
-              <span class="canvas__keys-label">High-five</span>
-              <kbd class="canvas__key">Hold H</kbd>
-            </li>
-            <li>
               <span class="canvas__keys-label">Show outlines</span>
               <kbd class="canvas__key">Shift</kbd>
               <span class="canvas__key-plus" aria-hidden="true">+</span>
               <kbd class="canvas__key">O</kbd>
             </li>
-            <li id="cursor-city-setting" hidden>
-              <button type="button" id="cursor-city-toggle" aria-pressed="false">Share city on my cursor</button>
-              <span role="status" class="sr-only" id="cursor-city-status"></span>
-            </li>
             <li class="canvas__keys-divider" aria-hidden="true"></li>
             <li class="canvas__keys-section" role="presentation">
               <span class="canvas__keys-section-label">Prototype</span>
+            </li>
+            <li>
+              <span class="canvas__keys-label">Zoom</span>
+              <kbd class="canvas__key">Scroll</kbd>
+              <span class="canvas__key-plus">or</span>
+              <kbd class="canvas__key">Pinch</kbd>
             </li>
             <li>
               <span class="canvas__keys-label">V2 Expansion</span>
@@ -549,7 +542,6 @@
       tabindex="-1"
     >
       <div class="lightbox__scrim" data-lightbox-close></div>
-      <div class="lightbox__guide-host" aria-hidden="true" hidden></div>
       <div class="lightbox__details"></div>
     </div>
     <script type="module" src="/js/main.js"></script>

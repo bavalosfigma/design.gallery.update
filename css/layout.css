@@ -54,7 +54,9 @@ button:focus-visible,
   height: 100vh;
   height: 100dvh;
   min-height: 0;
-  overflow: hidden;
+  /* The world moves with its camera. Focusing a control must never
+     scroll this outer frame toward the overflowing prints. */
+  overflow: clip;
   padding: 0 var(--page-pad) 0;
 }
 

@@ -63,7 +63,11 @@
 .ui3-cursor[data-left] .cursor-flag { left: auto; right: 5px; }
 .ui3-cursor[data-above] .cursor-flag { top: auto; bottom: 3px; }
 .cursor-location { display: block; }
-.viewer-pointer { position: fixed; z-index: 2147483646; }
+.viewer-pointer { z-index: 6; }
+.studio-overlay .cursor-flag { font-size: 11px; line-height: 16px; padding: 0 4px 1px; border-radius: 2px; }
+.studio-overlay .cursor-location { max-width: min(48vw, 260px); overflow: hidden; text-overflow: ellipsis; }
+.canvas[data-viewer] .canvas__stage.is-active,
+.canvas[data-viewer] .canvas__stage.is-active * { cursor: none !important; }
 .studio-overlay { position: absolute; z-index: 5; inset: 0; pointer-events: none; user-select: none; overflow: hidden; }
 .studio-artwork-peers { position:absolute; inset:0; z-index:4; pointer-events:none; user-select:none; }
 .studio-overlay { right: var(--panel-peek); transition: right var(--transition-panel-slide); }

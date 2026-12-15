@@ -1,112 +1,144 @@
-import { addDesignerCursor, removeDesignerCursor } from "./canvas-cursor.js";
-import { slugify } from "./slug.js";
+import { motionTo, stopMotion } from "./motion-ui.js";
+import { contributors } from "../content/site.json";
 
-// City labels from the gallery’s contributors and Work in Progress directory.
-const cities = ["San Francisco", "London", "Portland", "Berlin", "Toronto", "Dublin", "New York", "Austin"];
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
+const translate = (x, y) => `translate(${x}px, ${y}px)`;
 
-// Quiet visits borrow the same UI3 reader as an intentional hover. An author
-// arriving on the same piece takes ownership, including during a high-five.
-export function designerVisits(stage, layer, itemsById, team) {
-  const visits = new Map();
+// These visits stay local. The photo list also contains stand-ins, so use
+// named contributors with profiles and a credit in the gallery.
+export function designerVisits({ world, itemsById, team, create, viewport }) {
+  const roster = new Set(team.map(({ by }) => by));
+  const credits = new Set();
+  for (const item of itemsById.values()) {
+    if (!item.code) continue;
+    credits.add(item.by);
+    for (const name of item.team ?? []) credits.add(name);
+  }
+  const designers = Object.values(contributors)
+    .filter(({ name, livesIn }) => roster.has(name) && credits.has(name) && name.includes(" ") && livesIn)
+    .map(({ name, livesIn }) => ({ name, city: livesIn.split(",")[0].trim() }));
+  const visits = new Set();
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  let guests = 0;
+  let peers = 0;
   let timer;
   let previous;
+  let arrivals = 0;
 
-  function remove(piece) {
-    const visit = visits.get(piece);
-    clearTimeout(visit.timeout);
-    visits.delete(piece);
-    if (piece.designerCursor === visit.home) removeDesignerCursor(piece);
+  function candidates(view) {
+    const choices = [];
+    const occupied = [...visits];
+    for (const piece of world.querySelectorAll(".piece:not([hidden])")) {
+      const box = piece.getBoundingClientRect();
+      const x = box.left + box.width / 2;
+      const y = box.top + box.height / 2;
+      if (x < 62 || x > view.right - 62 || y < 88 || y > view.bottom - 86) continue;
+      if (piece.matches(":hover, :focus-visible")) continue;
+      if (occupied.some((v) => v.piece === piece || Math.hypot(v.x - x, v.y - y) < 170)) continue;
+      if (document.elementFromPoint(x, y)?.closest(".piece") !== piece) continue;
+      choices.push({ piece, x, y, size: Math.min(box.width, box.height) });
+    }
+    return choices;
+  }
+
+  function position(visit, box) {
+    const point = visit.piece.getBoundingClientRect();
+    visit.x = point.left + point.width / 2;
+    visit.y = point.top + point.height / 2;
+    visit.node.toggleAttribute("data-left", visit.x > box.right - visit.node.lastElementChild.offsetWidth - 36);
+    visit.node.toggleAttribute("data-above", visit.y > box.bottom - 52);
+    visit.node.style.left = visit.x - box.left + "px";
+    visit.node.style.top = visit.y - box.top + "px";
   }
 
   function arrive() {
     timer = null;
-    if (!stage.isConnected || stage.inert) return;
-    if (stage.matches(".is-panning, .is-swapping, .is-revealing, .is-holding")) return schedule();
-    const view = layer.getBoundingClientRect();
-    const choices = [];
-    const occupied = new Set([previous]);
-    let hasDesigner = false;
-    for (const [piece, visit] of visits) {
-      if (piece.designerCursor !== visit.home) {
-        remove(piece);
-        continue;
-      }
-      occupied.add(visit.name);
-      hasDesigner ||= visit.designer;
-    }
-    for (const label of layer.querySelectorAll(".cursor-location")) occupied.add(label.textContent);
-    for (const piece of stage.querySelectorAll(".piece")) {
-      if (piece.designerCursor || piece.matches(":hover, :focus-visible, .is-back, .is-held, .is-remote-held")) continue;
-      const box = piece.getBoundingClientRect();
-      const x = box.left + box.width / 2;
-      const y = box.top + box.height / 2;
-      if (x < 55 || x > view.right - 55 || y < 80 || y > view.bottom - 65) continue;
-      const item = itemsById.get(piece.dataset.itemId);
-      if (!item) continue;
-      const designers = [item.by, ...(item.team ?? [])].filter((name) => team.has(name) && !occupied.has(name));
-      choices.push({ piece, designers, box });
-    }
-    if (!choices.length) return schedule();
+    const view = viewport();
+    const options = candidates(view);
+    const visit = pick(options.filter(({ piece }) => piece !== previous)) ?? pick(options);
+    if (!visit) return schedule();
 
-    const credited = choices.filter(({ designers }) => designers.length);
-    const designer = !hasDesigner && credited.length > 0 && Math.random() < 0.2;
-    const { piece, designers, box } = pick(designer ? credited : choices);
-    const name = pick(designer ? designers : cities.filter((city) => !occupied.has(city)));
-    previous = name;
-    const media = piece.querySelector(".piece__media");
-    addDesignerCursor(media, { id: slugify(name), name }, piece, media.querySelector(":scope > img"));
-    const home = piece.designerCursor;
-    home.node.dataset.bot = "";
-    home.enter({ x: box.left, y: box.top + box.height / 2 });
-    function leave() {
-      const visit = visits.get(piece);
-      if (visit?.home !== home) return;
-      if (piece.designerCursor === home && home.field.hasAttribute("data-visiting")) {
-        visit.timeout = setTimeout(leave, 600);
-        return;
+    const item = itemsById.get(visit.piece.dataset.itemId);
+    const available = designers.filter(({ city }) => ![...visits].some((v) => v.city === city));
+    const credited = available.filter(({ name }) => name === item?.by || item?.team?.includes(name));
+    const { name, city } = pick(credited) ?? pick(available) ?? pick(designers);
+    // Keep the first two visits city-only. Occasionally introduce a name.
+    const label = ++arrivals % 4 === 3 ? name : city;
+    previous = visit.piece;
+    const node = create(label);
+    node.dataset.bot = "";
+    node.title = "Simulated visit · " + label;
+    visit.node = node;
+    visit.city = city;
+    visits.add(visit);
+    position(visit, node.parentElement.getBoundingClientRect());
+
+    // Animate small offsets around the artwork. The anchor follows pan and
+    // zoom independently, so labels stay at screen size.
+    const reach = Math.min(32, visit.size / 5);
+    const side = Math.random() < 0.5 ? -1 : 1;
+    const start = translate(side * reach * 1.5, reach);
+    const focus = translate(side * reach, reach * 0.4);
+    const detail = translate(-side * reach * 0.65, -reach);
+    const end = translate(-side * reach, -reach * 0.4);
+    const flight = motionTo(node, {
+      transform: [start, focus, focus, detail, detail, end],
+      opacity: [0, 1, 1, 1, 1, 0],
+    }, {
+      duration: 7 + Math.random() * 3,
+      times: [0, 0.12, 0.38, 0.54, 0.85, 1],
+      ease: [0.22, 0.6, 0.3, 1],
+    });
+    flight.finished.then(() => {
+      if (visits.delete(visit)) {
+        node.remove();
+        schedule();
       }
-      remove(piece);
-      schedule();
-    }
-    visits.set(piece, { name, designer, home, timeout: setTimeout(leave, 11000 + Math.random() * 4000) });
+    }, () => {});
     schedule();
   }
 
+  function remove(visit) {
+    visits.delete(visit);
+    stopMotion(visit.node);
+    visit.node.remove();
+  }
+
   function schedule() {
-    const limit = reduced.matches ? 0 : Math.max(0, 2 - guests);
-    while (visits.size > limit) remove(visits.keys().next().value);
+    const capacity = viewport().right < 560 ? 1 : 2;
+    const limit = reduced.matches || !designers.length ? 0 : Math.max(0, capacity - peers);
+    while (visits.size > limit) remove(visits.values().next().value);
     if (visits.size === limit) {
       clearTimeout(timer);
       timer = null;
     } else if (!timer) {
-      timer = setTimeout(arrive, visits.size ? 3600 + Math.random() * 1600 : 2400);
+      timer = setTimeout(arrive, visits.size ? 2100 + Math.random() * 1200 : 1100);
     }
   }
 
-  function reframe() {
-    const view = layer.getBoundingClientRect();
-    for (const [piece, { home }] of visits) {
-      const box = piece.getBoundingClientRect();
-      if (piece.designerCursor !== home || box.right < 0 || box.left > view.right ||
-          box.bottom < 0 || box.top > view.bottom) remove(piece);
-    }
-    schedule();
+  function clear() {
+    clearTimeout(timer);
+    timer = null;
+    visits.forEach(remove);
   }
 
   reduced.addEventListener("change", schedule);
   schedule();
   return {
-    reframe,
     update(count) {
-      guests = count;
+      peers = count;
+      schedule();
+    },
+    reframe() {
+      const view = viewport();
+      for (const visit of visits) {
+        position(visit, visit.node.parentElement.getBoundingClientRect());
+        if (visit.piece.hidden || visit.x < 40 || visit.x > view.right - 40 ||
+            visit.y < 48 || visit.y > view.bottom - 46) remove(visit);
+      }
       schedule();
     },
     close() {
-      clearTimeout(timer);
-      for (const piece of visits.keys()) remove(piece);
+      clear();
       reduced.removeEventListener("change", schedule);
     },
   };

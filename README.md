@@ -7,7 +7,8 @@ The about column sits on the **right** and is **2 of 8** columns. The wall uses 
 ## Move around
 
 - Click and drag anywhere on the wall, including the works, to pan.
-- A trackpad or mouse wheel pans as well.
+- Scroll vertically or pinch to zoom around the pointer or gesture midpoint on Gallery and Team. Horizontal scrolling pans. Zoom stops at the overview.
+- **Shift+A** opens Auto layout, where the wheel scrolls the grid. Press it again to restore the previous view.
 - Click a work to open it on the right. Click a name to open that person’s page.
 - Click the empty wall, or **← About**, to come back.
 - Arrow keys nudge the wall.
@@ -29,13 +30,13 @@ Copy and entries live in `content/site.json`, same shape as the archive: `panel`
 
 ## Canvas cursors
 
-Run `npm run dev` or `npm run build && npm run preview`. Open the same collection in two side-by-side windows and move over the wall. Guests see one another’s cursors. Try panning or switching one window to Auto layout with **Shift+A**. Points on a work follow the image across layouts.
+Open the same Gallery or Team canvas in two windows to try live cursors. Pan or zoom independently. A pointer on a work follows that work across layouts. Profiles, detail pages and the side panel keep the normal system pointer.
 
-- Up to two designer bots visit visible pieces when you’re alone. One other active cursor leaves room for one bot. With two or more other active cursors, the bots leave. The **Bot** label distinguishes simulated visits from guests. Reduced motion disables bots.
-- Designers come from the work’s `by` and `team` credits and the gallery’s team roster. Bots run locally and never count as visitors.
-- The relay shares a temporary guest ID, collection, tool and coordinates, plus a work ID or grid width for positioning. A cursor disappears on leave or after 12 seconds without activity. The relay stores nothing on disk.
+- Your mouse arrow says **you**. Other visitors see a city derived from your browser’s time zone. This can differ from your current location. The app never requests device coordinates.
+- When the canvas is quiet, up to two simulated visitors appear locally. Most show a city. Every fourth visit, starting with the third, shows a designer drawn from both the gallery credits and the team roster. Reduced motion disables these visits.
+- The relay sends a temporary ID, collection, time-zone city and cursor position. A pointer disappears on leave or after 12 seconds of inactivity.
 
-Run `npm run test:cursors` to check the relay.
+Run `npm run test:cursors` for the relay and `node --test tests/canvas-zoom.test.js` for gestures.
 
 ### Hosting
 
