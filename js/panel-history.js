@@ -1,4 +1,4 @@
-import site from "../content/site.json";
+import { site } from "./catalog.js";
 import { publicUrl } from "./public-url.js";
 import { suppressNextPanelResizeAdjust } from "./panel-loop.js";
 import { historyWireframeHtml, initPanelHistoryWireframe } from "./panel-history-wireframe.js";

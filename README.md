@@ -59,4 +59,6 @@ GitHub Pages serves static files. To share cursors across devices, host the rela
 
 ## Edit content
 
-Copy and entries live in `content/site.json`, same shape as the archive: `panel`, `categories`, `grid`, and `contributors`.
+The standalone preview and GitHub Pages use `content/site.json` and `content/team.json`.
+
+To manage works, people, images and the About panel in Payload, follow the [CMS setup guide](cms/README.md). The optional CMS build serves the gallery at `/` and the admin at `/admin`.

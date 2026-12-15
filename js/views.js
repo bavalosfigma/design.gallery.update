@@ -15,7 +15,7 @@ function renderPersonDetails(item, contributor, uploads) {
       (upload) => `
       <li>
         <a class="lightbox__thumb" href="#/i/${upload.id}" title="${escapeHtml(upload.title)}">
-          <img src="${publicUrl(thumbPath(upload.image))}" alt="${escapeHtml(upload.title)}" draggable="false" />
+          <img src="${publicUrl(thumbPath(upload.image))}" alt="${escapeHtml(upload.alt || upload.title)}" draggable="false" />
         </a>
       </li>`
     )

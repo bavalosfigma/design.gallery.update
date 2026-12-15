@@ -1,0 +1,16 @@
+.next/
+.env*
+!.env.example
+*.db*
+*.sqlite*
+media/
+*.tsbuildinfo
+next-env.d.ts
+public/
+
+# Managed by next dev
+/AGENTS.md
+
+# Figma Cloud deployment output
+/lambda.zip
+/deployment.json

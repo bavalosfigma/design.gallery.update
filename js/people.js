@@ -1,4 +1,4 @@
-import team from "../content/team.json";
+import { team } from "./catalog.js";
 import { slugify } from "./slug.js";
 
 const teamPhotoBySlug = new Map(team.map((item) => [slugify(item.by), item]));
