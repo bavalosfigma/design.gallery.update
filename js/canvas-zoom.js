@@ -1,5 +1,35 @@
 // All camera coordinates are in world units. Keep the point under the
 // cursor (or moving pinch midpoint) fixed as the scale changes.
+const ZOOM_DEFAULTS = {
+  inMax: 1.75,
+  outMin: 0.5,
+  outFit: 0.8,
+  outCap: 0.16,
+};
+
+function readZoomVar(source, name, fallback) {
+  if (!source || typeof getComputedStyle !== "function") return fallback;
+  const value = parseFloat(getComputedStyle(source).getPropertyValue(name));
+  return Number.isFinite(value) ? value : fallback;
+}
+
+export function zoomScaleLimits(root, screen, bounds) {
+  const source = root.closest?.(".canvas") ?? root;
+  const { width, height } = screen();
+  const area = bounds();
+  const spanX = area.maxX - area.minX;
+  const spanY = area.maxY - area.minY;
+  const fit = spanX > 0 && spanY > 0 && width && height
+    ? Math.min(width / spanX, height / spanY)
+    : 0;
+  const outMin = readZoomVar(source, "--canvas-zoom-out-min", ZOOM_DEFAULTS.outMin);
+  const outFit = readZoomVar(source, "--canvas-zoom-out-fit", ZOOM_DEFAULTS.outFit);
+  const outCap = readZoomVar(source, "--canvas-zoom-out-cap", ZOOM_DEFAULTS.outCap);
+  const inMax = readZoomVar(source, "--canvas-zoom-in-max", ZOOM_DEFAULTS.inMax);
+  const minimum = Math.max(outMin, Math.min(outCap, fit * outFit));
+  return { minimum, maximum: inMax };
+}
+
 export function createZoom(root, { screen, bounds, camera, set, cancelPan, busy }) {
   const app = root.closest(".app");
   const enabled = () => root.classList.contains("is-active") && !root.classList.contains("is-organized");
@@ -7,13 +37,9 @@ export function createZoom(root, { screen, bounds, camera, set, cancelPan, busy 
   let pinch = null;
 
   function change(factor, anchor, origin = anchor) {
-    const { width, height } = screen();
-    if (!width || !height) return;
-    const area = bounds();
-    const fit = Math.min(width / (area.maxX - area.minX), height / (area.maxY - area.minY));
-    const minimum = Math.max(.03, Math.min(.16, fit * .8));
+    const { minimum, maximum } = zoomScaleLimits(root, screen, bounds);
     const { x, y, scale } = camera();
-    const next = Math.max(minimum, Math.min(4, scale * factor));
+    const next = Math.max(minimum, Math.min(maximum, scale * factor));
     set(next, x + anchor.x / next - origin.x / scale, y + anchor.y / next - origin.y / scale);
   }
 

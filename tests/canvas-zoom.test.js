@@ -44,9 +44,9 @@ test("wheel zoom keeps the work under the pointer and stops at both limits", () 
   assert.ok(scale() > 1);
   worldAt(300, 200).forEach((p, i) => assert.ok(Math.abs(p - initial[i]) < 1e-6));
   wheel(-9000);
-  assert.equal(scale(), 4);
+  assert.equal(scale(), 1.75);
   wheel(9000);
-  assert.ok(Math.abs(scale() - .08) < 1e-6);
+  assert.equal(scale(), 0.5);
   const minimum = scale();
   wheel(120);
   assert.equal(scale(), minimum);
@@ -68,10 +68,10 @@ test("a moving pinch anchors at its midpoint and cancels on navigation", () => {
   touch("pointerdown", 1, 200);
   touch("pointerdown", 2, 400);
   touch("pointermove", 2, 600);
-  assert.equal(scale(), 2);
+  assert.equal(scale(), 1.75);
   assert.deepEqual(worldAt(400, 200), initial);
   zoom.interrupt();
   assert.equal(captured.size, 0);
   touch("pointermove", 1, 340);
-  assert.equal(scale(), 2);
+  assert.equal(scale(), 1.75);
 });

@@ -1,4 +1,9 @@
 .canvas {
+  /* Wheel / pinch zoom clamps; zoom-out floor also respects fit-to-wall overview. */
+  --canvas-zoom-in-max: 1.75;
+  --canvas-zoom-out-min: 0.5;
+  --canvas-zoom-out-fit: 0.8;
+  --canvas-zoom-out-cap: 0.16;
   position: relative;
   min-width: 0;
   min-height: 0;
