@@ -16,11 +16,39 @@ test("empty space and the lifted print itself never attract", () => {
   assert.equal(magneticOffset(moving, [{ ...moving }], moving.id), null);
 });
 
-test("the capture zone is circular and measured between centers in world pixels", () => {
+test("a typical print snaps within a 95px circle at normal zoom", () => {
   const target = piece("base", -100, 83, 380, 250, 15);
-  assert.equal(magneticOffset(piece("new", -52, 83), [target]).id, "base");
-  assert.equal(magneticOffset(piece("new", -65, 118), [target]), null);
-  assert.equal(magneticOffset(piece("new", -51.9, 83), [target]), null);
+  assert.equal(magneticOffset(piece("new", -5, 83), [target]).id, "base");
+  assert.equal(magneticOffset(piece("new", -32, 151), [target]), null);
+  assert.equal(magneticOffset(piece("new", -4.9, 83), [target]), null);
+});
+
+test("split preview reaches farther and immediately lands in the same stack", () => {
+  const target = piece("base");
+  const moving = piece("new", -125);
+  assert.equal(magneticOffset(moving, [target]), null);
+  assert.deepEqual(magneticOffset(moving, [target], null, .57), { id: "base", dx: 139, dy: 10 });
+  assert.equal(magneticOffset(piece("new", -126), [target], null, .57), null);
+});
+
+test("zoom keeps capture and release distinct even at the camera limits", () => {
+  const target = piece("base");
+  for (const [scale, capture, release] of [[.03, 150, 180], [.16, 150, 180], [2, 47.5, 59.375], [4, 36, 45]]) {
+    const snap = (x, latch = null) => magneticOffset(piece("new", x), [target], latch, scale);
+    assert.equal(snap(capture).id, "base");
+    assert.equal(snap(capture + .125), null);
+    assert.equal(snap(release, "base").id, "base");
+    assert.equal(snap(release + .125, "base"), null);
+  }
+});
+
+test("the smaller print adjusts the reach, with a ceiling for oversized pieces", () => {
+  const large = piece("large", 0, 0, 420, 560);
+  const small = piece("small", 93, 0, 64, 96);
+  assert.equal(magneticOffset(large, [small]), null);
+  assert.equal(magneticOffset(small, [large]), null);
+  assert.equal(magneticOffset(large, [piece("other", 100, 0, 470, 350)]).id, "other");
+  assert.equal(magneticOffset(large, [piece("other", 101, 0, 470, 350)]), null);
 });
 
 test("different approaches give the same landing, including fractional coordinates", () => {
@@ -35,9 +63,9 @@ test("different approaches give the same landing, including fractional coordinat
 test("topmost eligible print wins, breaking equal z ties by proximity", () => {
   const moving = piece("new");
   const bottom = piece("bottom");
-  const top = { ...piece("top", 36), z: 9 };
-  const farther = { ...piece("far", 44), z: 9 };
-  const outside = { ...piece("outside", 49), z: 10 };
+  const top = { ...piece("top", 76), z: 9 };
+  const farther = { ...piece("far", 90), z: 9 };
+  const outside = { ...piece("outside", 96), z: 10 };
   const targets = [bottom, top, farther, outside];
   assert.equal(magneticOffset(moving, targets).id, "top");
   assert.equal(magneticOffset(moving, targets.reverse()).id, "top");
@@ -45,12 +73,12 @@ test("topmost eligible print wins, breaking equal z ties by proximity", () => {
 
 test("a latch resists jitter and releases or hands off beyond the outer radius", () => {
   const base = piece(0);
-  const other = { ...piece("other", 62), z: 12 };
-  assert.equal(magneticOffset(piece("new", 55), [base]), null);
-  assert.equal(magneticOffset(piece("new", 62), [other, base], 0).id, 0);
-  assert.equal(magneticOffset(piece("new", 62.1), [base], 0), null);
-  assert.equal(magneticOffset(piece("new", 63), [other, base], 0).id, "other");
-  assert.equal(magneticOffset(piece("new", 62), [other], 0).id, "other");
+  const other = { ...piece("other", 118), z: 12 };
+  assert.equal(magneticOffset(piece("new", 110), [base]), null);
+  assert.equal(magneticOffset(piece("new", 118), [other, base], 0).id, 0);
+  assert.equal(magneticOffset(piece("new", 119), [base], 0), null);
+  assert.equal(magneticOffset(piece("new", 119), [other, base], 0).id, "other");
+  assert.equal(magneticOffset(piece("new", 118), [other], 0).id, "other");
 });
 
 test("stagger follows the base rotation without changing either print", () => {

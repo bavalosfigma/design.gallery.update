@@ -57,7 +57,7 @@ function addFlag(node, p, self, count, compact) {
   const flag = document.createElement("span");
   flag.className = "move-trail__flag";
   const name = document.createElement("span");
-  name.textContent = p.by === self ? "You" : "Guest " + p.by.slice(-4).toUpperCase();
+  name.textContent = p.by === self ? "You" : p.location || "Remote";
   flag.append(name);
   if (!compact) {
     const info = document.createElement("span");

@@ -1,22 +1,13 @@
 import { playSecret } from "./canvas-secret.js";
-import { prefersReducedMotion } from "./motion-ui.js";
 
 // A camera belongs to the viewer. Only the objects underneath it travel
 // across the wire. Pan and piece positions are both in unscaled world units.
 export function createZoom(root, { screen, camera, set, bounds, cancel, busy }) {
-  const output = document.querySelector("[data-zoom='reset']");
   const active = () => root.classList.contains("is-active") && !root.classList.contains("is-organized");
   const touches = new Map();
   let pinch;
-  let animation;
   let surprise;
   let timer;
-  let goal;
-
-  function update() {
-    if (!active()) return;
-    output.textContent = Math.round(camera().scale * 100) + "%";
-  }
 
   function dismiss(immediate = false) {
     clearTimeout(timer);
@@ -28,13 +19,7 @@ export function createZoom(root, { screen, camera, set, bounds, cancel, busy }) 
     return true;
   }
 
-  function stop() {
-    cancelAnimationFrame(animation);
-    goal = null;
-  }
-
   function interrupt() {
-    stop();
     dismiss(true);
     pinch = null;
     touches.clear();
@@ -53,7 +38,6 @@ export function createZoom(root, { screen, camera, set, bounds, cancel, busy }) 
     const next = Math.max(min, Math.min(4, value));
     if (next > min) dismiss(true);
     set(next, x + anchor.x / next - origin.x / scale, y + anchor.y / next - origin.y / scale);
-    update();
     // Don't restart the countdown for every wheel tick at the limit. A new
     // pinch can still arm it again after a tap cancelled the first attempt.
     if (next === min && !timer && !surprise && root.dataset.collection === "all") {
@@ -66,33 +50,10 @@ export function createZoom(root, { screen, camera, set, bounds, cancel, busy }) 
     }
   }
 
-  function step(action) {
+  function framePreview() {
     if (!active() || busy()) return;
     const { width, height } = screen();
-    const center = { x: width / 2, y: height / 2 };
-    const initial = camera().scale;
-    const target = action === "reset" ? 1 : action === "fit" ? minimum()
-      : Math.min(4, Math.max(minimum(), (goal ?? initial) * (action === "in" ? 1.33 : 1 / 1.33)));
-    stop();
-    if (prefersReducedMotion()) return change(target, center);
-    goal = target;
-    const start = performance.now();
-    function tick(now) {
-      const t = Math.min(1, Math.max(0, (now - start) / 220));
-      change(t === 1 ? target : initial + (target - initial) * (1 - (1 - t) ** 3), center);
-      if (t < 1) animation = requestAnimationFrame(tick);
-      else goal = null;
-    }
-    animation = requestAnimationFrame(tick);
-  }
-
-  function key(event) {
-    if (!active() || event.altKey || event.ctrlKey || event.metaKey) return false;
-    if (event.key === "Escape" && dismiss()) return true;
-    const action = { "+": "in", "=": "in", "-": "out", "_": "out", "0": "reset" }[event.key];
-    if (!action) return false;
-    step(action);
-    return true;
+    change(.57, { x: width / 2, y: height / 2 });
   }
 
   function relative(event) {
@@ -101,12 +62,14 @@ export function createZoom(root, { screen, camera, set, bounds, cancel, busy }) 
   }
 
   function wheel(event) {
-    if (!active() || !(event.ctrlKey || event.metaKey)) return false;
+    if (!active()) return false;
+    const pinchWheel = event.ctrlKey || event.metaKey;
+    // Leave sideways scrolling and wheel movement during a lift to the pan handler.
+    if (!pinchWheel && (busy() || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY))) return false;
     event.preventDefault();
     if (busy()) return true;
-    stop();
-    const pixels = event.deltaY * (event.deltaMode === 1 ? 16 : 1);
-    change(camera().scale * Math.exp(-pixels * .009), relative(event));
+    const pixels = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? screen().height : 1);
+    change(camera().scale * Math.exp(-pixels * (pinchWheel ? .009 : .0025)), relative(event));
     return true;
   }
 
@@ -115,15 +78,13 @@ export function createZoom(root, { screen, camera, set, bounds, cancel, busy }) 
     return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, span: Math.max(1, Math.hypot(b.x - a.x, b.y - a.y)) };
   }
 
-  // Capture the second finger before the single-pointer drag handler. A
-  // pinch cancels any pending long press and never clicks on release.
-  root.addEventListener("pointerdown", (event) => {
+  // A pinch starts on the canvas, but the second finger may land on the
+  // edge of the drawer handle. Bring both touches onto the same stage.
+  const app = root.closest(".app");
+  function begin(event) {
     if (!active()) return;
-    stop();
-    if (dismiss()) {
-      event.stopImmediatePropagation();
-      return;
-    }
+    if (!root.contains(event.target) && !(touches.size === 1 && event.pointerType === "touch")) return;
+    if (dismiss()) event.stopImmediatePropagation();
     if (event.pointerType !== "touch") return;
     touches.set(event.pointerId, relative(event));
     if (touches.size !== 2) return;
@@ -131,7 +92,8 @@ export function createZoom(root, { screen, camera, set, bounds, cancel, busy }) 
     for (const id of touches.keys()) root.setPointerCapture(id);
     pinch = fingers();
     event.stopImmediatePropagation();
-  }, true);
+  }
+  app.addEventListener("pointerdown", begin, true);
   root.addEventListener("pointermove", (event) => {
     if (!touches.has(event.pointerId)) return;
     touches.set(event.pointerId, relative(event));
@@ -157,10 +119,13 @@ export function createZoom(root, { screen, camera, set, bounds, cancel, busy }) 
       event.preventDefault();
       if (pinch || busy()) return;
       if (type === "gesturestart") previous = 1;
-      stop();
       change(camera().scale * event.scale / previous, relative(event));
       previous = event.scale;
     }, { passive: false });
   }
-  return { step, key, wheel, interrupt, update, dismiss };
+  function destroy() {
+    interrupt();
+    app.removeEventListener("pointerdown", begin, true);
+  }
+  return { framePreview, wheel, interrupt, dismiss, destroy };
 }

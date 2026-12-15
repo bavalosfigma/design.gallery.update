@@ -29,6 +29,7 @@ import { initPanelGlyph } from "./panel-glyph.js";
 import { initPanelHalftone } from "./panel-halftone.js";
 import { initPanelTimeline } from "./panel-timeline.js";
 import { initCanvasCursors } from "./canvas-cursors.js";
+import { initVisitorLocation } from "./visitor-location.js";
 import { createCanvasStages } from "./canvas-stages.js";
 import { initAgentation } from "./agentation.js";
 import { initPanelMusic } from "./panel-music.js";
@@ -839,12 +840,6 @@ function initCanvasKeys() {
   if (!wrap || !toggle) return;
 
   wrap.addEventListener("click", (event) => {
-    const zoom = event.target.closest("[data-zoom]");
-    if (zoom) {
-      canvas.current.zoom.step(zoom.dataset.zoom);
-      setKeysOpen(false, { sound: false });
-      return;
-    }
     const button = event.target.closest("[data-object-edit]");
     if (!button) return;
     canvas.edit(button.dataset.objectEdit);
@@ -868,7 +863,7 @@ function initCanvasKeys() {
   );
 }
 
-// Open both real guest sessions on the canvas, including on narrow screens
+// Open both live sessions on the canvas, including on narrow screens
 // where the introductory drawer would otherwise fill each pane.
 const together = window.self !== window.top && new URLSearchParams(location.search).has("together");
 if (together) setPanelClosed(true);
@@ -876,14 +871,12 @@ renderRoute();
 collectionShown.finally(() => {
   hideLoader();
   app.classList.remove("is-intro");
-  if (together) {
-    canvas.current.zoom.step("out");
-    canvas.current.zoom.step("out");
-  }
+  if (together) canvas.current.zoom.framePreview();
 });
 initCanvasFilter();
 initCanvasMore();
 initCanvasKeys();
+initVisitorLocation();
 initPanelHistoryWireframe(panelRoot);
 initPanelMusic(panelRoot);
 initPanelDotmotion(panelRoot);

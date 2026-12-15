@@ -64,7 +64,7 @@ export function createGalleryCanvas(
   const objects = objectHandling(root, {
     pieces: () => pieces,
     onConflict: cancelInteraction,
-    camera: () => ({ x: panX, y: panY }),
+    camera: () => ({ x: panX, y: panY, scale }),
     place(el, piece, tween = false) {
       stopMotion(el);
       const to = pieceTransform(piece);
@@ -493,7 +493,6 @@ export function createGalleryCanvas(
     // together, without running collision relaxation over the user's layout.
     const resume = !organized && scatter;
     scale = resume ? scatter.scale : 1;
-    zoom.update();
     if (resume) {
       pieces = scatter.pieces;
       userMoved = true;
@@ -1023,7 +1022,7 @@ export function createGalleryCanvas(
   });
 
   function handleKey(event) {
-    if (zoom.key(event)) return true;
+    if (event.key === "Escape" && zoom.dismiss()) return true;
     if (organized || event.altKey || !pieces.length || collection.plain) return false;
     if (event.key === "Escape" && (objects.held || pressed)) {
       cancelInteraction();
@@ -1035,6 +1034,10 @@ export function createGalleryCanvas(
       return true;
     }
     const held = objects.held;
+    if (!event.repeat && event.code === "KeyG") {
+      objects.edit("magnet");
+      return true;
+    }
     if (held?.keyboard && event.code !== "KeyF") {
       if (["Enter", " ", "m", "M", "Tab"].includes(event.key)) {
         if (!event.repeat) objects.release();
@@ -1054,8 +1057,8 @@ export function createGalleryCanvas(
       objects.edit("reset");
       return true;
     }
-    if (event.code === "KeyG" || event.code === "KeyH") {
-      objects.edit(event.code === "KeyG" ? "magnet" : "trails");
+    if (event.code === "KeyH") {
+      objects.edit("trails");
       return true;
     }
     if (!["KeyF", "KeyM", "KeyS"].includes(event.code)) return false;
@@ -1130,7 +1133,7 @@ export function createGalleryCanvas(
       return organized;
     },
     destroy() {
-      zoom.interrupt();
+      zoom.destroy();
       cancelInteraction();
       objects.destroy();
       swapToken += 1;

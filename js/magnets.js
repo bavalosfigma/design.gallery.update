@@ -1,5 +1,3 @@
-const ENTER = 48;
-const EXIT = 62;
 const DEG = Math.PI / 180;
 
 // Work in the moving print's axes. The usual stagger follows the bottom
@@ -30,9 +28,12 @@ function stagger(moving, target) {
 }
 
 // Always measure from the raw pointer-driven position, never the snapped one.
-export function magneticOffset(moving, targets, latchedId = null) {
+export function magneticOffset(moving, targets, latchedId = null, scale = 1) {
   const x = moving.x + moving.w / 2;
   const y = moving.y + moving.h / 2;
+  // Keep the pull near 95 screen pixels when zooming in. Below 100%,
+  // compensate more gently so distant stacks don't steal the gesture.
+  const zoom = scale > 0 ? Math.max(scale, Math.sqrt(scale)) : 1;
   let best = null;
   let nearest = Infinity;
   for (const target of targets) {
@@ -41,7 +42,11 @@ export function magneticOffset(moving, targets, latchedId = null) {
     const dy = target.y + target.h / 2 - y;
     const distance = dx * dx + dy * dy;
     const held = latchedId != null && target.id === latchedId;
-    if (distance > (held ? EXIT : ENTER) ** 2) continue;
+    const shortSide = Math.min(moving.w, moving.h, target.w, target.h);
+    const reach = (85 + Math.min(15, shortSide / 16)) / zoom;
+    const enter = Math.max(36, Math.min(150, reach));
+    const radius = held ? Math.min(180, enter * 1.25) : enter;
+    if (distance > radius ** 2) continue;
     const z = target.z ?? 0;
     if (held || !best || z > best.z || (z === best.z && distance <= nearest)) {
       best = { target, dx, dy, z };

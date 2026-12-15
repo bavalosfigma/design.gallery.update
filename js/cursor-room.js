@@ -1,4 +1,6 @@
-// The relay assigns transient identities. No names or simulated cursors go on the wire.
+import { visitorLocation, locationUpdates } from "./visitor-location.js";
+
+// The relay assigns transient identities. Only a display label goes on the wire.
 export function joinCursorRoom(room, { identify, receive, reset, objects }) {
   const endpoint = import.meta.env.CURSOR_ENDPOINT;
   if (!endpoint) return localRoom(room, identify, receive);
@@ -18,7 +20,7 @@ export function joinCursorRoom(room, { identify, receive, reset, objects }) {
 
   function write(point) {
     if (socket?.readyState === WebSocket.OPEN && socket.bufferedAmount < 8192) {
-      socket.send(JSON.stringify({ room, point }));
+      socket.send(JSON.stringify({ room, point, location: visitorLocation }));
     }
   }
 
@@ -53,7 +55,7 @@ export function joinCursorRoom(room, { identify, receive, reset, objects }) {
         }
       } else if (message?.room === room) {
         if (message.action) objects?.receive(message);
-        else receive(message.id, message.point);
+        else receive(message.id, message.point, message.location);
       }
     };
     socket.onclose = () => {
@@ -65,11 +67,14 @@ export function joinCursorRoom(room, { identify, receive, reset, objects }) {
     };
   }
 
+  const relabel = () => write(Date.now() - lastMove < 12000 ? current : null);
+  locationUpdates.addEventListener("change", relabel);
   connect();
   return {
     send,
     close() {
       closed = true;
+      locationUpdates.removeEventListener("change", relabel);
       objects?.disconnect();
       clearTimeout(retry);
       socket?.close();
@@ -87,9 +92,9 @@ function localRoom(room, identify, receive) {
   } catch {
     // Some private browsing modes disallow same-origin channels.
   }
-  if (channel) channel.onmessage = ({ data }) => receive(data.id, data.point);
+  if (channel) channel.onmessage = ({ data }) => receive(data.id, data.point, data.location);
   function send(point) {
-    channel?.postMessage({ id, point });
+    channel?.postMessage({ id, point, location: visitorLocation });
   }
   return {
     send,

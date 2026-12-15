@@ -95,6 +95,63 @@ async function join(peer, room = "all") {
   return peer.read();
 }
 
+test("normalized city labels follow cursors and reach late arrivals", { timeout: 3000 }, async (t) => {
+  const connect = await start(t);
+  const room = "all";
+  const watcher = await connect();
+  const visitor = await connect();
+  await join(watcher);
+  visitor.send({ room, point: null, location: "  Sa\u0303o\u00a0  Paulo  " });
+  visitor.send({ room, point: { ...point, location: "ignored" } });
+  const expected = { room, id: visitor.id, point, location: "São Paulo" };
+  assert.deepEqual(await watcher.read(), expected);
+  const late = await connect();
+  late.send({ room, point: null });
+  assert.deepEqual(await late.read(), expected);
+  for (const location of ["St. John’s, NL", "東京 (UTC+09:00)", "America/Los_Angeles", "𠮷".repeat(48)]) {
+    visitor.send({ room, point, location });
+    assert.deepEqual(await watcher.read(), { ...expected, location });
+  }
+  visitor.send({ room, point: null, location: "Zürich" });
+  assert.deepEqual(await watcher.read(), { ...expected, point: null, location: "Zürich" });
+});
+
+test("unsafe or oversized labels are omitted without disrupting cursors", { timeout: 3000 }, async (t) => {
+  const connect = await start(t);
+  const room = "all";
+  const watcher = await connect();
+  const visitor = await connect();
+  await join(watcher);
+  visitor.send({ room, point: null, location: "Tokyo" });
+  for (const location of [
+    "Paris\u202E", "A\u2066B\u2069", "L\u0000A", "New\nYork", "\tLondon", "Rome\u200B",
+    "A\u034FB", "<b>Rome</b>", "𠮷".repeat(49), "   ", "---", 23, ["Oslo"], null,
+  ]) {
+    visitor.send({ room, point, location });
+    assert.deepEqual(await watcher.read(), { room, id: visitor.id, point });
+  }
+});
+
+test("each commit retains the socket label at that moment and ignores spoofed provenance", { timeout: 3000 }, async (t) => {
+  const connect = await start(t);
+  const room = "all";
+  const a = await connect();
+  const b = await connect();
+  a.send({ room, point: null, location: "Tāmaki Makaurau" });
+  await join(a);
+  await join(b);
+  const pieces = [print, second].map((piece) => ({ ...piece, location: "spoof" }));
+  a.send({ room, action: "drop", pieces, location: "spoof" });
+  const drop = await a.read();
+  assert.deepEqual(await b.read(), drop);
+  for (const piece of drop.pieces) assert.equal(piece.location, "Tāmaki Makaurau");
+  a.send({ room, point: null, location: "Seoul" });
+  assert.deepEqual((await join(a)).pieces, drop.pieces);
+  assert.deepEqual((await join(await connect())).pieces, drop.pieces);
+  b.send({ room, action: "flip", pieces: [pieces[0]] });
+  assert.equal("location" in (await a.read()).pieces[0], false);
+});
+
 test("only opted-in peers share commits and late arrivals see the current board", { timeout: 3000 }, async (t) => {
   const connect = await start(t);
   const room = "all";

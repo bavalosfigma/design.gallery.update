@@ -133,7 +133,7 @@ export function createObjectRelay(send) {
         const old = board.pieces.get(piece.code);
         piece.fromX = old?.x ?? piece.fromX ?? piece.x;
         piece.fromY = old?.y ?? piece.fromY ?? piece.y;
-        Object.assign(piece, { by: id, at: now, kind: action });
+        Object.assign(piece, { by: id, at: now, kind: action, location: socket.location });
         board.pieces.set(piece.code, piece);
       }
     }

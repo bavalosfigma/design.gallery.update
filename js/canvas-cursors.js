@@ -119,7 +119,7 @@ function watchStage(stage, roomName, itemsById, team, objects) {
     node.style.transform = `translate(${p.x + origin.left - box.left}px, ${p.y + origin.top - box.top}px)`;
   }
 
-  function receive(id, point) {
+  function receive(id, point, location) {
     let peer = peers.get(id);
     clearTimeout(peer?.expiry);
     if (!point) {
@@ -129,12 +129,14 @@ function watchStage(stage, roomName, itemsById, team, objects) {
       return;
     }
     if (!peer) {
-      const node = cursor(layer, "Guest " + id.slice(-4).toUpperCase(), colorFor(id));
+      const node = cursor(layer, location || "Remote", colorFor(id));
       node.dataset.live = "";
       peer = { node };
       peers.set(id, peer);
       if (bots) bots.update(peers.size);
     }
+    const label = peer.node.lastElementChild;
+    if (label.textContent !== (location || "Remote")) label.textContent = location || "Remote";
     peer.point = point;
     peer.expiry = setTimeout(() => receive(id, null), 12000);
     paint(peer);

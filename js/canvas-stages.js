@@ -38,7 +38,7 @@ export function createCanvasStages(root, { onOpenItem, onOpenPerson, onClear, on
     }
     stage.el.classList.toggle("is-active", on);
     stage.el.inert = !on;
-    if (on) stage.canvas.zoom.update();
+    if (on) stage.canvas.objects.controls();
   }
 
   function prune() {

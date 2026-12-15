@@ -74,7 +74,8 @@ export function objectHandling(root, { pieces, camera, place, onConflict }) {
   let held = null;
   let self = "local";
   let send;
-  let magnets = true;
+  let magnets = false;
+  let feedbackTimer;
   let showAll = false;
   const code = piece => piece.item.code;
   const element = piece => elements.get(piece.id);
@@ -122,8 +123,10 @@ export function objectHandling(root, { pieces, camera, place, onConflict }) {
       button.textContent = label;
       button.setAttribute("aria-pressed", String(enabled));
     }
-    const status = document.querySelector("#object-status");
-    status.textContent = send ? "Live · Guest " + self.slice(-4).toUpperCase() : "Local canvas";
+    const toggle = document.querySelector("#canvas-magnet");
+    toggle.setAttribute("aria-pressed", String(magnets));
+    toggle.title = magnets ? "Turn magnetism off (G)" : "Turn magnetism on (G)";
+    document.querySelector("#object-connection").textContent = send ? "Live" : "Local";
   }
 
   function apply(piece, state, tween = false) {
@@ -218,7 +221,16 @@ export function objectHandling(root, { pieces, camera, place, onConflict }) {
   function edit(action) {
     if (action === "trails" || action === "magnet") {
       if (action === "trails") showAll = !showAll;
-      else magnets = !magnets;
+      else {
+        magnets = !magnets;
+        // Let the pointer stay still while switching attraction on or off.
+        if (held) move(held.current);
+        const hint = document.querySelector("#magnet-feedback");
+        hint.textContent = magnets ? "Magnetism on · Drag near another piece" : "Magnetism off · Place freely";
+        hint.hidden = false;
+        clearTimeout(feedbackTimer);
+        feedbackTimer = setTimeout(() => { hint.hidden = true; }, 2300);
+      }
       controls();
       trace();
       return;
@@ -333,7 +345,7 @@ export function objectHandling(root, { pieces, camera, place, onConflict }) {
     const view = camera();
     let dx = point.x - held.point.x + held.start.x - view.x;
     let dy = point.y - held.point.y + held.start.y - view.y;
-    if (!held.keyboard && (dx || dy)) {
+    if (dx || dy || held.target) {
       const { piece, group, ignored } = held;
       const origin = held.origins[group.indexOf(piece)];
       const raw = { ...piece, x: origin.x + dx, y: origin.y + dy };
@@ -341,11 +353,12 @@ export function objectHandling(root, { pieces, camera, place, onConflict }) {
         if (!group.includes(old) && !overlaps(raw, old)) ignored.delete(old);
       }
       const snap = magnets && !held.bypass
-        ? magneticOffset(raw, pieces().filter(p => !ignored.has(p) && !locked(p)), held.target?.id)
+        ? magneticOffset(raw, pieces().filter(p => !ignored.has(p) && !locked(p)), held.target?.id, view.scale)
         : null;
       if (snap?.id !== held.target?.id) {
         if (held.target) element(held.target).classList.remove("is-magnet");
         held.target = snap && pieces().find(p => p.id === snap.id);
+        element(piece).classList.toggle("is-snapped", !!held.target);
         if (held.target) {
           element(held.target).classList.add("is-magnet");
           playClick();
@@ -381,7 +394,7 @@ export function objectHandling(root, { pieces, camera, place, onConflict }) {
     held = null;
     root.classList.remove("is-holding");
     if (target) element(target).classList.remove("is-magnet");
-    for (const member of group) element(member).classList.remove("is-held");
+    for (const member of group) element(member).classList.remove("is-held", "is-snapped");
     if (cancel) {
       group.forEach((piece, i) => apply(piece, before[i], true));
       send?.("cancel", []);
@@ -419,7 +432,7 @@ export function objectHandling(root, { pieces, camera, place, onConflict }) {
     },
     get held() { return held; },
     get changed() { return !!(history.length || future.length); },
-    edit, flip, lift, move, release, receive, fan, trace, locked,
+    edit, flip, lift, move, release, receive, fan, trace, locked, controls,
     destroy: () => trails.clear(),
   };
 }

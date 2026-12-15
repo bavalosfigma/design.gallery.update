@@ -121,18 +121,19 @@
         <dl class="canvas__person-info" id="canvas-person-info" hidden></dl>
         <div class="canvas__keys">
           <ul class="canvas__keys-list" id="canvas-keys-list" hidden>
-            <li class="object-key" id="object-status" aria-live="polite">Local canvas</li>
+            <li class="object-key" id="object-status">
+              <span id="object-connection" aria-live="polite">Local</span> ·
+              <button type="button" id="location-label" title="Edit shared location"></button>
+              <input id="location-edit" type="text" aria-label="Shared location" maxlength="48" autocomplete="off" hidden>
+            </li>
             <li class="object-key">
               <button type="button" data-object-edit="trails" aria-pressed="false">Show last moves</button><kbd class="canvas__key">H</kbd>
             </li>
             <li class="object-key">
-              <button type="button" data-object-edit="magnet" aria-pressed="true">Magnetism on</button><kbd class="canvas__key">G</kbd>
+              <button type="button" data-object-edit="magnet" aria-pressed="false">Magnetism off</button><kbd class="canvas__key">G</kbd>
             </li>
             <li class="object-key">
               <span class="canvas__keys-label">Fan out pile</span><kbd class="canvas__key">S</kbd>
-            </li>
-            <li class="zoom-key">
-              <button type="button" data-zoom="fit">See everything</button><kbd class="canvas__key">−</kbd> / <kbd class="canvas__key">+</kbd>
             </li>
             <li class="object-key">
               <span class="canvas__keys-label">Move or stack</span><kbd class="canvas__key">Drag</kbd>
@@ -186,11 +187,15 @@
             </li>
           </ul>
           <div class="canvas__tools">
-            <div class="canvas__zoom" role="group" aria-label="Canvas zoom">
-              <button type="button" data-zoom="out" title="Zoom out (−)" aria-label="Zoom out">−</button>
-              <button type="button" data-zoom="reset" title="Actual size (0)" aria-label="Reset zoom">100%</button>
-              <button type="button" data-zoom="in" title="Zoom in (+)" aria-label="Zoom in">+</button>
-            </div>
+            <span class="object-key" id="magnet-feedback" role="status" hidden></span>
+            <button class="object-key" type="button" id="canvas-magnet" data-object-edit="magnet" aria-label="Magnetism" aria-pressed="false" aria-keyshortcuts="G" title="Turn magnetism on (G)">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true">
+                <g transform="rotate(40 10 10)">
+                  <path d="M3.5 3h4v8a2.5 2.5 0 0 0 5 0V3h4v8a6.5 6.5 0 0 1-13 0Z"/>
+                  <path d="M3.5 6.5h4m5 0h4"/>
+                </g>
+              </svg>
+            </button>
             <button
               type="button"
               class="canvas__keys-toggle"

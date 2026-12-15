@@ -123,7 +123,7 @@
   overflow-y: auto;
 }
 
-.canvas__keys-list :is([data-object-edit], [data-zoom]) {
+.canvas__keys-list :is([data-object-edit], #location-label) {
   background: none;
   border: none;
   color: inherit;
@@ -136,11 +136,11 @@
   text-underline-offset: 2px;
 }
 
-.canvas__tools, .canvas__zoom {
+.canvas__tools {
   display: flex;
   align-items: center;
+  gap: 8px;
 }
-.canvas__tools { gap: 10px; }
 @media (max-width: 1040px) {
   .canvas:has(#canvas-filter-menu:not([hidden])) .canvas__keys { visibility: hidden; }
 }
@@ -148,30 +148,41 @@
   .canvas__keys-list { max-width: calc(100vw - var(--panel-peek) - 2 * var(--page-pad)); }
   .canvas__keys-list li { flex-wrap: wrap; }
 }
-@media (max-width: 360px) {
-  .canvas__filter-wrap { bottom: calc(var(--page-bottom-pad) + 42px); }
-}
-.canvas__zoom {
-  background: var(--color-white);
-  border: 1px solid var(--color-black);
-}
-.canvas__zoom button {
-  background: none;
-  border: none;
-  min-width: 32px;
-  height: 32px;
-  padding: 0;
+#location-label { max-width: 164px; overflow: hidden; text-overflow: ellipsis; }
+#location-edit {
+  width: 164px;
+  font: inherit;
+  border: 1px solid;
   color: inherit;
+  padding: 2px 4px;
+}
+#canvas-magnet {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: grid;
+  place-content: center;
+  background: white;
+  color: inherit;
+  border: 1px solid;
   cursor: pointer;
-  font: 500 18px var(--font-sans);
 }
-.canvas__zoom [data-zoom="reset"] {
-  min-width: 44px;
-  font: 12px var(--font-mono);
+#canvas-magnet[aria-pressed=true] { background: var(--color-yellow); }
+#magnet-feedback {
+  position: absolute;
+  bottom: 42px;
+  right: 0;
+  padding: 7px 10px;
+  width: max-content;
+  max-width: calc(100vw - 86px);
+  background: black;
+  color: white;
+  text-transform: none;
+  pointer-events: none;
 }
-.canvas__zoom button:hover { background: var(--color-yellow); }
-.canvas:has(.is-active.is-organized) :is(.canvas__zoom, .zoom-key),
-.app[data-section] :is(.canvas__zoom, .zoom-key) { display: none; }
+.canvas__keys-list:not([hidden]) ~ .canvas__tools #magnet-feedback,
+.app[data-section] #canvas-magnet,
+.canvas:not(:has(.is-active:not(.is-organized) .piece.is-object)) #canvas-magnet { display: none; }
 .canvas__world { transform-origin: 0 0; }
 .canvas__stage.is-revealing { cursor: zoom-in; }
 .canvas__stage.is-revealing .canvas-cursors { display: none; }
@@ -189,6 +200,24 @@
     outline: 2px solid var(--color-black);
     outline-offset: 3px;
     transform: scale(1.045);
+  }
+  .is-snapped .piece__grip {
+    outline: calc(3px / var(--canvas-scale)) solid var(--color-yellow);
+    outline-offset: calc(2px / var(--canvas-scale));
+  }
+  .is-snapped .piece__grip::after {
+    content: "Snapped";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform-origin: center bottom;
+    transform: translate(-50%, -100%) scale(calc(1 / var(--canvas-scale))) translateY(-4px);
+    background: var(--color-yellow);
+    color: black;
+    padding: 4px 8px;
+    border: 1px solid;
+    font: 11px/1.2 var(--font-mono);
+    pointer-events: none;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

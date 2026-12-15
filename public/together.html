@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Figma.Design — Two guests</title>
+    <title>Figma.Design — Shared canvas</title>
     <style>
       body {
         margin: 0;
@@ -20,7 +20,32 @@
     </style>
   </head>
   <body>
-    <iframe title="First guest" src="./?together=1#/work"></iframe>
-    <iframe title="Second guest" src="./?together=1#/work"></iframe>
+    <iframe name="first" title="First canvas" src="./?together=1#/work"></iframe>
+    <iframe name="second" title="Second canvas" src="./?together=1#/work"></iframe>
+    <script>
+      // A key can land on the wrapper before the first click, or on the
+      // previously clicked canvas. Route object tools to the hovered pane.
+      const panes = document.querySelectorAll("iframe");
+      function route(event) {
+        if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing ||
+            !["KeyG", "KeyH", "KeyS", "KeyF"].includes(event.code) ||
+            event.target.closest?.("input, textarea, select, [contenteditable]")) return;
+        const source = event.currentTarget;
+        if (source.document.querySelector(".is-active:is(.is-holding, .is-panning), .lightbox:not([hidden])")) return;
+        const pane = document.querySelector("iframe:hover") || (source === window && panes[0]);
+        if (!pane || pane.contentWindow === source || !pane.contentDocument?.body) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        pane.contentDocument.body.dispatchEvent(new KeyboardEvent("keydown", {
+          bubbles: true, cancelable: true, key: event.key, code: event.code, repeat: event.repeat, shiftKey: event.shiftKey
+        }));
+      }
+      window.addEventListener("keydown", route, true);
+      for (const pane of panes) {
+        pane.addEventListener("load", () => {
+          if (pane.contentDocument) pane.contentWindow.addEventListener("keydown", route, true);
+        });
+      }
+    </script>
   </body>
 </html>

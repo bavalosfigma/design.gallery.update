@@ -2,12 +2,13 @@ import { randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import { WebSocket, WebSocketServer } from "ws";
+import { locationLabel } from "../js/location-label.js";
 import { createObjectRelay } from "./objects.js";
 
 const LEASE_MS = 12_000;
 const TOOLS = new Set(["DEFAULT", "HAND", "HAND_CLOSED"]);
 
-// Only relay coordinates and the tool. Identity comes from the connection.
+// Identity comes from the connection, never from the point.
 function parseUpdate({ room, point }) {
   if (typeof room !== "string" || !/^[\w:-]{1,160}$/.test(room)) return;
   if (point === null) return { room, point };
@@ -47,11 +48,11 @@ export function attachCursors(httpServer, allowedOrigin) {
   }
 
   function publish(socket, point) {
-    const { id, room } = socket;
+    const { id, room, location } = socket;
     if (!point && !socket.point) return;
     socket.point = point;
     for (const peer of clients) {
-      if (peer !== socket && peer.room === room) send(peer, { id, room, point });
+      if (peer !== socket && peer.room === room) send(peer, { id, room, point, location });
     }
   }
 
@@ -100,10 +101,11 @@ export function attachCursors(httpServer, allowedOrigin) {
         socket.room = room;
         for (const peer of clients) {
           if (peer !== socket && peer.room === room && peer.point) {
-            send(socket, { room, id: peer.id, point: peer.point });
+            send(socket, { room, id: peer.id, point: peer.point, location: peer.location });
           }
         }
       }
+      if (message.location !== undefined) socket.location = locationLabel(message.location);
       socket.updated = now;
       publish(socket, point);
     });

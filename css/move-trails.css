@@ -50,6 +50,11 @@
   color: var(--trail-ink);
   padding: 2px 6px;
 }
+.move-trail__flag > span:first-child {
+  max-width: min(39vw, 220px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .move-trail__flag > span + span {
   background: #fff;
   color: #363637;
