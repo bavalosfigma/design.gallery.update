@@ -1,6 +1,11 @@
 import path from "path";
 import { fileURLToPath } from "url";
 import { defineConfig } from "vite";
+import { attachCursors } from "./server/cursors.js";
+
+function configureCursors(server) {
+  if (server.httpServer) attachCursors(server.httpServer);
+}
 
 const repoName = "design.gallery";
 const root = path.dirname(fileURLToPath(import.meta.url));
@@ -10,6 +15,14 @@ export default defineConfig(({ mode }) => {
     mode === "production" && process.env.GITHUB_PAGES === "true";
 
   return {
+    plugins: [{
+      name: "gallery-cursors",
+      configureServer: configureCursors,
+      configurePreviewServer: configureCursors,
+    }],
+    define: {
+      "import.meta.env.CURSOR_ENDPOINT": JSON.stringify(process.env.VITE_CURSOR_URL || (forGithubPages ? "" : "/api/cursors")),
+    },
     root: ".",
     publicDir: "public",
     base: forGithubPages ? `/${repoName}/` : "/",

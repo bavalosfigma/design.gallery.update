@@ -1,0 +1,130 @@
+import { randomBytes } from "node:crypto";
+import { createServer } from "node:http";
+import { fileURLToPath } from "node:url";
+import { WebSocket, WebSocketServer } from "ws";
+
+const LEASE_MS = 12_000;
+const TOOLS = new Set(["DEFAULT", "HAND", "HAND_CLOSED"]);
+
+// Only relay coordinates and the tool. Identity comes from the connection.
+function parseUpdate(data) {
+  const { room, point } = JSON.parse(data);
+  if (typeof room !== "string" || !/^[\w:-]{1,160}$/.test(room)) return;
+  if (point === null) return { room, point };
+
+  const { x, y, tool, work } = point;
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !TOOLS.has(tool)) return;
+  if (work !== undefined) {
+    if (typeof work !== "string" || !/^[\w.-]{1,200}$/.test(work)) return;
+    if (x < 0 || x > 1 || y < 0 || y > 1) return;
+    return { room, point: { x, y, tool, work } };
+  }
+  const gridWidth = point.gridWidth ?? 0;
+  if (!Number.isInteger(gridWidth) || gridWidth < 0 || gridWidth > 32768) return;
+  if (Math.abs(x) > 1e6 || Math.abs(y) > 1e6) return;
+  return { room, point: { x, y, tool, gridWidth } };
+}
+
+function send(socket, payload) {
+  if (socket.readyState !== WebSocket.OPEN) return;
+  if (socket.bufferedAmount > 64 * 1024) return socket.terminate();
+  socket.send(JSON.stringify(payload));
+}
+
+export function attachCursors(httpServer, allowedOrigin) {
+  const relay = new WebSocketServer({ noServer: true, maxPayload: 1024 });
+  const clients = relay.clients;
+
+  function upgrade(req, socket, head) {
+    // Vite's HMR socket shares this HTTP server.
+    if (req.url !== "/api/cursors") return;
+    const origin = allowedOrigin || (req.socket.encrypted ? "https://" : "http://") + req.headers.host;
+    if (req.headers.origin !== origin || clients.size >= 64) return socket.destroy();
+    relay.handleUpgrade(req, socket, head, connect);
+  }
+
+  function publish(socket, point) {
+    const { id, room } = socket;
+    if (!point && !socket.point) return;
+    socket.point = point;
+    for (const peer of clients) {
+      if (peer !== socket && peer.room === room) send(peer, { id, room, point });
+    }
+  }
+
+  function connect(socket) {
+    socket.id = randomBytes(12).toString("hex");
+    socket.alive = true;
+    send(socket, { self: socket.id });
+    socket.on("pong", () => { socket.alive = true; });
+    socket.on("error", () => socket.terminate());
+    socket.on("close", () => publish(socket, null));
+
+    let windowStart = Date.now();
+    let count = 0;
+    socket.on("message", (data, binary) => {
+      const now = Date.now();
+      if (now - windowStart >= 1000) {
+        windowStart = now;
+        count = 0;
+      }
+      if (binary || ++count > 40) return socket.terminate();
+      let update;
+      try {
+        update = parseUpdate(data);
+      } catch {
+        return socket.terminate();
+      }
+      if (!update) return socket.terminate();
+
+      const { room, point } = update;
+      if (room !== socket.room) {
+        publish(socket, null);
+        socket.room = room;
+        for (const peer of clients) {
+          if (peer !== socket && peer.room === room && peer.point) {
+            send(socket, { room, id: peer.id, point: peer.point });
+          }
+        }
+      }
+      socket.updated = now;
+      publish(socket, point);
+    });
+  }
+
+  // A motionless pointer expires even if its owner is still watching.
+  let ticks = 0;
+  const sweep = setInterval(() => {
+    const ping = ++ticks % 10 === 0;
+    for (const socket of clients) {
+      if (socket.point && Date.now() - socket.updated >= LEASE_MS) publish(socket, null);
+      if (!ping) continue;
+      if (!socket.alive) socket.terminate();
+      else if (socket.readyState === WebSocket.OPEN) {
+        socket.alive = false;
+        socket.ping();
+      }
+    }
+  }, 1000);
+  sweep.unref();
+
+  function close() {
+    clearInterval(sweep);
+    httpServer.off("upgrade", upgrade);
+    httpServer.off("close", close);
+    for (const socket of clients) socket.terminate();
+    relay.close();
+  }
+  httpServer.on("upgrade", upgrade);
+  httpServer.once("close", close);
+  return close;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const server = createServer((req, res) => res.writeHead(404).end());
+  server.on("upgrade", (req, socket) => {
+    if (req.url !== "/api/cursors") socket.destroy();
+  });
+  attachCursors(server, process.env.CURSOR_ORIGIN);
+  server.listen(Number(process.env.PORT || 8787));
+}

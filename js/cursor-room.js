@@ -1,0 +1,88 @@
+// The relay assigns transient identities. No names or simulated cursors go on the wire.
+export function joinCursorRoom(room, { identify, receive, reset }) {
+  const endpoint = import.meta.env.CURSOR_ENDPOINT;
+  if (!endpoint) return localRoom(room, identify, receive);
+
+  let socket;
+  let retry;
+  let delay = 1000;
+  let closed = false;
+  let current = null;
+  let lastMove = 0;
+
+  function send(point) {
+    current = point;
+    lastMove = Date.now();
+    write(point);
+  }
+
+  function write(point) {
+    if (socket?.readyState === WebSocket.OPEN && socket.bufferedAmount < 8192) {
+      socket.send(JSON.stringify({ room, point }));
+    }
+  }
+
+  function connect() {
+    try {
+      socket = new WebSocket(endpoint);
+    } catch {
+      // An invalid or blocked endpoint should never block the gallery.
+      return;
+    }
+    socket.onmessage = ({ data }) => {
+      if (closed) return;
+      let message;
+      try {
+        message = JSON.parse(data);
+      } catch {
+        return;
+      }
+      if (message?.self) {
+        delay = 1000;
+        identify(message.self);
+        write(Date.now() - lastMove < 12000 ? current : null);
+      } else if (message?.room === room) {
+        receive(message.id, message.point);
+      }
+    };
+    socket.onclose = () => {
+      if (closed) return;
+      reset();
+      retry = setTimeout(connect, delay);
+      delay = Math.min(30000, delay * 2);
+    };
+  }
+
+  connect();
+  return {
+    send,
+    close() {
+      closed = true;
+      clearTimeout(retry);
+      socket?.close();
+    },
+  };
+}
+
+// Unconfigured GitHub Pages builds can still share between visible windows.
+function localRoom(room, identify, receive) {
+  const id = crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8, "0");
+  identify(id);
+  let channel;
+  try {
+    channel = new BroadcastChannel("gallery:" + location.pathname + ":" + room);
+  } catch {
+    // Some private browsing modes disallow same-origin channels.
+  }
+  if (channel) channel.onmessage = ({ data }) => receive(data.id, data.point);
+  function send(point) {
+    channel?.postMessage({ id, point });
+  }
+  return {
+    send,
+    close() {
+      send(null);
+      channel?.close();
+    },
+  };
+}
