@@ -1,9 +1,12 @@
+import { LEASE_MS, cursorPoint, highFive, visitor } from "./cursor-contact.js";
+
 // The relay assigns transient identities. No names or simulated cursors go on the wire.
-export function joinCursorRoom(room, { identify, receive, reset }) {
+export function joinCursorRoom(room, { identify, receive, reset, impact }) {
   const endpoint = import.meta.env.CURSOR_ENDPOINT;
-  if (!endpoint) return localRoom(room, identify, receive);
+  if (!endpoint) return localRoom(room, identify, receive, impact);
 
   let socket;
+  let self;
   let retry;
   let delay = 1000;
   let closed = false;
@@ -39,10 +42,12 @@ export function joinCursorRoom(room, { identify, receive, reset }) {
       }
       if (message?.self) {
         delay = 1000;
-        identify(message.self);
-        write(Date.now() - lastMove < 12000 ? current : null);
+        self = message.self;
+        identify(self);
+        write(Date.now() - lastMove < LEASE_MS ? current : null);
       } else if (message?.room === room) {
-        receive(message.id, message.point);
+        if (message.highFives) impact({ self, ...message });
+        else receive(message.id, message.point);
       }
     };
     socket.onclose = () => {
@@ -65,7 +70,7 @@ export function joinCursorRoom(room, { identify, receive, reset }) {
 }
 
 // Unconfigured GitHub Pages builds can still share between visible windows.
-function localRoom(room, identify, receive) {
+function localRoom(room, identify, receive, impact) {
   const id = crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8, "0");
   identify(id);
   let channel;
@@ -74,14 +79,47 @@ function localRoom(room, identify, receive) {
   } catch {
     // Some private browsing modes disallow same-origin channels.
   }
-  if (channel) channel.onmessage = ({ data }) => receive(data.id, data.point);
-  function send(point) {
-    channel?.postMessage({ id, point });
+  const visitors = new Map();
+
+  function update(key, point) {
+    const me = visitors.get(key) || { id: key, room };
+    clearTimeout(me.expiry);
+    if (!point) {
+      visitors.delete(key);
+      if (key !== id) receive(key, null);
+      return;
+    }
+    me.point = point;
+    me.expiry = setTimeout(() => update(key, null), LEASE_MS);
+    visitors.set(key, me);
+    if (key !== id) receive(key, visitor(point));
+
+    const serverTime = Date.now();
+    const highFives = [];
+    for (const peer of visitors.values()) {
+      if (peer === me) continue;
+      const event = highFive(me, peer, serverTime);
+      if (event) highFives.push(event);
+    }
+    if (highFives.length) impact({ self: id, room, serverTime, highFives });
   }
+
+  if (channel) channel.onmessage = ({ data }) => {
+    if (typeof data?.id !== "string" || !/^[0-9a-f]{8}$/.test(data.id) || data.id === id) return;
+    const point = cursorPoint(room, data.point);
+    if (point !== undefined) update(data.id, point);
+  };
   return {
-    send,
+    send(point) {
+      if (!channel) return;
+      const safe = cursorPoint(room, point);
+      if (safe === undefined) return;
+      channel.postMessage({ id, point: safe });
+      update(id, safe);
+    },
     close() {
-      send(null);
+      for (const peer of visitors.values()) clearTimeout(peer.expiry);
+      channel?.postMessage({ id, point: null });
       channel?.close();
     },
   };

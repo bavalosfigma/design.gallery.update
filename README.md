@@ -29,11 +29,12 @@ Copy and entries live in `content/site.json`, same shape as the archive: `panel`
 
 ## Canvas cursors
 
-Run `npm run dev` or `npm run build && npm run preview`. Open the same collection in two side-by-side windows and move over the wall. Guests see one another’s cursors. Try panning or switching one window to Auto layout with **Shift+A**. Points on a work follow the image across layouts.
+Run `npm run dev` or `npm run build && npm run preview`. Open the same collection in two side-by-side windows. Move across the wall, pan or switch one window to Auto layout with **Shift+A**. A cursor over an artwork follows the same spot across layouts.
 
-- Up to two designer bots visit visible pieces when you’re alone. One other active cursor leaves room for one bot. With two or more other active cursors, the bots leave. The **Bot** label distinguishes simulated visits from guests. Reduced motion disables bots.
-- Designers come from the work’s `by` and `team` credits and the gallery’s team roster. Bots run locally and never count as visitors.
-- The relay shares a temporary guest ID, collection, tool and coordinates, plus a work ID or grid width for positioning. A cursor disappears on leave or after 12 seconds without activity. The relay stores nothing on disk.
+- Linger by a work for 450 ms or focus it with the keyboard. Its designer glides in and types a note. Open the work for a second note, a reply and a gesture around a detail. The original lines and focal points live in `content/cursor-notes.json`, keyed by work ID.
+- Hold **H** or wiggle your pointer to offer a high-five to a designer. Try it with another visitor by raising both hands near each other on the wall or inside the same artwork.
+- Up to two extra designers visit visible pieces when you’re alone. One other active visitor leaves room for one bot. With two or more other visitors the bots leave. These visits use the work’s credits and team roster, carry a **Bot** label and run locally. Reduced motion disables these visits.
+- The relay shares a temporary guest ID, collection or artwork, cursor tool, position and raised-hand state. The **?** menu lets visitors opt into sharing their city for this page. The browser resolves the city locally using the bundled [GeoNames](https://download.geonames.org/export/dump/) place list. Only the city label leaves the browser. A cursor disappears on leave or after 12 seconds of inactivity. The relay stores nothing on disk.
 
 Run `npm run test:cursors` to check the relay.
 

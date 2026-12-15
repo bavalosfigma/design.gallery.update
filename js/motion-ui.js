@@ -1,4 +1,5 @@
 import { animate, cancelFrame, frame } from "motion";
+import { animate as animateStyles } from "motion/mini";
 
 export { cancelFrame, frame };
 
@@ -13,8 +14,18 @@ export function prefersReducedMotion() {
 const active = new WeakMap();
 
 export function motionTo(target, keyframes, options = {}) {
+  return trackedAnimation(animate, target, keyframes, options);
+}
+
+// Native style animations commit their current frame synchronously on stop.
+// The wall can safely apply a new resting pose in the same event.
+export function motionStyles(element, keyframes, options) {
+  return trackedAnimation(animateStyles, element, keyframes, options);
+}
+
+function trackedAnimation(run, target, keyframes, options) {
   if (target?.nodeType) active.get(target)?.stop();
-  const controls = animate(target, keyframes, options);
+  const controls = run(target, keyframes, options);
   if (target?.nodeType) {
     active.set(target, controls);
     const clear = () => {

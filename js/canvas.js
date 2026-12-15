@@ -129,6 +129,7 @@ export function createGalleryCanvas(
 
   function paint() {
     world.style.transform = `translate3d(${panX}px, ${panY}px, 0)`;
+    if (!root.inert) root.dispatchEvent(new Event("gallery-camera", { bubbles: true }));
   }
 
   function setPan(x, y) {
@@ -271,7 +272,7 @@ export function createGalleryCanvas(
 
   function syncOrganizedPiece(el) {
     const media = el.querySelector(".piece__media");
-    const img = media?.querySelector("img");
+    const img = media?.querySelector(":scope > img");
     if (media) {
       media.style.minHeight = "";
       media.style.height = "";
@@ -286,6 +287,7 @@ export function createGalleryCanvas(
   function applyPiece(el, piece, tween = false) {
     el.style.setProperty("--piece-z", String(piece.z || 1));
     const rot = piece.rot || 0;
+    el.style.setProperty("--cursor-counter-rotation", `${-rot}deg`);
     const transform = `translate3d(${Math.round(piece.x)}px, ${Math.round(piece.y)}px, 0) rotate(${rot}deg)`;
     const width = `${Math.round(piece.w)}px`;
     if (organized) {
@@ -346,7 +348,7 @@ export function createGalleryCanvas(
   }
 
   function clearPieceHovers() {
-    for (const img of world.querySelectorAll(".piece__media img")) {
+    for (const img of world.querySelectorAll(".piece__media > img")) {
       stopMotion(img);
       img.style.transform = "";
     }
@@ -382,7 +384,7 @@ export function createGalleryCanvas(
   function fitScatterHeights() {
     let changed = false;
     for (const piece of pieces) {
-      const img = world.querySelector(`.piece[data-item-id="${CSS.escape(piece.id)}"] img`);
+      const img = world.querySelector(`.piece[data-item-id="${CSS.escape(piece.id)}"] .piece__media > img`);
       if (!img || !(img.naturalWidth > 0)) continue;
       const next = Math.max(1, Math.round(piece.w * (img.naturalHeight / img.naturalWidth)));
       if (Math.abs(next - piece.h) > 1) {
@@ -449,7 +451,10 @@ export function createGalleryCanvas(
     if (frame === "grid") frameOrganized();
     else if (frame === "scatter") frameAll();
     else setPan(panX, panY);
-    if (onScreen) tweenFromScreen(onScreen);
+    if (onScreen) {
+      tweenFromScreen(onScreen);
+      root.dispatchEvent(new CustomEvent("gallery-layout-motion", { bubbles: true, detail: { duration: 520 } }));
+    }
   }
 
   // The pan jumps to the new framing at once, so each piece starts from where it sat on screen
@@ -503,6 +508,7 @@ export function createGalleryCanvas(
       const el = document.createElement("article");
       el.className = "piece";
       el.dataset.itemId = item.id;
+      if (item.insight) el.setAttribute("aria-description", item.insight);
       el.tabIndex = 0;
       const teamPhoto = isTeamPhoto(item);
       el.setAttribute(
@@ -526,7 +532,7 @@ export function createGalleryCanvas(
         </div>
       `;
       applyPiece(el, piece);
-      const img = el.querySelector("img");
+      const img = el.querySelector(".piece__media > img");
       img.addEventListener("error", () => (img.src = publicUrl(item.image)), { once: true });
       el.addEventListener("pointerenter", () => {
         if (
@@ -556,7 +562,7 @@ export function createGalleryCanvas(
     const token = ++refitToken;
     userMoved = false;
     if (organized) return;
-    const images = [...world.querySelectorAll(".piece img")];
+    const images = [...world.querySelectorAll(".piece__media > img")];
     let pending = images.length;
     const finish = () => {
       pending -= 1;
@@ -638,7 +644,7 @@ export function createGalleryCanvas(
 
   function piecesLoaded(timeout) {
     const images = pieceElements()
-      .map((el) => el.querySelector("img"))
+      .map((el) => el.querySelector(".piece__media > img"))
       .filter(Boolean);
     let loaded = images.filter((img) => img.complete).length;
     onIntroProgress?.(loaded, images.length);
@@ -867,6 +873,12 @@ export function createGalleryCanvas(
     },
     setOrganized(next, { animate = true } = {}) {
       setOrganized(Boolean(next), animate);
+    },
+    getStudioSurface() {
+      if (!pieces.length) return null;
+      return {
+        panX, panY, space: organized ? "grid-" + pieces[0].w : "scatter",
+      };
     },
     isOrganized() {
       return organized;

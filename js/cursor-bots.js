@@ -1,118 +1,94 @@
-import { motionTo, stopMotion } from "./motion-ui.js";
+import { addDesignerCursor, removeDesignerCursor } from "./canvas-cursor.js";
+import { slugify } from "./slug.js";
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
-const translate = (x, y) => `translate(${x}px, ${y}px)`;
 
-// Visits are local to the viewer. Pick a credited designer and a visible piece
-// together, so visitors can actually see what the cursor is looking at.
-export function designerVisits({ world, itemsById, team, create, viewport }) {
-  const visits = new Set();
+// Quiet visits borrow the same UI3 reader as an intentional hover. An author
+// arriving on the same piece takes ownership, including during a high-five.
+export function designerVisits(stage, layer, itemsById, team) {
+  const visits = new Map();
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  let peers = 0;
+  let guests = 0;
   let timer;
   let previous;
 
-  function candidates(view) {
-    const choices = [];
-    const occupied = [...visits];
-    for (const piece of world.querySelectorAll(".piece")) {
-      const box = piece.getBoundingClientRect();
-      const x = box.left + box.width / 2;
-      const y = box.top + box.height / 2;
-      if (x < 55 || x > view.right - 55 || y < 80 || y > view.bottom - 65) continue;
-      if (occupied.some((visit) => visit.piece === piece)) continue;
-
-      const item = itemsById.get(piece.dataset.itemId);
-      const names = [item.by, ...(item.team ?? [])].filter(
-        (name) => team.has(name) && !occupied.some((visit) => visit.name === name)
-      );
-      if (names.length) choices.push({ piece, name: pick(names), x, y, width: box.width });
-    }
-    return choices;
+  function remove(piece) {
+    const visit = visits.get(piece);
+    clearTimeout(visit.timeout);
+    visits.delete(piece);
+    if (piece.designerCursor === visit.home) removeDesignerCursor(piece);
   }
 
   function arrive() {
     timer = null;
-    const view = viewport();
-    const options = candidates(view);
-    const fresh = options.filter((entry) => entry.name !== previous);
-    const visit = pick(fresh.length ? fresh : options);
-    if (!visit) return;
+    const view = layer.getBoundingClientRect();
+    const choices = [];
+    const occupied = new Set([...visits.values()].map(({ name }) => name));
+    for (const piece of stage.querySelectorAll(".piece")) {
+      if (piece.designerCursor || piece.matches(":hover, :focus-visible")) continue;
+      const box = piece.getBoundingClientRect();
+      const x = box.left + box.width / 2;
+      const y = box.top + box.height / 2;
+      if (x < 55 || x > view.right - 55 || y < 80 || y > view.bottom - 65) continue;
+      const item = itemsById.get(piece.dataset.itemId);
+      const names = [item.by, ...(item.team ?? [])].filter((name) => team.has(name) && !occupied.has(name));
+      if (names.length) choices.push({ piece, name: pick(names), box });
+    }
+    const fresh = choices.filter(({ name }) => name !== previous);
+    const choice = pick(fresh.length ? fresh : choices);
+    if (!choice) return;
 
-    const { piece, name, x, y } = visit;
+    const { piece, name, box } = choice;
     previous = name;
-    const node = create(name + " · Bot", x, y);
-    node.dataset.bot = "";
-    visit.node = node;
-    visits.add(visit);
-    const origin = world.getBoundingClientRect();
-    const homeX = x - origin.left;
-    const homeY = y - origin.top;
-    const edge = (x < view.right / 2 ? -100 : view.right + 30) - origin.left;
-    const reach = Math.min(42, piece.offsetWidth / 5, piece.offsetHeight / 5);
-    const start = translate(edge, homeY + (Math.random() - 0.5) * 180);
-    const focus = translate(homeX - reach, homeY + reach * 0.4);
-    const detail = translate(homeX + reach, homeY - reach);
-    const pause = translate(homeX + reach * 0.7, homeY - reach * 0.6);
-    const end = translate(homeX + 6, homeY + reach);
-    const flight = motionTo(node, {
-      transform: [start, focus, focus, detail, pause, pause, end, end],
-      opacity: [0, 1, 1, 1, 1, 1, 1, 0],
-    }, {
-      duration: 8 + Math.random() * 5,
-      times: [0, 0.12, 0.32, 0.42, 0.47, 0.72, 0.84, 1],
-      ease: [0.22, 0.6, 0.3, 1],
-    });
-    flight.finished.then(() => {
-      if (visits.delete(visit)) {
-        node.remove();
-        schedule();
+    const media = piece.querySelector(".piece__media");
+    addDesignerCursor(media, { id: slugify(name), name: name + " · Bot" }, piece, media.querySelector(":scope > img"));
+    const home = piece.designerCursor;
+    home.node.dataset.bot = "";
+    home.enter({ x: box.left, y: box.top + box.height / 2 });
+    function leave() {
+      if (home.field.hasAttribute("data-visiting")) {
+        visits.get(piece).timeout = setTimeout(leave, 600);
+        return;
       }
-    }, () => {});
+      remove(piece);
+      schedule();
+    }
+    visits.set(piece, { name, home, timeout: setTimeout(leave, 11000 + Math.random() * 4000) });
     schedule();
   }
 
-  function remove(visit) {
-    visits.delete(visit);
-    stopMotion(visit.node);
-    visit.node.remove();
-  }
-
   function schedule() {
-    const limit = reduced.matches ? 0 : Math.max(0, 2 - peers);
-    while (visits.size > limit) remove(visits.values().next().value);
+    const limit = reduced.matches ? 0 : Math.max(0, 2 - guests);
+    while (visits.size > limit) remove(visits.keys().next().value);
     if (visits.size === limit) {
       clearTimeout(timer);
       timer = null;
     } else if (!timer) {
-      timer = setTimeout(arrive, visits.size ? 2400 + Math.random() * 2200 : 1100);
+      timer = setTimeout(arrive, visits.size ? 3600 + Math.random() * 1600 : 2400);
     }
   }
 
-  function clear() {
-    clearTimeout(timer);
-    timer = null;
-    visits.forEach(remove);
+  function reframe() {
+    const view = layer.getBoundingClientRect();
+    for (const [piece, { home }] of visits) {
+      const box = piece.getBoundingClientRect();
+      if (piece.designerCursor !== home || box.right < 0 || box.left > view.right ||
+          box.bottom < 0 || box.top > view.bottom) remove(piece);
+    }
+    schedule();
   }
 
   reduced.addEventListener("change", schedule);
   schedule();
   return {
+    reframe,
     update(count) {
-      peers = count;
-      schedule();
-    },
-    reframe() {
-      const view = viewport();
-      for (const visit of visits) {
-        const box = visit.piece.getBoundingClientRect();
-        if (box.right < 0 || box.left > view.right || box.bottom < 0 || box.top > view.bottom ||
-            Math.abs(box.width - visit.width) > 1) remove(visit);
-      }
+      guests = count;
       schedule();
     },
     close() {
-      clear();
+      clearTimeout(timer);
+      for (const piece of visits.keys()) remove(piece);
       reduced.removeEventListener("change", schedule);
     },
   };

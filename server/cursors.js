@@ -2,27 +2,13 @@ import { randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import { WebSocket, WebSocketServer } from "ws";
+import { LEASE_MS, cursorPoint, highFive, visitor } from "../js/cursor-contact.js";
 
-const LEASE_MS = 12_000;
-const TOOLS = new Set(["DEFAULT", "HAND", "HAND_CLOSED"]);
-
-// Only relay coordinates and the tool. Identity comes from the connection.
 function parseUpdate(data) {
   const { room, point } = JSON.parse(data);
-  if (typeof room !== "string" || !/^[\w:-]{1,160}$/.test(room)) return;
-  if (point === null) return { room, point };
-
-  const { x, y, tool, work } = point;
-  if (!Number.isFinite(x) || !Number.isFinite(y) || !TOOLS.has(tool)) return;
-  if (work !== undefined) {
-    if (typeof work !== "string" || !/^[\w.-]{1,200}$/.test(work)) return;
-    if (x < 0 || x > 1 || y < 0 || y > 1) return;
-    return { room, point: { x, y, tool, work } };
-  }
-  const gridWidth = point.gridWidth ?? 0;
-  if (!Number.isInteger(gridWidth) || gridWidth < 0 || gridWidth > 32768) return;
-  if (Math.abs(x) > 1e6 || Math.abs(y) > 1e6) return;
-  return { room, point: { x, y, tool, gridWidth } };
+  if (typeof room !== "string" || !/^(?:[\w:-]{1,160}|artwork\/[\w.-]{1,250})$/.test(room)) return;
+  const safe = cursorPoint(room, point);
+  if (safe !== undefined) return { room, point: safe };
 }
 
 function send(socket, payload) {
@@ -47,8 +33,21 @@ export function attachCursors(httpServer, allowedOrigin) {
     const { id, room } = socket;
     if (!point && !socket.point) return;
     socket.point = point;
+    const now = Date.now();
+    const message = { id, room, point: visitor(point) };
+    const highFives = [];
     for (const peer of clients) {
-      if (peer !== socket && peer.room === room) send(peer, { id, room, point });
+      if (peer === socket || peer.room !== room) continue;
+      send(peer, message);
+      if (point && (!peer.point || now - peer.updated >= LEASE_MS)) continue;
+      const event = highFive(socket, peer, now);
+      if (event) highFives.push(event);
+    }
+    // Send the palm update first so each browser can find both hands.
+    if (highFives.length) {
+      for (const peer of clients) {
+        if (peer.room === room) send(peer, { room, serverTime: now, highFives });
+      }
     }
   }
 
@@ -82,8 +81,8 @@ export function attachCursors(httpServer, allowedOrigin) {
         publish(socket, null);
         socket.room = room;
         for (const peer of clients) {
-          if (peer !== socket && peer.room === room && peer.point) {
-            send(socket, { room, id: peer.id, point: peer.point });
+          if (peer !== socket && peer.room === room && peer.point && now - peer.updated < LEASE_MS) {
+            send(socket, { room, id: peer.id, point: visitor(peer.point) });
           }
         }
       }

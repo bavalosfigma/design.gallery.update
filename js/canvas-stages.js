@@ -63,6 +63,9 @@ export function createCanvasStages(root, { onOpenItem, onOpenPerson, onClear, on
       }
       return stage.canvas.setCollection(items, { ...options, organized: options.organized ?? preferOrganized });
     },
+    getStudioSurface() {
+      return active?.canvas.getStudioSurface();
+    },
     setFocus(focus) {
       active?.canvas.setFocus(focus);
     },
