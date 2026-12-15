@@ -1,7 +1,9 @@
 import { LEASE_MS, cursorPoint, highFive, visitor } from "./cursor-contact.js";
+import { joinFigmaRoom } from "./figma-room.js";
 
 // The relay assigns transient identities. No names or simulated cursors go on the wire.
 export function joinCursorRoom(room, { identify, receive, reset, impact }) {
+  if (import.meta.env.MODE === "cms") return joinFigmaRoom(room, { identify, receive, reset, impact });
   const endpoint = import.meta.env.CURSOR_ENDPOINT;
   if (!endpoint) return localRoom(room, identify, receive, impact);
 

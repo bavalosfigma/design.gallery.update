@@ -115,6 +115,11 @@ export function initViewerCursor(canvasRoot) {
   document.addEventListener('pointercancel',hide,true);
   document.addEventListener('pointerout',event => { if (!event.relatedTarget) hide(); });
   document.addEventListener('keydown',event => {
+    if (node.classList.contains('speaking')) {
+      node.hidden = false;
+      syncNativeCursor();
+      return;
+    }
     if (event.key.toLowerCase() === 'h' && !event.ctrlKey && !event.metaKey && !event.altKey &&
         !event.shiftKey && node.hasAttribute('data-high-five-area')) return;
     hide();

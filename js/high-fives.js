@@ -436,6 +436,7 @@ export function createHighFives(root, layer, peers, ensureGuideAt, onChange) {
     }
     enter(next);
     orient(viewer, x);
+    if (viewer.classList.contains('speaking')) return;
     for (const sample of event.getCoalescedEvents?.() || []) trackWiggle(sample);
     trackWiggle(event);
   }

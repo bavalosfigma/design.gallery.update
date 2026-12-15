@@ -1,3 +1,4 @@
+import { onCursorChatStart, startScriptedChat } from "./scripted-chat.js";
 import {
   addDesignerCursor, removeDesignerCursor, artworkProximity, NOTE_ENTER_RADIUS, NOTE_LEAVE_RADIUS,
 } from "./canvas-cursor.js";
@@ -18,6 +19,7 @@ const LINGER_RADIUS = 8;
 export function createCollectionGuides(root, itemsById, { wall = false } = {}) {
   const workSelector = wall ? ".canvas__stage.is-active .piece[data-item-id]" : "[data-item-id]:not([inert])";
   let active = null;
+  let author = null;
   let focusedWork = null;
   let pointer = null;
   let frame = 0;
@@ -26,7 +28,12 @@ export function createCollectionGuides(root, itemsById, { wall = false } = {}) {
 
   // The wall lends an individual piece to high-fives. A profile lends its current thumbnail.
   function region() { return wall ? active : root; }
-  function guide() { return region()?.designerCursor; }
+  // A quiet hover can share a piece with an independent ambient visitor.
+  function releaseAuthor() {
+    if (author && region()?.designerCursor === author) removeDesignerCursor(region());
+    author = null;
+  }
+  onCursorChatStart(releaseAuthor);
 
   function cancelLeave() {
     clearTimeout(leaveTimer);
@@ -40,7 +47,7 @@ export function createCollectionGuides(root, itemsById, { wall = false } = {}) {
 
   function clear() {
     cancelLeave();
-    if (active) removeDesignerCursor(region());
+    releaseAuthor();
     active = null;
   }
 
@@ -56,14 +63,20 @@ export function createCollectionGuides(root, itemsById, { wall = false } = {}) {
   function show(work, point, { speak = true, pinned = false } = {}) {
     cancelLinger();
     cancelLeave();
-    if (active !== work || !guide()) {
+    // Remember even silent choices until the visitor actually leaves this work.
+    if (active !== work) {
       clear();
       active = work;
-      addAuthorGuide(artworkFor(work), itemsById.get(work.dataset.itemId), region());
+      const item = itemsById.get(work.dataset.itemId);
+      if (speak && startScriptedChat(item?.insight)) {
+        author = addAuthorGuide(artworkFor(work), item, region());
+      }
     }
-    const home = guide();
-    home?.enter(point);
-    if (speak) home?.explain(point, { pinned });
+    if (!speak && !author) {
+      author = addAuthorGuide(artworkFor(work), itemsById.get(work.dataset.itemId), region(), "");
+    }
+    author?.enter(point);
+    if (speak) author?.explain(point, { pinned });
     return region();
   }
 
@@ -114,7 +127,7 @@ export function createCollectionGuides(root, itemsById, { wall = false } = {}) {
 
   function update() {
     frame = 0;
-    if (guide()?.field.hasAttribute("data-visiting")) return;
+    if (author?.field.hasAttribute("data-visiting")) return;
     if (focusedWork && !pointer) {
       const box = artworkFor(focusedWork)?.getBoundingClientRect();
       const area = visibleArea();
@@ -134,13 +147,13 @@ export function createCollectionGuides(root, itemsById, { wall = false } = {}) {
       return waitForLinger(work);
     }
     cancelLinger();
-    const home = guide();
-    if (!home) return;
+    const home = author;
+    if (!home) return clear();
     home.explain(pointer);
     if (artworkProximity(home.artwork, pointer)?.distance <= NOTE_LEAVE_RADIUS) cancelLeave();
     else if (!leaveTimer) leaveTimer = setTimeout(() => {
       leaveTimer = 0;
-      if (!guide()?.field.hasAttribute("data-visiting")) clear();
+      if (!author?.field.hasAttribute("data-visiting")) clear();
     }, 170);
   }
 
@@ -150,7 +163,7 @@ export function createCollectionGuides(root, itemsById, { wall = false } = {}) {
 
   function follow(event) {
     if (!event.isPrimary || event.pointerType === "touch" || event.buttons) return;
-    if (focusedWork) guide()?.dismiss();
+    if (focusedWork) author?.dismiss();
     focusedWork = null;
     pointer = { x: event.clientX, y: event.clientY };
     schedule();

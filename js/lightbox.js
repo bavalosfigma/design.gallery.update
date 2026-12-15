@@ -1,3 +1,4 @@
+import { onCursorChatStart, startScriptedChat } from "./scripted-chat.js";
 import { playCloseClick } from "./click.js";
 import { motionTo, prefersReducedMotion, stopMotion } from "./motion-ui.js";
 import { publicUrl } from "./public-url.js";
@@ -148,6 +149,22 @@ export function createLightbox(root, { onClose, addGuide, removeGuide }) {
   let phase = "closed";
   let parked = null;
   let activationPoint = null;
+
+  function endVisit() {
+    removeVisitors?.();
+    removeVisitors = null;
+    removeGuide?.(root);
+    root.removeAttribute("aria-description");
+  }
+  onCursorChatStart(endVisit);
+
+  // A quiet artwork still answers an explicit high five.
+  document.addEventListener("studio-palm", () => {
+    if (phase !== "open" || root.designerCursor) return;
+    if (document.querySelector('.viewer-pointer[data-high-five-area="detail"][data-palm-raised]')) {
+      addGuide?.(guideHost, currentItem, root, "");
+    }
+  });
 
   document.addEventListener("pointerdown", (event) => {
     activationPoint = { x: event.clientX, y: event.clientY };
@@ -367,7 +384,6 @@ export function createLightbox(root, { onClose, addGuide, removeGuide }) {
     const restoreFocus = root.contains(document.activeElement);
     const followedLink = Boolean(document.activeElement?.closest?.("a[href]"));
     restoreParked();
-    removeGuide?.(root);
     guideHost.hidden = true;
     root.classList.remove("is-open", "is-fade");
     snapChrome();
@@ -385,13 +401,20 @@ export function createLightbox(root, { onClose, addGuide, removeGuide }) {
   }
 
   function finishOpen() {
+    if (phase === "open") return;
     phase = "open";
+    // Keep the live presence layer available on every artwork.
     guideHost.hidden = false;
-    const box = guideHost.getBoundingClientRect();
-    const point = activationPoint ?? { x: box.left, y: box.top + box.height / 2 };
-    root.designerCursor?.enter(point);
-    approach(point, true);
-    if (!removeVisitors && currentItem) removeVisitors = showArtworkVisitors(guideHost, currentItem);
+    if (startScriptedChat(currentItem.clickInsight)) {
+      addGuide?.(guideHost, currentItem, root, currentItem.clickInsight);
+      const description = [currentItem.clickInsight, visitorReply(currentItem)].filter(Boolean).join(" ");
+      root.setAttribute("aria-description", description);
+      const box = guideHost.getBoundingClientRect();
+      const point = activationPoint ?? { x: box.left, y: box.top + box.height / 2 };
+      root.designerCursor?.enter(point);
+      approach(point, true);
+      removeVisitors = showArtworkVisitors(guideHost, currentItem);
+    }
     root.dispatchEvent(new Event("gallery-detail-ready"));
   }
 
@@ -466,17 +489,12 @@ export function createLightbox(root, { onClose, addGuide, removeGuide }) {
     }
 
     settleNow();
-    removeVisitors?.();
-    removeVisitors = null;
+    endVisit();
     currentId = item.id;
     currentItem = item;
     guideHost.dataset.studioArtwork = item.id;
     phase = "opening";
     guideHost.hidden = true;
-    addGuide?.(guideHost, item, root, item.clickInsight);
-    const description = [item.clickInsight, visitorReply(item)].filter(Boolean).join(" ");
-    if (description) root.setAttribute("aria-description", description);
-    else root.removeAttribute("aria-description");
     details.innerHTML = renderItemDetails(item, contributor, uploads);
     root.setAttribute("aria-label", item.title);
     root.classList.remove("is-fade");
@@ -486,8 +504,7 @@ export function createLightbox(root, { onClose, addGuide, removeGuide }) {
 
   function hide({ fade = false } = {}) {
     if (phase === "closed" || phase === "closing") return;
-    removeVisitors?.();
-    removeVisitors = null;
+    endVisit();
     const my = ++token;
     const id = currentId;
     if (root.hidden || !parked?.img || !root.classList.contains("is-open")) {
@@ -496,7 +513,6 @@ export function createLightbox(root, { onClose, addGuide, removeGuide }) {
     }
 
     phase = "closing";
-    root.designerCursor?.dismiss();
     guideHost.hidden = true;
     root.classList.remove("is-open");
     fadeChrome(false);

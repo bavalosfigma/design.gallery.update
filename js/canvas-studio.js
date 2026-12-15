@@ -1,6 +1,7 @@
 import { ui3Cursors } from "./canvas-cursor.js";
 import { artworkFrame } from "./designer-note.js";
 import { joinCursorRoom } from "./cursor-room.js";
+import { createCursorChat, displayChat } from "./cursor-chat.js";
 import { designerVisits } from "./cursor-bots.js";
 
 function mediaFrame(piece) {
@@ -22,6 +23,8 @@ export function initCanvasStudio(root, camera, { layer, peers, highFives }, item
   let collection, connection, shownRoom, visits;
   let frame, timer, settled, last = 0;
   let away = false;
+
+  const chat = createCursorChat(() => Boolean(localPresence(geometry())), schedule);
 
   function geometry() {
     if (document.hidden || away || app.classList.contains("is-intro")) return null;
@@ -108,6 +111,8 @@ export function initCanvasStudio(root, camera, { layer, peers, highFives }, item
         : { ...raw, region: "away", raised: false };
       highFives.updatePeer(node, entry.visitor);
       if (!p) { entry.motion = null; continue; }
+      node.toggleAttribute("data-left", p.x > view.width - (raw.chat ? 260 : 180));
+      node.toggleAttribute("data-above", p.y > view.height - (raw.chat ? 128 : 55));
       if (!reposition && motion && motion.x === p.x && motion.y === p.y) continue;
       const dx = motion ? p.x - motion.x : 0, dy = motion ? p.y - motion.y : 0;
       const distance = Math.hypot(dx, dy);
@@ -118,8 +123,6 @@ export function initCanvasStudio(root, camera, { layer, peers, highFives }, item
       node.style.setProperty("--peer-travel", Math.round(duration) + "ms");
       node.style.setProperty("--peer-ease", continuing ? "linear" : "cubic-bezier(.18,.62,.36,1)");
       node.style.transform = `translate(${p.x}px,${p.y}px)`;
-      node.toggleAttribute("data-left", p.x > view.width - 180);
-      node.toggleAttribute("data-above", p.y > view.height - 55);
       entry.motion = { ...p, dx, dy, at: now };
     }
   }
@@ -142,6 +145,9 @@ export function initCanvasStudio(root, camera, { layer, peers, highFives }, item
       entry = { node, color, label, motion: null };
       peers.set(id, entry);
       visits?.update(peers.size);
+    }
+    if (point.chat !== entry.raw?.chat || point.typing !== entry.raw?.typing) {
+      displayChat(entry.node, point.chat, point.typing);
     }
     entry.raw = point;
     entry.label.textContent = point.location || "";
@@ -168,6 +174,7 @@ export function initCanvasStudio(root, camera, { layer, peers, highFives }, item
 
   function enterView(view) {
     if (shownRoom === view?.room) return;
+    chat.close();
     connection?.close();
     visits?.close();
     visits = connection = null;
@@ -194,7 +201,7 @@ export function initCanvasStudio(root, camera, { layer, peers, highFives }, item
     last = performance.now();
     const point = localPresence(view);
     const data = document.documentElement.dataset;
-    connection.send(point && { ...point, tool: data.cursorTool || "DEFAULT", city: data.cursorLocation });
+    connection.send(point && { ...point, tool: data.cursorTool || "DEFAULT", city: data.cursorLocation, ...chat.presence() });
     if (point?.palm) timer = setTimeout(publish, 1000);
   }
 
@@ -214,6 +221,7 @@ export function initCanvasStudio(root, camera, { layer, peers, highFives }, item
   function hidePointer() {
     if (!pointer.active) return;
     pointer.active = false;
+    chat.close();
     schedule();
   }
 

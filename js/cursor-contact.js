@@ -2,6 +2,12 @@
 export const LEASE_MS = 12_000;
 const TOOLS = new Set(["DEFAULT", "PEN", "HAND", "HAND_CLOSED", "CLICK", "TEXT"]);
 
+export function cursorText(value) {
+  if (typeof value !== "string") return "";
+  // Allow international text and emoji, but no embedded control or direction overrides.
+  return Array.from(value.replace(/[\p{Cc}\p{Cs}\u2028-\u202e\u2066-\u2069]/gu, "")).slice(0, 52).join("");
+}
+
 function cursorCity(value) {
   if (typeof value !== "string") return null;
   const city = value.trim();
@@ -24,6 +30,7 @@ export function cursorPoint(room, point) {
   } else if (!/^[\w:-]{1,160}$/.test(space)) return;
   if (work != null && (!finitePoint(work) || typeof work.id !== "string" || !/^[\w.-]{1,250}$/.test(work.id))) return;
 
+  const chat = cursorText(point.chat);
   let palm = null;
   if (point.palm) {
     const { width, height, workWidth, workHeight } = point.palm;
@@ -33,6 +40,7 @@ export function cursorPoint(room, point) {
   }
   return {
     space, x, y, tool, palm, city: cursorCity(point.city),
+    ...(chat && { chat, typing: point.typing === true }),
     work: work ? { id: work.id, x: work.x, y: work.y } : null,
   };
 }
@@ -44,6 +52,7 @@ function position({ space, x, y, work }) {
 export function visitor(point) {
   return point && {
     ...position(point), tool: point.tool, location: point.city,
+    ...(point.chat && { chat: point.chat, typing: point.typing }),
     region: "poster", raised: Boolean(point.palm),
   };
 }
