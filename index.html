@@ -157,9 +157,17 @@
                 <kbd class="canvas__key">T</kbd>
               </button>
             </li>
-            <li id="canvas-team-layout-key" hidden>
-              <span class="canvas__keys-label">Team layout</span>
-              <kbd class="canvas__key">2</kbd>
+            <li hidden>
+              <button
+                type="button"
+                class="canvas__keys-action"
+                id="canvas-team-layout-toggle"
+                aria-pressed="false"
+                aria-keyshortcuts="2"
+              >
+                <span class="canvas__keys-label">Team layout</span>
+                <kbd class="canvas__key">2</kbd>
+              </button>
             </li>
             <li>
               <span class="canvas__keys-label">V2 Expansion</span>
@@ -185,7 +193,8 @@
         </div>
         <div class="canvas__stages" id="canvas-stages"></div>
         <section class="team-list" data-canvas-control id="team-list" aria-label="Team" hidden>
-          <ul class="team-list__rows"></ul>
+          <div class="team-list__wall" hidden></div>
+          <ul class="team-list__rows" hidden></ul>
         </section>
         <section class="thoughts" data-canvas-control id="thoughts" aria-label="Thoughts" hidden>
           <ul class="thoughts__cards"></ul>
