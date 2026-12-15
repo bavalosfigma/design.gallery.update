@@ -60,7 +60,9 @@ export function createCanvasStages(root, { onOpenItem, onOpenPerson, onClear, on
       for (const other of stages.values()) setActive(other, other === stage);
       prune();
       if (!fresh) {
-        if (stage.options.organized === undefined) stage.canvas.setOrganized(preferOrganized, { animate: false });
+        if (!stage.canvas.isTimeline() && stage.options.organized === undefined) {
+          stage.canvas.setOrganized(preferOrganized, { animate: false });
+        }
         return Promise.resolve();
       }
       return stage.canvas.setCollection(items, { ...options, organized: options.organized ?? preferOrganized });

@@ -19,6 +19,7 @@
 }
 .ui3-cursor[data-palm-idle] .high-five-palm { transform: scale(.7); transition: transform 1s ease; }
 .ui3-cursor[data-clapping] .high-five-wave, .viewer-pointer:not([data-high-five-area]) .high-five-palm { visibility: hidden; }
+.ui3-cursor[data-clapping="left"] .cursor-flag { left: auto; right: 10px; }
 .high-five-wave {
   transform: translateY(-32px) rotate(-45deg);
   transform-origin: bottom center;
