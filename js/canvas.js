@@ -9,6 +9,7 @@ import { animate } from "motion";
 import { playClick } from "./click.js";
 import { EASE, motionTo, prefersReducedMotion, stopMotion } from "./motion-ui.js";
 import { createZoom } from "./canvas-zoom.js";
+import { layoutTimeline, drawTimeline } from "./canvas-timeline.js";
 
 const DRAG_THRESHOLD = 6;
 const GRID_MIN_CELL = 168;
@@ -32,6 +33,7 @@ export function createGalleryCanvas(
   let panY = 0;
   let scale = 1;
   let scatter = null;
+  let timeline = null;
   let selectedId = null;
   let relatedIds = new Set();
   let tracking = false;
@@ -82,7 +84,7 @@ export function createGalleryCanvas(
 
   function screenSize() {
     const view = root.getBoundingClientRect();
-    if (organized) return { width: restingViewWidth(view), height: view.height };
+    if (organized || timeline) return { width: restingViewWidth(view), height: view.height };
     const panel = document.querySelector("#panel");
     let width = view.width;
     if (panel) {
@@ -101,6 +103,7 @@ export function createGalleryCanvas(
   }
 
   function contentBounds() {
+    if (timeline) return timeline.bounds;
     let minX = Infinity;
     let minY = Infinity;
     let maxX = -Infinity;
@@ -461,17 +464,17 @@ export function createGalleryCanvas(
     else frameAll();
   }
 
-  function placeCollection({ animate = false, frame = "keep" } = {}) {
+  function placeCollection({ animate = false, frame = "keep", layout } = {}) {
     if (!items.length) return;
     const tween = animate && !prefersReducedMotion();
     const onScreen = tween
       ? new Map(pieces.map((piece) => [piece.id, { x: (piece.x + panX) * scale, y: (piece.y + panY) * scale, w: piece.w * scale, rot: piece.rot || 0 }]))
       : null;
     // Preserve the original view when leaving an alternate layout.
-    const resume = !organized && scatter;
-    scale = resume ? scatter.scale : 1;
+    const resume = layout ?? (!organized && scatter);
+    scale = resume ? resume.scale : 1;
     if (resume) {
-      pieces = scatter.pieces;
+      pieces = resume.pieces;
       userMoved = true;
     } else {
       bindPieces(organized ? layoutGrid(items, gridMetrics()) : layoutPieces(items, { maxHeight: collection.maxHeight }));
@@ -479,7 +482,7 @@ export function createGalleryCanvas(
     }
     syncOrganizeButton(animate);
     paintPieces(false);
-    if (resume) setPan(scatter.panX, scatter.panY);
+    if (resume) setPan(resume.panX, resume.panY);
     else if (frame === "grid") frameOrganized();
     else if (frame === "scatter") frameAll();
     else setPan(panX, panY);
@@ -722,7 +725,36 @@ export function createGalleryCanvas(
     await animatePiecesIn();
   }
 
+  function toggleTimeline(animate = true) {
+    if (!items.length || collection.plain) return;
+    cancelInteraction();
+    clearPieceHovers();
+    refitToken += 1;
+    if (timeline) {
+      const { previous, line } = timeline;
+      timeline = null;
+      line.remove();
+      organized = previous.organized;
+      placeCollection({ animate, layout: previous });
+      return;
+    }
+
+    const aspects = new Map();
+    for (const el of pieceElements()) {
+      const img = el.querySelector("img");
+      if (img?.naturalHeight) aspects.set(el.dataset.itemId, img.naturalWidth / img.naturalHeight);
+    }
+    timeline = layoutTimeline(items, aspects);
+    timeline.previous = { organized, pieces, panX, panY, scale };
+    timeline.line = drawTimeline(world, timeline);
+    organized = false;
+    const view = screenSize();
+    const fit = Math.min(1.1, view.width / 410, Math.max(0.6, (view.height - 128) / 434));
+    placeCollection({ animate, layout: { pieces: timeline.pieces, panX: 52, panY: 0, scale: fit } });
+  }
+
   function setOrganized(next, animate = true) {
+    if (timeline) toggleTimeline(false);
     if (next === organized) return;
     cancelInteraction();
     if (next) scatter = { pieces, panX, panY, scale };
@@ -863,6 +895,12 @@ export function createGalleryCanvas(
 
   root.addEventListener("dragstart", (event) => event.preventDefault());
 
+  root.addEventListener("focusin", (event) => {
+    if (!timeline || !event.target.matches(".piece:focus-visible")) return;
+    const piece = pieceById(event.target.dataset.itemId);
+    if (piece && !isVisible(piece, 0)) panToPiece(piece, true);
+  });
+
   root.addEventListener(
     "wheel",
     (event) => {
@@ -904,6 +942,8 @@ export function createGalleryCanvas(
 
   return {
     cancelInteraction,
+    toggleTimeline,
+    isTimeline() { return Boolean(timeline); },
     setCollection(items, options = {}) {
       stopInertia();
       return swapCollection(items, options);
@@ -931,7 +971,7 @@ export function createGalleryCanvas(
     getStudioSurface() {
       if (!pieces.length) return null;
       return {
-        panX, panY, scale, space: organized ? "grid-" + pieces[0].w : "scatter",
+        panX, panY, scale, space: timeline ? "timeline" : organized ? "grid-" + pieces[0].w : "scatter",
       };
     },
     isOrganized() {

@@ -111,7 +111,7 @@ export function createHighFives(root, layer, peers, ensureGuideAt, onChange) {
   }
   const wallStage = {
     region: root, layer, networked: true,
-    available: () => !root.closest("[inert], [data-section]") && !document.querySelector('#lightbox:not([hidden])'),
+    available: () => !viewer.hidden && !root.closest("[inert], [data-section]") && !document.querySelector('#lightbox:not([hidden])'),
     offerHighFive(point) {
       if (!point) {
         wallPartner?.offerHighFive(null);
@@ -150,7 +150,7 @@ export function createHighFives(root, layer, peers, ensureGuideAt, onChange) {
   }
   const detailStage = {
     region: detail, layer: designerLayer, networked: true,
-    available: () => detail && !detail.hidden && !detail.querySelector('.lightbox__guide-host').hidden,
+    available: () => detail && !detail.hidden && detail.querySelector('.lightbox__guide-host')?.hidden === false,
     aim: aimDetail,
     offerHighFive(hand) {
       if (hand && !detailPartner?.available()) aimDetail(hand);
@@ -191,7 +191,7 @@ export function createHighFives(root, layer, peers, ensureGuideAt, onChange) {
     const wave = element('span', 'high-five-wave');
     wave.append(image(sprite));
     palm.append(wave);
-    node.append(palm);
+    node.querySelector('.cursor-flag').before(palm);
   }
   function show(node, up) {
     if (up) prepare(node);
@@ -310,7 +310,9 @@ export function createHighFives(root, layer, peers, ensureGuideAt, onChange) {
     const impact = pose(side * 10, 0, 0, 2);
     effect.append(hand);
     inFlight.set(node, (inFlight.get(node) || 0) + 1);
-    node.setAttribute('data-clapping', '');
+    // Separate labels when two hands meet, keeping the left label on screen.
+    const roomOnLeft = node.getBoundingClientRect().left > node.querySelector('.cursor-flag').offsetWidth + 12;
+    node.dataset.clapping = !right && roomOnLeft ? 'left' : 'right';
     function finish() {
       hand.remove();
       const count = inFlight.get(node) - 1;
@@ -456,6 +458,11 @@ export function createHighFives(root, layer, peers, ensureGuideAt, onChange) {
   document.addEventListener('pointercancel', exit, true);
   document.addEventListener('pointerout',event => { if (!event.relatedTarget && inside) exit(); },true);
   document.addEventListener('keydown', event => {
+    // Navigation can put a new canvas under a stationary cursor.
+    if (!inside && mouseKnown && !viewer.hidden && event.key.toLowerCase() === 'h' &&
+        !root.querySelector('.is-panning') && stageAt(document.elementFromPoint(x,y)) === wallStage) {
+      enter(wallStage);
+    }
     if (!inside) return;
     if (event.key.toLowerCase() !== 'h' || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey ||
         event.target.closest?.('input,textarea,select,[contenteditable="true"]')) { reset(); return; }
@@ -504,5 +511,5 @@ export function createHighFives(root, layer, peers, ensureGuideAt, onChange) {
   function presence() {
     return raised && !invitationAnswered && stage?.networked ? {width:stage.layer.clientWidth, height:stage.layer.clientHeight} : null;
   }
-  return {presence, updatePeer, receive};
+  return {presence, updatePeer, receive, exit};
 }

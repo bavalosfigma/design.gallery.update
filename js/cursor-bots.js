@@ -47,8 +47,8 @@ export function designerVisits({ world, itemsById, team, create, viewport }) {
     visit.y = point.top + point.height / 2;
     visit.node.toggleAttribute("data-left", visit.x > box.right - visit.node.lastElementChild.offsetWidth - 36);
     visit.node.toggleAttribute("data-above", visit.y > box.bottom - 52);
-    visit.node.style.left = visit.x - box.left + "px";
-    visit.node.style.top = visit.y - box.top + "px";
+    visit.anchor.style.left = visit.x - box.left + "px";
+    visit.anchor.style.top = visit.y - box.top + "px";
   }
 
   function arrive() {
@@ -68,10 +68,18 @@ export function designerVisits({ world, itemsById, team, create, viewport }) {
     const node = create(label);
     node.dataset.bot = "";
     node.title = "Simulated visit · " + label;
+    // Keep the reading position on the artwork while the cursor flies
+    // over to return a high-five. Resume the visit when it docks.
+    const anchor = document.createElement("span");
+    anchor.className = "studio-visit-anchor";
+    anchor.dataset.color = node.dataset.color;
+    node.before(anchor);
+    anchor.append(node);
+    visit.anchor = anchor;
     visit.node = node;
     visit.city = city;
     visits.add(visit);
-    position(visit, node.parentElement.getBoundingClientRect());
+    position(visit, view);
 
     // Animate small offsets around the artwork. The anchor follows pan and
     // zoom independently, so labels stay at screen size.
@@ -81,17 +89,27 @@ export function designerVisits({ world, itemsById, team, create, viewport }) {
     const focus = translate(side * reach, reach * 0.4);
     const detail = translate(-side * reach * 0.65, -reach);
     const end = translate(-side * reach, -reach * 0.4);
-    const flight = motionTo(node, {
+    const flight = motionTo(anchor, {
       transform: [start, focus, focus, detail, detail, end],
-      opacity: [0, 1, 1, 1, 1, 0],
+      opacity: [0, 1, 1, 1, 1, 1],
     }, {
       duration: 7 + Math.random() * 3,
       times: [0, 0.12, 0.38, 0.54, 0.85, 1],
       ease: [0.22, 0.6, 0.3, 1],
     });
+    anchor.designerCursor = {
+      node, anchor, field: anchor,
+      onVisit(active) {
+        if (active) flight.pause();
+        else if (visits.has(visit)) {
+          position(visit, viewport());
+          flight.play();
+        }
+      },
+    };
     flight.finished.then(() => {
       if (visits.delete(visit)) {
-        node.remove();
+        anchor.remove();
         schedule();
       }
     }, () => {});
@@ -100,8 +118,9 @@ export function designerVisits({ world, itemsById, team, create, viewport }) {
 
   function remove(visit) {
     visits.delete(visit);
-    stopMotion(visit.node);
-    visit.node.remove();
+    visit.anchor.designerCursor.partner?.dock();
+    stopMotion(visit.anchor);
+    visit.anchor.remove();
   }
 
   function schedule() {
@@ -125,6 +144,15 @@ export function designerVisits({ world, itemsById, team, create, viewport }) {
   reduced.addEventListener("change", schedule);
   schedule();
   return {
+    nearest(x, y) {
+      let nearest, distance = Infinity;
+      for (const { anchor } of visits) {
+        const tip = anchor.getBoundingClientRect();
+        const d = Math.hypot(tip.x - x, tip.y - y);
+        if (d < distance) { nearest = anchor; distance = d; }
+      }
+      return nearest;
+    },
     update(count) {
       peers = count;
       schedule();
@@ -132,7 +160,7 @@ export function designerVisits({ world, itemsById, team, create, viewport }) {
     reframe() {
       const view = viewport();
       for (const visit of visits) {
-        position(visit, visit.node.parentElement.getBoundingClientRect());
+        position(visit, view);
         if (visit.piece.hidden || visit.x < 40 || visit.x > view.right - 40 ||
             visit.y < 48 || visit.y > view.bottom - 46) remove(visit);
       }
