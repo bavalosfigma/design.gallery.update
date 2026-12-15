@@ -383,19 +383,17 @@ function onTeamWall() {
 
 function syncTeamLayout({ coverTransition = false } = {}) {
   const teamWall = onTeamWall();
-  if (!teamWall && !coverTransition) teamLayout = "photos";
-
   const listLayout = teamLayout === "wall" || teamLayout === "table";
   const showList = (teamWall && listLayout) || coverTransition;
   if (showList) teamList.setMode(teamLayout);
   teamList.setVisible(showList);
-  canvasRoot.dataset.teamLayout = teamWall || coverTransition ? teamLayout : "";
+  if (teamWall) canvasRoot.dataset.teamLayout = teamLayout;
+  else if (!coverTransition) delete canvasRoot.dataset.teamLayout;
 
   syncTeamLayoutKeybind();
 }
 
 function settleTeamLayoutAfterPersonNav() {
-  teamLayout = "photos";
   teamList.setVisible(false);
   delete canvasRoot.dataset.teamLayout;
 }
