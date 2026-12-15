@@ -39,6 +39,8 @@ jobs:
 
       - name: Install and build
         working-directory: gallery
+        env:
+          VITE_CURSOR_URL: ${{ vars.VITE_CURSOR_URL }}
         run: npm ci && npm run build:pages
 
       - name: Upload Pages artifact
