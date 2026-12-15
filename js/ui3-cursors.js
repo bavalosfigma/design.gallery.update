@@ -78,7 +78,7 @@ export function initViewerCursor(canvasRoot) {
     if (!(target instanceof Element)) return 'DEFAULT';
     if (!event.buttons) holding = false;
     const canvas = canvasRoot.contains(target) && !target.closest('[data-canvas-control]');
-    if (canvas && (canvasRoot.classList.contains('is-panning') || !target.closest('button,a'))) return event.buttons === 1 ? 'HAND_CLOSED' : 'HAND';
+    if (canvas && (target.closest('.is-panning, .is-holding') || !target.closest('button,a'))) return event.buttons === 1 ? 'HAND_CLOSED' : 'HAND';
     if (event.type === 'pointerdown' && event.button === 0 && target.closest(grabbable)) holding = true;
     if (holding) return 'HAND_CLOSED';
     if (target.closest(grabbable)) return 'HAND';

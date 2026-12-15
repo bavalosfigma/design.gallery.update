@@ -24,7 +24,7 @@ export function designerVisits(stage, layer, itemsById, team) {
   function arrive() {
     timer = null;
     if (!stage.isConnected || stage.inert) return;
-    if (stage.matches(".is-panning, .is-swapping")) return schedule();
+    if (stage.matches(".is-panning, .is-swapping, .is-revealing, .is-holding")) return schedule();
     const view = layer.getBoundingClientRect();
     const choices = [];
     const occupied = new Set([previous]);
@@ -39,7 +39,7 @@ export function designerVisits(stage, layer, itemsById, team) {
     }
     for (const label of layer.querySelectorAll(".cursor-location")) occupied.add(label.textContent);
     for (const piece of stage.querySelectorAll(".piece")) {
-      if (piece.designerCursor || piece.matches(":hover, :focus-visible")) continue;
+      if (piece.designerCursor || piece.matches(":hover, :focus-visible, .is-back, .is-held, .is-remote-held")) continue;
       const box = piece.getBoundingClientRect();
       const x = box.left + box.width / 2;
       const y = box.top + box.height / 2;

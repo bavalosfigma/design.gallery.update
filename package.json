@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "cursors": "node server/cursors.js",
-    "test:cursors": "node --test server/cursors.test.js",
+    "test:cursors": "node --test server/*.test.js",
     "thumbs": "node scripts/thumbs.mjs",
     "predev": "npm run thumbs",
     "dev": "vite",

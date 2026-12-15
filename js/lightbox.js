@@ -59,11 +59,12 @@ function sourcePose(img) {
   const elementH = img.offsetHeight * scale.sy;
   if (elementW < 8 || elementH < 8 || rect.width < 8 || rect.height < 8) return null;
   const painted = paintedSize(img, elementW, elementH);
+  const zoom = Number(piece.closest(".canvas__world").style.getPropertyValue("--canvas-scale")) || 1;
   return {
     cx: rect.left + rect.width / 2,
     cy: rect.top + rect.height / 2,
-    width: painted.width,
-    height: painted.height,
+    width: painted.width * zoom,
+    height: painted.height * zoom,
     rotation: rotationOf(piece),
   };
 }
@@ -78,8 +79,9 @@ function slotPose(piece, img, thumb) {
   const elementH = media.offsetHeight;
   if (elementW < 8 || elementH < 8 || rect.width < 8 || rect.height < 8) return null;
   const organized = Boolean(piece.closest(".canvas__stage.is-organized"));
-  let width = elementW;
-  let height = elementH;
+  const zoom = Number(piece.closest(".canvas__world").style.getPropertyValue("--canvas-scale")) || 1;
+  let width = elementW * zoom;
+  let height = elementH * zoom;
   const naturalW = thumb?.width || img.naturalWidth;
   const naturalH = thumb?.height || img.naturalHeight;
   if (organized && naturalW > 0 && naturalH > 0) {

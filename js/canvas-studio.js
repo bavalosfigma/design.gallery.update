@@ -52,16 +52,16 @@ export function initCanvasStudio(root, camera, { layer, peers, highFives }, item
       if (x < 0 || x > 1 || y < 0 || y > 1) return null;
       return { space: view.space, x, y, palm: highFives.presence() && { width: view.width, height: view.height } };
     }
-    if (!root.contains(target) || target.closest("[data-canvas-control], [inert]")) return null;
+    if (view.revealing || !root.contains(target) || target.closest("[data-canvas-control], [inert]")) return null;
     const px = pointer.x - view.root.left, py = pointer.y - view.root.top;
     if (px < 0 || px > view.width || py < 0 || py > view.height) return null;
     const position = {
-      space: view.space, x: px - view.panX, y: py - view.panY,
+      space: view.space, x: px / view.scale - view.panX, y: py / view.scale - view.panY,
     };
-    const palm = highFives.presence() && { width: 1, height: 1 };
+    const palm = highFives.presence() && { width: view.scale, height: view.scale };
     // A second address follows the artwork when its gallery moves between a
     // category grid and the wall. Use the media slot, excluding grid captions.
-    const piece = target.closest(".piece");
+    const piece = !view.holding && target.closest(".piece:not(.is-back, .is-remote-held)");
     const art = piece && mediaFrame(piece);
     if (art) {
       const dx = pointer.x - art.cx, dy = pointer.y - art.cy;
@@ -84,6 +84,7 @@ export function initCanvasStudio(root, camera, { layer, peers, highFives }, item
       return { x: position.x * view.width, y: position.y * view.height };
     }
     let x, y;
+    if (view.revealing) return null;
     if (position.work) {
       const work = position.work;
       const piece = root.querySelector(`.canvas__stage.is-active .piece[data-item-id="${CSS.escape(work.id)}"]:not([inert])`);
@@ -94,8 +95,8 @@ export function initCanvasStudio(root, camera, { layer, peers, highFives }, item
       y = art.cy + dx * art.s + dy * art.c;
     } else {
       if (view.space !== position.space) return null;
-      x = view.root.left + view.panX + position.x;
-      y = view.root.top + view.panY + position.y;
+      x = view.root.left + (view.panX + position.x) * view.scale;
+      y = view.root.top + (view.panY + position.y) * view.scale;
     }
     if (x < view.root.left || x > view.root.left + view.width || y < view.root.top || y > view.root.top + view.height) return null;
     return { x: x - view.overlay.left, y: y - view.overlay.top };
@@ -189,6 +190,8 @@ export function initCanvasStudio(root, camera, { layer, peers, highFives }, item
         document.documentElement.dataset.cursorColor = ui3Cursors.colorFor(id);
         document.dispatchEvent(new Event("studio-color"));
       },
+      objects: view.layer === layer && ["all", "inspiration", "work", "play"].includes(collection)
+        ? camera.current.objects : null,
       receive, impact, reset,
     });
   }
@@ -201,7 +204,7 @@ export function initCanvasStudio(root, camera, { layer, peers, highFives }, item
     last = performance.now();
     const point = localPresence(view);
     const data = document.documentElement.dataset;
-    connection.send(point && { ...point, tool: data.cursorTool || "DEFAULT", city: data.cursorLocation, ...chat.presence() });
+    connection.send(point && { ...point, tool: data.cursorTool || "DEFAULT", city: data.cursorLocation || null, ...chat.presence() });
     if (point?.palm) timer = setTimeout(publish, 1000);
   }
 

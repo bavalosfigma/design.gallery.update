@@ -17,7 +17,7 @@ const LINGER_MS = 450;
 const LINGER_RADIUS = 8;
 
 export function createCollectionGuides(root, itemsById, { wall = false } = {}) {
-  const workSelector = wall ? ".canvas__stage.is-active .piece[data-item-id]" : "[data-item-id]:not([inert])";
+  const workSelector = wall ? ".canvas__stage.is-active .piece[data-item-id]:not(.is-back, .is-held, .is-remote-held)" : "[data-item-id]:not([inert])";
   let active = null;
   let author = null;
   let focusedWork = null;
@@ -139,7 +139,7 @@ export function createCollectionGuides(root, itemsById, { wall = false } = {}) {
     if (!pointer) return;
     const target = document.elementFromPoint(pointer.x, pointer.y);
     if (!root.contains(target) || target.closest("[inert], [data-canvas-control]") ||
-        target.closest(".is-panning")) return reset();
+        target.closest(".is-panning, .is-revealing, .is-holding")) return reset();
     const work = nearest(pointer, NOTE_ENTER_RADIUS, target);
     if (work) {
       if (!wall || work === active) return show(work, pointer);

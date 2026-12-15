@@ -1,8 +1,9 @@
+import { visitorLocation, locationUpdates } from "./visitor-location.js";
 import { LEASE_MS, cursorPoint, highFive, visitor } from "./cursor-contact.js";
 import { joinFigmaRoom } from "./figma-room.js";
 
 // The relay assigns transient identities. No names or simulated cursors go on the wire.
-export function joinCursorRoom(room, { identify, receive, reset, impact }) {
+export function joinCursorRoom(room, { identify, receive, reset, impact, objects }) {
   if (import.meta.env.MODE === "cms") return joinFigmaRoom(room, { identify, receive, reset, impact });
   const endpoint = import.meta.env.CURSOR_ENDPOINT;
   if (!endpoint) return localRoom(room, identify, receive, impact);
@@ -23,8 +24,14 @@ export function joinCursorRoom(room, { identify, receive, reset, impact }) {
 
   function write(point) {
     if (socket?.readyState === WebSocket.OPEN && socket.bufferedAmount < 8192) {
-      socket.send(JSON.stringify({ room, point }));
+      socket.send(JSON.stringify({ room, point, location: objects ? visitorLocation : undefined }));
     }
+  }
+
+  function share(action, pieces) {
+    if (socket?.readyState !== WebSocket.OPEN) return;
+    if (action === "drag" && socket.bufferedAmount > 32768) return;
+    socket.send(JSON.stringify({ room, action, pieces }));
   }
 
   function connect() {
@@ -47,24 +54,34 @@ export function joinCursorRoom(room, { identify, receive, reset, impact }) {
         self = message.self;
         identify(self);
         write(Date.now() - lastMove < LEASE_MS ? current : null);
+        if (objects) {
+          objects.connect(self, share);
+          share("sync");
+        }
       } else if (message?.room === room) {
-        if (message.highFives) impact({ self, ...message });
+        if (message.action) objects?.receive(message);
+        else if (message.highFives) impact({ self, ...message });
         else receive(message.id, message.point);
       }
     };
     socket.onclose = () => {
       if (closed) return;
+      objects?.disconnect();
       reset();
       retry = setTimeout(connect, delay);
       delay = Math.min(30000, delay * 2);
     };
   }
 
+  const relabel = () => write(Date.now() - lastMove < LEASE_MS ? current : null);
+  locationUpdates.addEventListener("change", relabel);
   connect();
   return {
     send,
     close() {
       closed = true;
+      locationUpdates.removeEventListener("change", relabel);
+      objects?.disconnect();
       clearTimeout(retry);
       socket?.close();
     },
