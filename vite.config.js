@@ -19,6 +19,16 @@ export default defineConfig(({ mode }) => {
       name: "gallery-cursors",
       configureServer: configureCursors,
       configurePreviewServer: configureCursors,
+    }, {
+      name: "gallery-loading-status",
+      apply: () => mode === "cms",
+      transformIndexHtml(html) {
+        // The CMS fetch starts before the app module executes.
+        return html.replace(
+          'id="app-loader" role="status" aria-label="Loading"></div>',
+          'id="app-loader" role="status"><span style="font:500 16px system-ui">Loading gallery…</span></div>',
+        );
+      },
     }],
     define: {
       "import.meta.env.CURSOR_ENDPOINT": JSON.stringify(process.env.VITE_CURSOR_URL || (forGithubPages ? "" : "/api/cursors")),
@@ -27,11 +37,16 @@ export default defineConfig(({ mode }) => {
     publicDir: "public",
     base: forGithubPages ? `/${repoName}/` : "/",
     build: {
+      ...(mode === "cms" && { target: "es2022" }),
       outDir: "dist",
     },
     server: {
       port: 5174,
+      watch: { ignored: ["**/cms/**"] },
+      proxy: mode === "cms" ? { "/api/": "http://127.0.0.1:3100" } : undefined,
       fs: {
+        // The CMS has its own server. Keep its database, build and credentials private.
+        deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/**", "**/cms/**"],
         allow: [root, path.resolve(root, "../design.archive")],
       },
     },
