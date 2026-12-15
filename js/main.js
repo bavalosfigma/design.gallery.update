@@ -28,6 +28,7 @@ import { initPanelDotmotion } from "./panel-dotmotion.js";
 import { initPanelGlyph } from "./panel-glyph.js";
 import { initPanelHalftone } from "./panel-halftone.js";
 import { initPanelTimeline } from "./panel-timeline.js";
+import { initCanvasCursors } from "./canvas-cursors.js";
 import { createCanvasStages } from "./canvas-stages.js";
 import { initAgentation } from "./agentation.js";
 import { initPanelMusic } from "./panel-music.js";
@@ -340,7 +341,9 @@ const lightbox = createLightbox(document.querySelector("#lightbox"), {
   onClose: closeLightbox,
 });
 
-const canvas = createCanvasStages(document.querySelector("#canvas-stages"), {
+const stages = document.querySelector("#canvas-stages");
+const showCursors = initCanvasCursors(stages, itemsById, team);
+const canvas = createCanvasStages(stages, {
   onOpenItem(id) {
     const next = `#/i/${id}`;
     if ((location.hash || "#/work") === next) return;
@@ -385,6 +388,7 @@ function renderRoute() {
 
   if (shownCategory !== wallCategory) {
     collectionShown = canvas.show(wallCategory, gridForCategory(wallCategory), collectionOptions(wallCategory));
+    showCursors(person || wallCategory === TEAM_SLUG ? wallCategory : category?.slug ?? "all");
     shownCategory = wallCategory;
   }
 

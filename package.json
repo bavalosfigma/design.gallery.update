@@ -11,7 +11,9 @@
     "prebuild": "npm run thumbs",
     "build": "vite build",
     "build:pages": "GITHUB_PAGES=true npm run build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "cursors": "node server/cursors.js",
+    "test:cursors": "node --test server/cursors.test.js"
   },
   "devDependencies": {
     "agentation": "^3.1.2",
@@ -21,6 +23,7 @@
     "vite": "^6.0.3"
   },
   "dependencies": {
-    "motion": "^15.0.2"
+    "motion": "^15.0.2",
+    "ws": "^8.23.2"
   }
 }
