@@ -370,27 +370,50 @@ const teamList = initTeamList({
   section: document.querySelector("#team-list"),
   people: team,
   contributorForSlug,
+  galleryWorks: works,
 });
-let teamListOpen = false;
+/** @type {"photos" | "wall" | "table"} */
+let teamLayout = "photos";
+const TEAM_LAYOUT_CYCLE = ["photos", "wall", "table"];
 window.addEventListener("blur", () => canvas.current?.cancelInteraction());
 
-function syncTeamListUi({ coverTransition = false } = {}) {
-  const onTeamWall =
-    parseRoute().name === "work" && wallCategory === TEAM_SLUG && !personSlugFor(wallCategory);
-  if (!onTeamWall && !coverTransition) teamListOpen = false;
-  teamList.setVisible(teamListOpen && (onTeamWall || coverTransition));
+function onTeamWall() {
+  return parseRoute().name === "work" && wallCategory === TEAM_SLUG && !personSlugFor(wallCategory);
+}
+
+function syncTeamLayout({ coverTransition = false } = {}) {
+  const teamWall = onTeamWall();
+  if (!teamWall && !coverTransition) teamLayout = "photos";
+
+  const listLayout = teamLayout === "wall" || teamLayout === "table";
+  const showList = (teamWall && listLayout) || coverTransition;
+  if (showList) teamList.setMode(teamLayout);
+  teamList.setVisible(showList);
+  canvasRoot.dataset.teamLayout = teamWall || coverTransition ? teamLayout : "";
+
   syncTeamLayoutKeybind();
 }
 
-function hideTeamListAfterCollectionReady() {
-  teamListOpen = false;
+function settleTeamLayoutAfterPersonNav() {
+  teamLayout = "photos";
   teamList.setVisible(false);
+  delete canvasRoot.dataset.teamLayout;
 }
 
-function toggleTeamList() {
-  if (wallCategory !== TEAM_SLUG || personSlugFor(wallCategory)) return;
-  teamListOpen = !teamListOpen;
-  syncTeamListUi();
+function toggleTeamLayout() {
+  if (!onTeamWall()) return;
+  const index = TEAM_LAYOUT_CYCLE.indexOf(teamLayout);
+  teamLayout = TEAM_LAYOUT_CYCLE[(index + 1) % TEAM_LAYOUT_CYCLE.length];
+  syncTeamLayout();
+  showCursors(cursorRoomForRoute(parseRoute()));
+}
+
+function cursorRoomForRoute(route) {
+  const person = personSlugFor(wallCategory);
+  if (route.name !== "work" || person) return null;
+  if (wallCategory === TEAM_SLUG && teamLayout !== "photos") return null;
+  const category = site.categories?.find((entry) => entry.slug === wallCategory);
+  return wallCategory === TEAM_SLUG ? TEAM_SLUG : category?.slug ?? "all";
 }
 
 function renderRoute() {
@@ -418,22 +441,21 @@ function renderRoute() {
   renderNav(wallCategory);
   syncModeNav();
 
-  const coverTeamListExit =
-    teamListOpen && route.name === "work" && Boolean(personSlugFor(wallCategory));
+  const coverTextLayoutExit =
+    teamLayout !== "photos" && route.name === "work" && Boolean(personSlugFor(wallCategory));
 
   if (shownCategory !== wallCategory) {
     collectionShown = canvas.show(wallCategory, gridForCategory(wallCategory), collectionOptions(wallCategory));
     shownCategory = wallCategory;
   }
 
-  if (coverTeamListExit) {
-    syncTeamListUi({ coverTransition: true });
-    collectionShown.finally(hideTeamListAfterCollectionReady);
+  if (coverTextLayoutExit) {
+    syncTeamLayout({ coverTransition: true });
+    collectionShown.finally(settleTeamLayoutAfterPersonNav);
   } else {
-    syncTeamListUi();
+    syncTeamLayout();
   }
-  const room = wallCategory === TEAM_SLUG ? TEAM_SLUG : category?.slug ?? "all";
-  showCursors(route.name === "work" && !person ? room : null);
+  showCursors(cursorRoomForRoute(route));
 
   if (route.name === "work") {
     document.title = wallCategory === "all" ? "Figma.Design — Gallery" : `Figma.Design — ${catLabel}`;
@@ -614,7 +636,7 @@ window.addEventListener("keydown", (event) => {
     const route = parseRoute();
     if (route.name === "work" && wallCategory === TEAM_SLUG && !personSlugFor(wallCategory) && !isSectionOpen()) {
       event.preventDefault();
-      toggleTeamList();
+      toggleTeamLayout();
       return;
     }
   }
@@ -894,10 +916,11 @@ function syncTimelineToggle() {
 }
 
 function syncTeamLayoutKeybind() {
-  const row = document.querySelector("#canvas-team-layout-key");
-  if (!row) return;
-  const onTeamWall = wallCategory === TEAM_SLUG && !personSlugFor(wallCategory);
-  row.hidden = !onTeamWall;
+  const toggle = document.querySelector("#canvas-team-layout-toggle");
+  if (!toggle) return;
+  const teamWall = onTeamWall();
+  toggle.parentElement.hidden = !teamWall;
+  toggle.setAttribute("aria-pressed", teamWall && teamLayout !== "photos" ? "true" : "false");
 }
 
 function canToggleTimeline() {
