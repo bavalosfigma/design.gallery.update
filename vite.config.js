@@ -1,6 +1,6 @@
 import path from "path";
 import { fileURLToPath } from "url";
-import { defineConfig } from "vite";
+import { defineConfig, mergeConfig } from "vite";
 import { attachCursors } from "./server/cursors.js";
 
 function configureCursors(server) {
@@ -14,7 +14,8 @@ export default defineConfig(({ mode }) => {
   const forGithubPages =
     mode === "production" && process.env.GITHUB_PAGES === "true";
 
-  return {
+  // Keep the relay plugin alongside any plugins provided by the CMS build.
+  const relay = {
     plugins: [{
       name: "gallery-cursors",
       configureServer: configureCursors,
@@ -23,6 +24,9 @@ export default defineConfig(({ mode }) => {
     define: {
       "import.meta.env.CURSOR_ENDPOINT": JSON.stringify(process.env.VITE_CURSOR_URL || (forGithubPages ? "" : "/api/cursors")),
     },
+  };
+
+  return mergeConfig(relay, {
     root: ".",
     publicDir: "public",
     base: forGithubPages ? `/${repoName}/` : "/",
@@ -35,5 +39,5 @@ export default defineConfig(({ mode }) => {
         allow: [root, path.resolve(root, "../design.archive")],
       },
     },
-  };
+  });
 });

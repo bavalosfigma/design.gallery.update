@@ -23,10 +23,6 @@ npm run dev
 
 The dev server runs at http://localhost:5174/.
 
-## Edit content
-
-Copy and entries live in `content/site.json`, same shape as the archive: `panel`, `categories`, `grid`, and `contributors`.
-
 ## Canvas cursors
 
 Run `npm run dev` or `npm run build && npm run preview`. Open the same collection in two side-by-side windows. Move across the wall, pan or switch one window to Auto layout with **Shift+A**. A cursor over an artwork follows the same spot across layouts.
@@ -50,3 +46,7 @@ Build and deploy from the checkout that also has the Payload admin and its exist
 The dev and preview servers include the WebSocket relay at `/api/cursors`. For a production build, proxy that path to a single instance of `npm run cursors` with WebSocket upgrades enabled. Set `CURSOR_ORIGIN` to the exact public gallery origin, including the scheme and any nonstandard port, without a path or trailing slash. The relay uses `PORT` (default 8787) and keeps up to 64 connections in memory per process.
 
 GitHub Pages serves static files. To share cursors across devices, host the relay separately over TLS, set the repository Actions variable `VITE_CURSOR_URL` to its public WebSocket URL (for example, `wss://cursors.example.org/api/cursors`), then rebuild Pages. Without this setting, the Pages build shares cursors only between same-origin windows in the same browser using `BroadcastChannel`. Designer bots still work independently.
+
+## Edit content
+
+Copy and entries live in `content/site.json`, same shape as the archive: `panel`, `categories`, `grid`, and `contributors`.
