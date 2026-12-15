@@ -154,6 +154,7 @@ function isWallHash(hash) {
 }
 
 const FILTER_TAGS = new Set(["inspiration", "work", "play"]);
+const FILTER_OPTIONS_EXPOSED = true;
 
 function filterLabelForSlug(slug) {
   return site.categories?.find((entry) => entry.slug === slug)?.label ?? slug;
@@ -752,7 +753,7 @@ function syncCanvasFilterUi() {
   }
 
   const wrap = document.querySelector(".canvas__filter-wrap");
-  if (wrap) wrap.hidden = wallCategory === TEAM_SLUG || Boolean(person);
+  if (wrap) wrap.hidden = Boolean(person);
   const menu = document.querySelector("#canvas-filter-menu");
   const chip = document.querySelector("#canvas-filter-chip");
   const chipLabel = document.querySelector("#canvas-filter-chip-label");
@@ -761,7 +762,12 @@ function syncCanvasFilterUi() {
 
   const filtered = FILTER_TAGS.has(wallCategory);
   chip.hidden = !filtered;
-  toggle.hidden = filtered;
+  if (FILTER_OPTIONS_EXPOSED) {
+    toggle.hidden = true;
+    menu.hidden = Boolean(person) || filtered;
+  } else {
+    toggle.hidden = filtered;
+  }
   if (person && isFilterMenuOpen(menu)) setFilterMenuOpen(false, { sound: false });
   if (filtered) {
     const label = filterLabelForSlug(wallCategory);
@@ -782,6 +788,13 @@ function setFilterMenuOpen(open, { sound = true } = {}) {
   const toggle = document.querySelector("#canvas-filter-toggle");
   const icon = document.querySelector("#canvas-filter-icon");
   if (!menu || !toggle) return;
+  if (FILTER_OPTIONS_EXPOSED) {
+    const person = personSlugFor(wallCategory);
+    const active = FILTER_TAGS.has(wallCategory);
+    menu.hidden = Boolean(person) || active;
+    toggle.setAttribute("aria-expanded", menu.hidden ? "false" : "true");
+    return;
+  }
   const wasOpen = isFilterMenuOpen(menu);
   if (wasOpen && !open && sound) playCloseClick();
   clearTimeout(filterMenuCloseTimer);
@@ -825,7 +838,7 @@ function initCanvasFilter() {
     const hash = `#/work/${slug}`;
     if ((location.hash || "#/work") !== hash) location.hash = hash;
     else renderRoute();
-    setFilterMenuOpen(false, { sound: false });
+    if (!FILTER_OPTIONS_EXPOSED) setFilterMenuOpen(false, { sound: false });
   });
 
   chip.addEventListener("click", (event) => {
@@ -839,12 +852,14 @@ function initCanvasFilter() {
   });
 
   document.addEventListener("click", (event) => {
+    if (FILTER_OPTIONS_EXPOSED) return;
     if (!isFilterMenuOpen(menu)) return;
     if (wrap.contains(event.target)) return;
     setFilterMenuOpen(false);
   });
 
   document.addEventListener("keydown", (event) => {
+    if (FILTER_OPTIONS_EXPOSED) return;
     if (event.key === "Escape" && isFilterMenuOpen(menu)) setFilterMenuOpen(false);
   });
 

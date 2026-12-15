@@ -295,6 +295,10 @@ body:has(.lightbox:not([hidden])) .canvas__mode {
   display: none;
 }
 
+.canvas__filter-wrap--exposed #canvas-filter-toggle {
+  display: none;
+}
+
 .canvas__filter-tag {
   box-sizing: border-box;
   margin: 0;
