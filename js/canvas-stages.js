@@ -32,6 +32,7 @@ export function createCanvasStages(root, { onOpenItem, onOpenPerson, onClear, on
   }
 
   function setActive(stage, on) {
+    if (!on && !stage.el.inert) stage.canvas.cancelInteraction();
     stage.el.classList.toggle("is-active", on);
     stage.el.inert = !on;
   }
@@ -68,6 +69,15 @@ export function createCanvasStages(root, { onOpenItem, onOpenPerson, onClear, on
     },
     nudge(dx, dy) {
       active?.canvas.nudge(dx, dy);
+    },
+    cancelInteraction() {
+      active?.canvas.cancelInteraction();
+    },
+    handleKey(event) {
+      return active?.canvas.handleKey(event);
+    },
+    edit(action) {
+      active?.canvas.edit(action);
     },
     toggleOrganized() {
       if (!active) return;

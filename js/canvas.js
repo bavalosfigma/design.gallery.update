@@ -1,6 +1,5 @@
 import { publicUrl } from "./public-url.js";
 import { escapeHtml } from "./html.js";
-import { firstName } from "./names.js";
 import { isTeamPhoto, personHrefForSlug } from "./people.js";
 import { slugify } from "./slug.js";
 import { thumbPath } from "./thumb-path.js";
@@ -8,8 +7,10 @@ import { GRID_COLS, PIECE_GAP, layoutGrid, layoutPieces, relaxMeasured } from ".
 import { animate } from "motion";
 import { playClick } from "./click.js";
 import { EASE, motionTo, prefersReducedMotion, stopMotion } from "./motion-ui.js";
+import { objectHandling, prepareObject } from "./object-handling.js";
 
 const DRAG_THRESHOLD = 6;
+const HOLD_TO_FLIP = 480;
 const GRID_MIN_CELL = 168;
 const GRID_GAP = 8;
 const SWAP_SHIFT = 24;
@@ -50,6 +51,27 @@ export function createGalleryCanvas(
   let swapToken = 0;
   let collection = {};
   let hasRendered = false;
+  let pressed = null;
+  let holdTimer;
+  let scatter = null;
+  let keyboardFocus = false;
+  let edgeFrame;
+  let edgeStart;
+  let edgeLast;
+  let edgeLimits;
+  const objects = objectHandling(root, {
+    pieces: () => pieces,
+    camera: () => ({ x: panX, y: panY }),
+    place(el, piece, tween = false) {
+      stopMotion(el);
+      const to = pieceTransform(piece);
+      // Drag writes inline, so Motion's last target can be stale after undo.
+      // Supply both ends explicitly, including when returning to the same slot.
+      if (tween && !prefersReducedMotion()) {
+        motionTo(el, { transform: [el.style.transform, to] }, { duration: 0.36, ease: EASE });
+      } else el.style.transform = to;
+    },
+  });
 
   // The grid sizes to where the drawer will come to rest, not where it is mid-slide.
   // On mobile the open drawer covers the whole canvas, so the grid keeps its closed width.
@@ -136,6 +158,7 @@ export function createGalleryCanvas(
     panX = clamped.x;
     panY = clamped.y;
     paint();
+    if (objects.held) objects.move(objects.held.current);
   }
 
   function stopPanFlight() {
@@ -283,10 +306,13 @@ export function createGalleryCanvas(
     }
   }
 
+  function pieceTransform(piece) {
+    return `translate3d(${Math.round(piece.x)}px, ${Math.round(piece.y)}px, 0) rotate(${piece.rot || 0}deg)`;
+  }
+
   function applyPiece(el, piece, tween = false) {
     el.style.setProperty("--piece-z", String(piece.z || 1));
-    const rot = piece.rot || 0;
-    const transform = `translate3d(${Math.round(piece.x)}px, ${Math.round(piece.y)}px, 0) rotate(${rot}deg)`;
+    const transform = pieceTransform(piece);
     const width = `${Math.round(piece.w)}px`;
     if (organized) {
       const boxHeight = `${Math.round(piece.h)}px`;
@@ -440,13 +466,20 @@ export function createGalleryCanvas(
     const onScreen = tween
       ? new Map(pieces.map((piece) => [piece.id, { x: piece.x + panX, y: piece.y + panY, w: piece.w, rot: piece.rot || 0 }]))
       : null;
-    const metrics = organized ? gridMetrics() : null;
-    const laid = organized ? layoutGrid(items, metrics) : layoutPieces(items, { maxHeight: collection.maxHeight });
-    bindPieces(laid);
-    if (!organized) fitScatterHeights();
+    // Auto layout is a temporary view. Keep hand-placed piles and the camera
+    // together, without running collision relaxation over the user's layout.
+    const resume = !organized && scatter;
+    if (resume) {
+      pieces = scatter.pieces;
+      userMoved = true;
+    } else {
+      bindPieces(organized ? layoutGrid(items, gridMetrics()) : layoutPieces(items, { maxHeight: collection.maxHeight }));
+      if (!organized) fitScatterHeights();
+    }
     syncOrganizeButton(animate);
     paintPieces(false);
-    if (frame === "grid") frameOrganized();
+    if (resume) setPan(scatter.panX, scatter.panY);
+    else if (frame === "grid") frameOrganized();
     else if (frame === "scatter") frameAll();
     else setPan(panX, panY);
     if (onScreen) tweenFromScreen(onScreen);
@@ -522,15 +555,18 @@ export function createGalleryCanvas(
         <div class="piece__caption">
           <p class="piece__title">${escapeHtml(item.title)}</p>
           ${description}
-          <p class="piece__by">${teamPhoto ? "" : "Submitted by "}<a data-person="${personSlug}" href="${personHrefForSlug(personSlug)}" draggable="false">${escapeHtml(teamPhoto ? item.by : firstName(item.by))}</a></p>
+          <p class="piece__by"><a data-person="${personSlug}" href="${personHrefForSlug(personSlug)}" draggable="false">${escapeHtml(item.by)}</a><span>${escapeHtml(item.code || "")}</span></p>
         </div>
       `;
+      if (!teamPhoto) prepareObject(el);
       applyPiece(el, piece);
       const img = el.querySelector("img");
       img.addEventListener("error", () => (img.src = publicUrl(item.image)), { once: true });
       el.addEventListener("pointerenter", () => {
         if (
           organized ||
+          objects.held ||
+          el.classList.contains("is-back") ||
           root.classList.contains("is-panning") ||
           el.classList.contains("is-landing") ||
           el.classList.contains("is-zoomed") ||
@@ -548,6 +584,7 @@ export function createGalleryCanvas(
       fragment.appendChild(el);
     }
     world.appendChild(fragment);
+    objects.bind(pieceElements());
     syncOrganizeButton();
     syncSelection();
     if (organized) frameOrganized();
@@ -589,7 +626,7 @@ export function createGalleryCanvas(
   }
 
   function pieceLayers(el) {
-    return el.querySelectorAll(":scope > .piece__media, :scope > .piece__caption");
+    return el.querySelectorAll(".piece__media, .piece__caption");
   }
 
   function swapDelay(index) {
@@ -687,6 +724,8 @@ export function createGalleryCanvas(
 
   function setOrganized(next, animate = true) {
     if (next === organized) return;
+    cancelInteraction();
+    if (next && objects.changed) scatter = { pieces, panX, panY };
     organized = next;
     refitToken += 1;
     userMoved = false;
@@ -711,6 +750,10 @@ export function createGalleryCanvas(
     }
     const piece = target.closest("[data-item-id]");
     if (piece) {
+      if (!organized && piece.classList.contains("is-back")) {
+        objects.flip(pieceById(piece.dataset.itemId));
+        return;
+      }
       playClick();
       openPiece(piece.dataset.itemId);
       return;
@@ -728,9 +771,89 @@ export function createGalleryCanvas(
     setOrganized(!organized);
   });
 
+  function objectAt(target) {
+    if (organized || !target) return null;
+    const el = target.closest(".piece.is-object:not(.is-zoomed)");
+    return el && root.contains(el) ? pieceById(el.dataset.itemId) : null;
+  }
+
+  function gripPoint(x, y) {
+    const box = root.getBoundingClientRect();
+    const view = viewSize();
+    // Keep the grab point reachable when the pointer leaves the canvas.
+    return {
+      x: Math.max(0, Math.min(x - box.left, view.width)),
+      y: Math.max(0, Math.min(y - box.top, view.height)),
+    };
+  }
+
+  function beginLift(together) {
+    clearTimeout(holdTimer);
+    userMoved = true;
+    moved = true;
+    // Pin the bounds at pickup so carrying the outermost object cannot
+    // extend the scroll range indefinitely.
+    edgeLimits = panLimits();
+    objects.lift(pressed, gripPoint(startX, startY), together);
+  }
+
+  function stopEdgePan() {
+    cancelAnimationFrame(edgeFrame);
+    edgeFrame = null;
+  }
+
+  // A brief dwell at the edge lets a finger carry a print across the wall.
+  // setPan keeps the point being held still while the canvas moves under it.
+  function edgePan(now) {
+    edgeFrame = null;
+    if (!pressed || !objects.held) return;
+    const { x, y } = objects.held.current;
+    const { width, height } = viewSize();
+    const speed = (p, size) => (Math.max(0, 34 - p) - Math.max(0, 34 + p - size)) / 34;
+    const dx = speed(x, width);
+    const dy = speed(y, height);
+    if (!dx && !dy) return;
+    if (now - edgeStart > 180) {
+      const distance = Math.min(32, now - edgeLast) * 0.56;
+      const { minX, minY, maxX, maxY } = edgeLimits;
+      const nextX = Math.min(maxX, Math.max(minX, panX + dx * distance));
+      const nextY = Math.min(maxY, Math.max(minY, panY + dy * distance));
+      if (nextX === panX && nextY === panY) return;
+      setPan(nextX, nextY);
+    }
+    edgeLast = now;
+    edgeFrame = requestAnimationFrame(edgePan);
+  }
+
+  function cancelInteraction() {
+    clearTimeout(holdTimer);
+    stopEdgePan();
+    pressed = null;
+    tracking = false;
+    root.classList.remove("is-panning");
+    if (pointerId != null && root.hasPointerCapture(pointerId)) root.releasePointerCapture(pointerId);
+    pointerId = null;
+    objects.release(true);
+  }
+
+  root.addEventListener("contextmenu", (event) => {
+    if (pressed || (event.pointerType === "touch" && objectAt(event.target))) event.preventDefault();
+  });
+
+  root.addEventListener("click", (event) => {
+    if (!event.target.closest(".piece__flip")) return;
+    const piece = objectAt(event.target);
+    if (!piece) return;
+    userMoved = true;
+    objects.flip(piece, false);
+  });
+
   root.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0) return;
-    if (event.target.closest(".canvas__organize, .canvas__mode, .canvas__filter-wrap, .canvas__keys")) return;
+    if (event.button !== 0 || tracking || !event.isPrimary) return;
+    swallowClick = false;
+    keyboardFocus = false;
+    if (objects.held?.keyboard) objects.release();
+    if (event.target.closest("button, a, .canvas__mode, .canvas__filter-wrap, .canvas__keys")) return;
     if (!root.contains(event.target)) return;
     tracking = true;
     moved = false;
@@ -743,16 +866,36 @@ export function createGalleryCanvas(
     vx = 0;
     vy = 0;
     stopInertia();
+    pressed = root.closest(".is-hand") ? null : objectAt(event.target);
+    if (pressed) {
+      // Avoid leaving a mouse-focused piece that steals the next hovered F.
+      event.preventDefault();
+      document.activeElement?.blur?.();
+      holdTimer = setTimeout(() => {
+        beginLift(false);
+        objects.flip(pressed);
+      }, HOLD_TO_FLIP);
+    }
     root.setPointerCapture(event.pointerId);
   });
 
   root.addEventListener("pointermove", (event) => {
+    keyboardFocus = false;
     if (!tracking || event.pointerId !== pointerId) return;
     // The grid scrolls with the wheel like a page; only touch drags it.
     if (organized && event.pointerType === "mouse") return;
     const dx = event.clientX - startX;
     const dy = event.clientY - startY;
     if (!moved && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+    if (pressed) {
+      if (!moved) beginLift(event.shiftKey);
+      objects.move(gripPoint(event.clientX, event.clientY));
+      if (!edgeFrame && !prefersReducedMotion()) {
+        edgeStart = edgeLast = performance.now();
+        edgeFrame = requestAnimationFrame(edgePan);
+      }
+      return;
+    }
     if (!moved) {
       moved = true;
       userMoved = true;
@@ -773,14 +916,23 @@ export function createGalleryCanvas(
 
   function endPointer(event) {
     if (!tracking || (event.pointerId !== undefined && event.pointerId !== pointerId)) return;
+    if (event.type !== "pointerup") {
+      cancelInteraction();
+      return;
+    }
+    clearTimeout(holdTimer);
+    stopEdgePan();
     tracking = false;
+    pressed = null;
+    pointerId = null;
     root.classList.remove("is-panning");
     if (root.hasPointerCapture?.(event.pointerId)) {
       root.releasePointerCapture(event.pointerId);
     }
     if (moved) {
       swallowClick = true;
-      if (Math.hypot(vx, vy) > 0.8) startInertia();
+      if (objects.held) objects.release();
+      else if (Math.hypot(vx, vy) > 0.8) startInertia();
       return;
     }
     const hit = document.elementFromPoint(event.clientX, event.clientY);
@@ -790,11 +942,12 @@ export function createGalleryCanvas(
 
   root.addEventListener("pointerup", endPointer);
   root.addEventListener("pointercancel", endPointer);
+  root.addEventListener("lostpointercapture", endPointer);
 
   root.addEventListener(
     "click",
     (event) => {
-      if (!swallowClick) return;
+      if (!swallowClick || event.detail === 0) return;
       swallowClick = false;
       event.preventDefault();
       event.stopPropagation();
@@ -816,14 +969,66 @@ export function createGalleryCanvas(
     { passive: false }
   );
 
+  root.addEventListener("focusin", (event) => {
+    keyboardFocus = !tracking && event.target.matches(":focus-visible");
+    const piece = objectAt(event.target);
+    if (keyboardFocus && piece && !isVisible(piece, 0)) panToPiece(piece, true);
+  });
+
   root.addEventListener("keydown", (event) => {
     const piece = event.target.closest?.(".piece");
-    if (!piece) return;
-    if (event.key === "Enter" || event.key === " ") {
+    if (!piece || event.target.closest("button, a") || objects.held) return;
+    if (event.key === "Enter" || (event.key === " " && (keyboardFocus || !objectAt(piece)))) {
       event.preventDefault();
-      openPiece(piece.dataset.itemId);
+      activate(piece);
     }
   });
+
+  function handleKey(event) {
+    if (organized || event.altKey || !pieces.length || collection.plain) return false;
+    if (event.key === "Escape" && (objects.held || pressed)) {
+      cancelInteraction();
+      return true;
+    }
+    if (event.ctrlKey || event.metaKey) {
+      if (event.code !== "KeyZ" || !objects.changed || tracking || objects.held) return false;
+      objects.edit(event.shiftKey ? "redo" : "undo");
+      return true;
+    }
+    const held = objects.held;
+    if (held?.keyboard && event.code !== "KeyF") {
+      if (["Enter", " ", "m", "M", "Tab"].includes(event.key)) {
+        if (!event.repeat) objects.release();
+        return event.key !== "Tab";
+      }
+      const step = event.shiftKey ? 40 : 10;
+      const { x, y } = held.current;
+      if (event.key === "ArrowLeft") objects.move({ x: x - step, y });
+      else if (event.key === "ArrowRight") objects.move({ x: x + step, y });
+      else if (event.key === "ArrowUp") objects.move({ x, y: y - step });
+      else if (event.key === "ArrowDown") objects.move({ x, y: y + step });
+      else return false;
+      return true;
+    }
+    if (event.repeat || event.shiftKey) return false;
+    if (event.code === "KeyR" && !tracking && objects.changed) {
+      objects.edit("reset");
+      return true;
+    }
+    if (event.code !== "KeyF" && event.code !== "KeyM") return false;
+    const piece = held?.piece || pressed || (keyboardFocus && objectAt(event.target)) ||
+      objectAt(root.querySelector(".piece:hover"));
+    if (!piece || (tracking && !pressed)) return false;
+    stopInertia();
+    userMoved = true;
+    if (event.code === "KeyF") {
+      if (pressed && !held) beginLift(false);
+      objects.flip(piece);
+    } else if (!tracking) {
+      objects.lift(piece, { x: piece.x + panX + piece.w / 2, y: piece.y + panY + piece.h / 2 }, false, true);
+    }
+    return true;
+  }
 
   const resize = new ResizeObserver(() => {
     if (organized && items.length) {
@@ -844,6 +1049,11 @@ export function createGalleryCanvas(
   if (app) drawer.observe(app, { attributes: true, attributeFilter: ["class"] });
 
   return {
+    cancelInteraction,
+    handleKey,
+    edit(action) {
+      if (!organized) objects.edit(action);
+    },
     setCollection(items, options = {}) {
       stopInertia();
       return swapCollection(items, options);
@@ -872,6 +1082,7 @@ export function createGalleryCanvas(
       return organized;
     },
     destroy() {
+      cancelInteraction();
       swapToken += 1;
       refitToken += 1;
       stopInertia();

@@ -1,0 +1,148 @@
+/* The stage owns layout, the grip lifts the print, and the inner layer turns
+   it. Keeping these transforms separate also preserves the lightbox's slot. */
+.piece__flip { display: none; }
+.is-organized .piece__grip,
+.is-organized .piece__turn { display: contents; }
+
+.canvas__stage:not(.is-organized) {
+  .piece.is-object {
+    z-index: var(--piece-z);
+    cursor: grab;
+    -webkit-touch-callout: none;
+  }
+
+  .piece__grip {
+    position: relative;
+    transform-origin: var(--grip, center);
+    transition: transform 280ms cubic-bezier(.2, 1.3, .4, 1);
+  }
+
+  .piece__turn {
+    transform-style: preserve-3d;
+    transition: transform 450ms cubic-bezier(.28, .06, .18, 1);
+    transform: perspective(980px) rotateY(0deg);
+  }
+
+  .is-back .piece__turn { transform: perspective(980px) rotateY(180deg); }
+
+  .piece__turn > * {
+    backface-visibility: hidden;
+    transition: box-shadow 220ms ease-out;
+  }
+
+  .is-stacked .piece__turn > * {
+    box-shadow: 0 2px 5px rgb(0 0 0 / 16%), 0 1px 1px rgb(0 0 0 / 7%);
+  }
+
+  .is-held .piece__grip {
+    transform: translateY(-7px) rotate(var(--tilt, 0deg)) scale(1.055);
+    transition: transform 150ms ease-out;
+  }
+
+  .is-held .piece__turn > * {
+    box-shadow: 1px 22px 27px -7px rgb(0 0 0 / 23%), 0 6px 12px -3px rgb(0 0 0 / 11%);
+    transition-duration: 150ms;
+  }
+
+  /* Reuse the detail view's note, credit and type on the reverse. */
+  .piece__turn .piece__caption {
+    position: absolute;
+    inset: 0;
+    rotate: y 180deg;
+    display: flex;
+    flex-direction: column;
+    padding: 13px;
+    background: var(--color-white);
+    border: 1px solid var(--color-black);
+    container: note / size;
+  }
+
+  .piece__turn .piece__title,
+  .piece__turn .piece__by {
+    font: 11px/1.2 var(--font-mono);
+    letter-spacing: 0;
+  }
+
+  .piece__turn .piece__by {
+    margin-top: auto;
+    display: flex;
+    justify-content: space-between;
+    flex-shrink: 0;
+    gap: 6px;
+  }
+
+  .piece__turn .piece__desc {
+    margin: 6px 0;
+    font: 700 clamp(14px, 8.8cqh, 21px)/1.09 var(--font-sans);
+    letter-spacing: -.02em;
+    text-wrap: pretty;
+    max-height: none;
+    display: block;
+  }
+
+  @container note (height < 156px) {
+    .piece__turn .piece__title { display: none; }
+    .piece__turn .piece__desc { margin-top: 0; }
+  }
+
+  .piece__flip {
+    position: absolute;
+    right: 6px;
+    top: 6px;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--color-black);
+    border-radius: 50%;
+    background: var(--color-black);
+    color: var(--color-white);
+    cursor: pointer;
+  }
+
+  .piece__flip:hover {
+    color: var(--color-black);
+    background: var(--color-yellow);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:not(.is-holding, .is-panning) .piece.is-object:hover:not(.is-back, .is-zoomed, .is-landing) .piece__flip {
+      display: inline-flex;
+    }
+  }
+
+  &.is-holding, &.is-holding *, &.is-panning * { cursor: grabbing; }
+}
+
+.app.is-hand .canvas__stage:not(.is-panning) .piece { cursor: grab; }
+.app.is-hand .canvas__stage .piece .piece__flip { display: none; }
+
+.canvas__keys-list {
+  max-height: calc(100dvh - 80px);
+  overflow-y: auto;
+}
+
+.canvas__keys-list [data-object-edit] {
+  background: none;
+  border: none;
+  color: inherit;
+  text-transform: inherit;
+  margin-right: auto;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.canvas:not(:has(.is-active:not(.is-organized) .piece.is-object)) .object-key {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas__stage:not(.is-organized) {
+    .piece__grip, .is-held .piece__grip, .piece__turn, .piece__turn > * { transition: none; }
+    .is-held .piece__grip { transform: none; }
+  }
+}

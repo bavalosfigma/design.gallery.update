@@ -47,11 +47,12 @@
   <body>
     <div class="app-loader" id="app-loader" role="status" aria-label="Loading"></div>
     <div class="app is-intro" id="app">
-      <main class="canvas" id="canvas">
+      <main class="canvas" id="canvas" aria-describedby="canvas-help">
         <h1 class="sr-only">Gallery</h1>
         <p class="sr-only" id="canvas-help">
-          Works are hung across the wall. Click and drag to move around. Click a work to zoom it open.
-          Click the white field or press Escape to close.
+          Drag the empty canvas to pan. Click a work to open it. Drag works onto one another to stack.
+          With a work focused, press F to turn it over, M to pick it up, the arrow keys to move it,
+          and M again to put it down. Escape cancels a move or closes the detail view.
         </p>
         <nav class="canvas__mode" aria-label="Site sections">
           <a class="canvas__mode-btn" href="#/work" data-mode="gallery">Gallery</a>
@@ -120,6 +121,28 @@
         <dl class="canvas__person-info" id="canvas-person-info" hidden></dl>
         <div class="canvas__keys">
           <ul class="canvas__keys-list" id="canvas-keys-list" hidden>
+            <li class="object-key">
+              <span class="canvas__keys-label">Move or stack</span><kbd class="canvas__key">Drag</kbd>
+            </li>
+            <li class="object-key">
+              <span class="canvas__keys-label">Move pile</span><kbd class="canvas__key">Shift</kbd> + <kbd class="canvas__key">Drag</kbd>
+            </li>
+            <li class="object-key">
+              <span class="canvas__keys-label">Flip over</span><kbd class="canvas__key">F</kbd> or <kbd class="canvas__key">Hold</kbd>
+            </li>
+            <li class="object-key">
+              <span class="canvas__keys-label">Pick up / drop</span><kbd class="canvas__key">M</kbd> + <kbd class="canvas__key">Arrows</kbd>
+            </li>
+            <li class="object-key">
+              <span class="canvas__keys-label">Pan anywhere</span><kbd class="canvas__key">Space</kbd> + <kbd class="canvas__key">Drag</kbd>
+            </li>
+            <li class="object-key">
+              <button type="button" data-object-edit="undo">Undo</button><kbd class="canvas__key">⌘ / Ctrl</kbd> + <kbd class="canvas__key">Z</kbd>
+            </li>
+            <li class="object-key">
+              <button type="button" data-object-edit="reset">Reset objects</button><kbd class="canvas__key">R</kbd>
+            </li>
+            <li class="object-key canvas__keys-divider" aria-hidden="true"></li>
             <li>
               <span class="canvas__keys-label">Auto layout</span>
               <kbd class="canvas__key">Shift</kbd>

@@ -2,6 +2,7 @@ import "../css/tokens.css";
 import "../css/layout.css";
 import "../css/panel.css";
 import "../css/canvas.css";
+import "../css/object-handling.css";
 import "../css/views.css";
 import "../css/gallery.css";
 import "../css/lightbox.css";
@@ -509,9 +510,33 @@ document.addEventListener("keydown", (event) => {
 });
 
 window.addEventListener("hashchange", () => {
+  canvas.cancelInteraction();
   closeSection();
   syncStackFromBrowser();
   renderRoute();
+});
+
+function releaseHand() {
+  app.classList.remove("is-hand");
+}
+
+window.addEventListener("blur", () => {
+  releaseHand();
+  canvas.cancelInteraction();
+});
+window.addEventListener("keyup", (event) => {
+  if (event.code === "Space") releaseHand();
+});
+window.addEventListener("keydown", (event) => {
+  if (event.defaultPrevented || isSectionOpen() || lightbox.isVisible() || app.classList.contains("is-intro")) return;
+  if (event.target.closest("input, textarea, select, [contenteditable='true'], [data-glyph], [data-wireframe]")) return;
+  if (canvas.handleKey(event)) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  } else if (event.code === "Space" && !event.target.closest("button, a, #panel")) {
+    event.preventDefault();
+    app.classList.add("is-hand");
+  }
 });
 
 window.addEventListener("keydown", (event) => {
@@ -808,6 +833,13 @@ function initCanvasKeys() {
   const wrap = document.querySelector(".canvas__keys");
   const toggle = document.querySelector("#canvas-keys-toggle");
   if (!wrap || !toggle) return;
+
+  wrap.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-object-edit]");
+    if (!button) return;
+    canvas.edit(button.dataset.objectEdit);
+    setKeysOpen(false, { sound: false });
+  });
 
   toggle.addEventListener("click", (event) => {
     event.stopPropagation();

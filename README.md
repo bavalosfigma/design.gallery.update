@@ -1,20 +1,22 @@
 # Figma.Design gallery
 
-The same archive — intro, history, alumni, and every work — hung as a wall you move around, instead of a grid.
+The gallery opens on the original scattered canvas. Each work can be picked up, moved, stacked or turned over to read its contributor’s note.
 
-The about column sits on the **right** and is **2 of 8** columns. The wall uses the other six. Item pages and personal pages open in that same right-hand column, in place of the about text.
+## Handle the pieces
 
-## Move around
+- Drag a piece onto another to stack them. Drag an exposed corner to pull one out. Shift-drag moves a whole pile.
+- Press and hold a piece, click its flip icon or press **F** over it to turn it over. Click the note to turn it back or the name to see that person’s work.
+- Click the front to open the existing detail view. Escape closes it.
+- Drag a gap to pan, or hold Space to pan from a piece. A wheel, trackpad and arrow keys also pan. Pause near the edge while carrying a piece to move across the canvas.
+- From the keyboard, focus a work with Tab. Press **M** to pick it up, move with the arrows, and press **M** to drop. Escape cancels the move.
+- Use **⌘/Ctrl Z** to undo, **Shift ⌘/Ctrl Z** to redo, or **R** to reset the current arrangement. The **?** menu includes touch controls for undo and reset.
+- **Shift A** switches between scattered and organized views. Switching back restores the pile positions and sides. Each collection keeps its own temporary arrangement while its canvas is open. Reloading starts fresh.
 
-- Click and drag anywhere on the wall, including the works, to pan.
-- A trackpad or mouse wheel pans as well.
-- Click a work to open it on the right. Click a name to open that person’s page.
-- Click the empty wall, or **← About**, to come back.
-- Arrow keys nudge the wall.
+The Team portraits and organized grid retain their original browsing gestures.
 
 ## Run locally
 
-Image and font files are shared with the sibling `design.archive` repo (symlinked `public/` and `fonts/`).
+The gallery images and fonts are included in this checkout.
 
 ```bash
 npm install
